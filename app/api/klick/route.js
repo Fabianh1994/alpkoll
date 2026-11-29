@@ -18,6 +18,7 @@ export async function POST(req) {
   if (!SID.test(sid) || !PARTNER.test(partner)) return new Response(null, { status: 400 })
   const sida = typeof d?.sida === 'string' ? d.sida.split(/[?#]/)[0].slice(0, 120) : null
   const { error } = await supabase.from('klick').insert({ sid, partner, sida })
-  // Ett misslyckat klick ska aldrig synas för läsaren.
+  // Ett misslyckat klick ska aldrig synas för läsaren, men loggas hos Vercel.
+  if (error) console.error('klick: kunde inte spara', error.message)
   return new Response(null, { status: error ? 202 : 204 })
 }

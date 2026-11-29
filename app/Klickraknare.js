@@ -10,6 +10,8 @@ import { useEffect } from 'react'
 export default function Klickraknare() {
   useEffect(() => {
     const vidKlick = (ev) => {
+      // auxclick gäller även högerklick; bara mittenknappen öppnar länken.
+      if (ev.type === 'auxclick' && ev.button !== 1) return
       const a = ev.target?.closest?.('a[data-klick]')
       if (!a) return
       const data = JSON.stringify({ sid: a.dataset.klick, partner: a.dataset.partner, sida: window.location.pathname })

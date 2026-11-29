@@ -26,4 +26,5 @@ create policy "sajten lägger till klick" on public.klick
   for insert to anon with check (true);
 
 revoke all on public.klick from anon, authenticated;
-grant insert on public.klick to anon;
+-- Bara de tre kolumnerna: tiden sätts av databasen och går inte att fuska med.
+grant insert (sid, partner, sida) on public.klick to anon;

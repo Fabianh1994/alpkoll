@@ -12,9 +12,11 @@
 create table if not exists public.klick (
   id bigint generated always as identity primary key,
   tid timestamptz not null default now(),
-  sid text not null check (char_length(sid) between 1 and 80),
-  partner text not null check (char_length(partner) between 1 and 20),
-  sida text check (char_length(sida) <= 120)
+  -- Samma regler som /api/klick, så att den som skriver direkt mot
+  -- databasen inte kan lägga in fritext.
+  sid text not null check (sid ~ '^[a-z0-9-]{1,80}$'),
+  partner text not null check (partner ~ '^[a-z0-9]{1,20}$'),
+  sida text check (sida ~ '^/[^?#]{0,119}$')
 );
 
 create index if not exists klick_tid on public.klick (tid);

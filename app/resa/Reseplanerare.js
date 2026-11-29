@@ -12,7 +12,7 @@ import {
 } from '../../lib/resa/resvag'
 import { FLYGPLATSER, flygplats } from '../../lib/resa/flygplatser'
 import { kostnad, STANDARD_FORBRUKNING, STANDARD_LITERPRIS } from '../../lib/resa/kostnad'
-import { salentaget, KALLA as SALENTAGET_KALLA, SKIDOR as SALENTAGET_SKIDOR } from '../../lib/resa/salentaget'
+import { salentaget, KALLA as SALENTAGET_KALLA, SKIDOR as SALENTAGET_SKIDOR, MORA_FRAMME, MORA_AVGANG } from '../../lib/resa/salentaget'
 
 // Reseplaneraren: från din dörr till stugan, med bil, tåg och flyg.
 //
@@ -108,7 +108,7 @@ export default function Reseplanerare({ ort, kurser }) {
     if (e) sparade.current = {}
     setRiktning(rikt)
     setAndraFel(null)
-    if (e) setSokt({ datum, hemDatum, tid })
+    if (e) setSokt({ datum, hemDatum, tid, hem, mal })
     anvandarenValde.current = false
     setValt(null)
     setAktiv(null)
@@ -464,7 +464,7 @@ export default function Reseplanerare({ ort, kurser }) {
             ))}
           </div>
 
-          <Salentaget ort={ort} hem={hem} mal={mal} datum={hemat ? visHem : visDatum} hemat={hemat} utresa={visDatum} />
+          <Salentaget ort={ort} hem={sokt?.hem || hem} mal={sokt?.mal || mal} datum={hemat ? visHem : visDatum} hemat={hemat} utresa={visDatum} />
 
           <div className="resa-yta" id="resa-panel" role="tabpanel" aria-labelledby={`resa-flik-${riktning}${valt ? ` resa-satt-${valt}` : ''}`}>
             <div className="resa-karta">
@@ -542,13 +542,19 @@ function Salentaget({ ort, hem, mal, datum, hemat, utresa }) {
   )
   if (!t.kor) {
     const vag = hemat ? `från Mora till ${t.station}` : `från ${t.station} till Mora`
+    const kort = (d) => dag(svenskTid(d, '12:00')).replace(/^\S+ /, '')
+    const lista = t.dagar && t.dagar.length > 1
+      ? `${t.dagar.slice(0, -1).map(kort).join(', ')} och ${kort(t.dagar.at(-1))}`
+      : null
     return (
       <p className="resa-notis" style={{ margin: '14px 0 0' }}>
         <strong>Tåg och buss {hemat ? 'hem från' : 'till'} Sälen.</strong>{' '}
         {t.annanVag
           ? `Den här lördagen går Snälltåget ${t.annanVag} och inte förbi ${t.station}. `
           : `Snälltåget går vissa lördagar ${vag}, med en buss ${hemat ? 'från Sälen till Mora' : 'vidare till Sälen'} som Google inte visar. `}
-        Närmaste med {t.station} är {dag(svenskTid(t.nasta, '12:00'))}. {lank}
+        Närmaste lördag med tåg {hemat ? 'hem till' : 'från'} {t.station} är {dag(svenskTid(t.nasta, '12:00'))}.
+        {lista && ` Tåget går ${hemat ? 'till' : 'från'} ${t.station} lördagarna ${lista}.`}
+        {hemat && ' Flyttar du hemresan kan resten av veckan behöva flyttas också.'} {lank}
       </p>
     )
   }
@@ -556,8 +562,8 @@ function Salentaget({ ort, hem, mal, datum, hemat, utresa }) {
     <div className="resa-notis" style={{ margin: '14px 0 0' }}>
       <strong>{hemat ? 'Snälltåget och bussen går hem från Sälen den här lördagen.' : 'Snälltåget och bussen går till Sälen den här lördagen.'}</strong>{' '}
       {hemat
-        ? <>Bussen går från {t.torg.namn} {t.torg.tid} och är i Mora {t.buss.mora}. Tåget från Mora 15.15 är i {t.station} {t.tid}.</>
-        : <>Tåget går från {t.station} {t.tid} och är i Mora 14.05. Bussen från Mora {t.buss.mora} är vid {t.torg.namn} {t.torg.tid}.</>}
+        ? <>Bussen går från {t.torg.namn} {t.torg.tid} och är i Mora {t.buss.mora}. Tåget från Mora {MORA_AVGANG} är i {t.station} {t.tid}.</>
+        : <>Tåget går från {t.station} {t.tid} och är i Mora {MORA_FRAMME}. Bussen från Mora {t.buss.mora} är vid {t.torg.namn} {t.torg.tid}.</>}
       {' '}Bussen läggs till när du bokar tåget till en hållplats i Sälen, och priset ser du när du söker. Skidor kostar {SALENTAGET_SKIDOR}. Google visar inte bussen, så tågkortet ovanför kan visa en annan väg. Tiderna är preliminära. {lank}
       <details style={{ marginTop: 8 }}>
         <summary style={{ cursor: 'pointer', color: 'rgba(240,236,228,0.7)', fontSize: 12.5 }}>Alla hållplatser för bussen</summary>

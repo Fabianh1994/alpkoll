@@ -36,11 +36,10 @@ export default function PrivacyPage() {
           fingeravtrycks och inget följs mellan olika sajter.
         </p>
         <p style={{ marginTop: 12 }}>
-          <Stark>Klick på länkar vidare:</Stark> när du klickar på en länk till
-          en partner eller ett annat bolag, som Booking.com eller Snälltåget,
-          sparar vi vilken knapp det var, vart den ledde och vilken sida den
-          stod på, med tid. Inget annat: ingen IP-adress, ingen kaka och
-          inget som pekar ut dig. Det visar oss vilka knappar som är till nytta.
+          <Stark>Klick på knappar:</Stark> när du klickar på en knapp till en
+          partner eller ett annat bolag, som Booking.com eller Snälltåget,
+          sparar vi vilken knapp det var, vart den ledde, vilken sida den stod
+          på och när. Vi sparar inte din IP-adress och sätter ingen kaka för det.
         </p>
         <p style={{ marginTop: 12 }}>
           <Stark>Länkar vidare:</Stark> när du klickar dig vidare till en
@@ -87,7 +86,7 @@ export default function PrivacyPage() {
 
       <Avsnitt titel="Var uppgifterna lagras">
         <p>
-          Vår databas med skidorter ligger hos Supabase i Stockholm
+          Vår databas med skidorter och knappklick ligger hos Supabase i Stockholm
           (EU-regionen eu-north-1). Webbplatsen körs hos Vercel. Inga
           personuppgifter om besökare lagras i något av systemen.
         </p>

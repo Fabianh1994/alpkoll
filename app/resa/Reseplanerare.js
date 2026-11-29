@@ -12,6 +12,7 @@ import {
 } from '../../lib/resa/resvag'
 import { FLYGPLATSER, flygplats } from '../../lib/resa/flygplatser'
 import { kostnad, STANDARD_FORBRUKNING, STANDARD_LITERPRIS } from '../../lib/resa/kostnad'
+import { salentaget, KALLA as SALENTAGET_KALLA, SKIDOR as SALENTAGET_SKIDOR } from '../../lib/resa/salentaget'
 
 // Reseplaneraren: från din dörr till stugan, med bil, tåg och flyg.
 //
@@ -463,6 +464,8 @@ export default function Reseplanerare({ ort, kurser }) {
             ))}
           </div>
 
+          <Salentaget ort={ort} hem={hem} datum={hemat ? visHem : visDatum} hemat={hemat} />
+
           <div className="resa-yta" id="resa-panel" role="tabpanel" aria-labelledby={`resa-flik-${riktning}${valt ? ` resa-satt-${valt}` : ''}`}>
             <div className="resa-karta">
               <ResKarta
@@ -517,6 +520,49 @@ export default function Reseplanerare({ ort, kurser }) {
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+// ── Snälltågets Sälentåg ────────────────────────────────────────────────
+
+/**
+ * Google visar inte transferbussen från Mora, så tåget till Sälen läggs
+ * fram här när det kör den lördag läsaren reser, eller en lördag nära den.
+ * Tiderna kommer från lib/resa/salentaget.js.
+ */
+function Salentaget({ ort, hem, datum, hemat }) {
+  const t = salentaget(ort.slug, hem, datum, hemat)
+  if (!t) return null
+  const lordag = (d) => dag(svenskTid(d, '12:00'))
+  const lank = (
+    <Partnerlank partner="direkt" sid={`resa-salentag-${ort.slug}`} sok={{ url: SALENTAGET_KALLA }} markning={null} style={{ color: ACCENT, textDecoration: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}>
+      Snälltågets sida ›
+    </Partnerlank>
+  )
+  if (!t.kor) {
+    return (
+      <p className="resa-notis" style={{ margin: '14px 0 0' }}>
+        <strong>Tåg och buss till Sälen.</strong> Snälltåget kör vissa lördagar från {t.station} till Mora, med en buss vidare till Sälen som Google inte visar. Närmaste lördag är {lordag(t.nasta)}. {lank}
+      </p>
+    )
+  }
+  const [forsta, sista] = [t.buss.torg[0], t.buss.torg.at(-1)]
+  return (
+    <div className="resa-notis" style={{ margin: '14px 0 0' }}>
+      <strong>{hemat ? 'Snälltåget går hem från Sälen den här lördagen.' : 'Snälltåget kör till Sälen den här lördagen.'}</strong>{' '}
+      {hemat
+        ? <>Bussen går från {forsta[0]} {forsta[1]} och från {sista[0]} {sista[1]}, och är i Mora {t.buss.mora}. Tåget från Mora 15.15 är i {t.station} {t.tid}.</>
+        : <>Tåget går från {t.station} {t.tid} och är i Mora 14.05. Bussen från Mora {t.buss.mora} är i {forsta[0]} {forsta[1]} och vid {sista[0]} {sista[1]}.</>}
+      {' '}Google visar inte bussen, så tågkortet ovanför kan visa en annan väg. Skidor kostar {SALENTAGET_SKIDOR}. Tiderna är preliminära. {lank}
+      <details style={{ marginTop: 8 }}>
+        <summary style={{ cursor: 'pointer', color: 'rgba(240,236,228,0.7)', fontSize: 12.5 }}>Alla hållplatser för bussen</summary>
+        <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 12.5, color: 'rgba(240,236,228,0.75)' }}>
+          {hemat && t.buss.torg.map(([namn, tid]) => <li key={namn}>{namn} {tid}</li>)}
+          <li>Mora {t.buss.mora}{hemat ? ' (framme)' : ' (avgång)'}</li>
+          {!hemat && t.buss.torg.map(([namn, tid]) => <li key={namn}>{namn} {tid}</li>)}
+        </ul>
+      </details>
     </div>
   )
 }

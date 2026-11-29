@@ -36,6 +36,12 @@ export default function PrivacyPage() {
           fingeravtrycks och inget följs mellan olika sajter.
         </p>
         <p style={{ marginTop: 12 }}>
+          <Stark>Klick på annonslänkar:</Stark> när du klickar på en länk märkt
+          Annons sparar vi vilken knapp det var, vilken partner och vilken sida
+          den stod på, med tid. Inget annat: ingen IP-adress, ingen kaka och
+          inget som pekar ut dig. Det visar oss vilka knappar som är till nytta.
+        </p>
+        <p style={{ marginTop: 12 }}>
           <Stark>Länkar vidare:</Stark> när du klickar dig vidare till en
           tredjepartstjänst, till exempel Booking.com, kan den tjänsten sätta
           egna kakor på sin egen webbplats. Det ligger utanför vår kontroll,

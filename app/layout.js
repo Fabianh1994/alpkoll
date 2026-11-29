@@ -3,6 +3,7 @@ import "./globals.css";
 import Analys from "./Analys";
 import MobileNav from "./MobileNav";
 import Kakruta from "./Kakruta";
+import Klickraknare from "./Klickraknare";
 import { anvanderClarity } from "../lib/clarity";
 import { LangProvider } from "../lib/LangContext";
 import { SITE_LANG, SITE_URL } from "../lib/lang";
@@ -101,6 +102,7 @@ export default function RootLayout({ children }) {
           {anvanderClarity && <Kakruta />}
         </LangProvider>
         <Analys />
+        <Klickraknare />
       </body>
     </html>
   );

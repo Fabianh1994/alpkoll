@@ -100,7 +100,7 @@ export default function PrivacyPage() {
           vi ut vilken här innan första utskicket. Uppgifterna sparas tills du ber
           oss ta bort dem, eller tills väntelistan stängs. Vi sparar uppgifterna för att du
           själv har bett om det, och du kan ta tillbaka det när som helst genom att
-          mejla <Lank href={`mailto:${KONTAKT}`}>{KONTAKT}</Lank>.
+          mejla <Lank href="mailto:hej@skidkortet.se">hej@skidkortet.se</Lank>.
         </p>
       </Avsnitt>
 

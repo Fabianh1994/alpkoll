@@ -790,6 +790,10 @@ export function AdressFalt({ id, label, placeholder, varde, onVal, lib, laddaLib
   const session = useRef(null)
   const timer = useRef(null)
   const senaste = useRef('')
+  // Förslagen gäller den text de hämtades för. Trycker läsaren Enter innan
+  // förslagen för det hen skrivit har kommit väljs det första när de kommer.
+  const forslagFor = useRef('')
+  const valjNar = useRef(false)
 
   useEffect(() => () => clearTimeout(timer.current), [])
 
@@ -807,7 +811,12 @@ export function AdressFalt({ id, label, placeholder, varde, onVal, lib, laddaLib
         if (nara) fraga.locationBias = { center: nara, radius: 30000 }
         else fraga.includedRegionCodes = regioner
         const { suggestions } = await AutocompleteSuggestion.fetchAutocompleteSuggestions(fraga)
-        setForslag((suggestions || []).filter((x) => x.placePrediction).slice(0, 5))
+        if (input !== senaste.current) return
+        const lista = (suggestions || []).filter((x) => x.placePrediction).slice(0, 5)
+        forslagFor.current = input
+        if (valjNar.current && lista.length) { valjNar.current = false; valj(lista[0]); return }
+        valjNar.current = false
+        setForslag(lista)
         setOppen(true)
         setMarkerad(-1)
       } catch {
@@ -863,8 +872,9 @@ export function AdressFalt({ id, label, placeholder, varde, onVal, lib, laddaLib
           if (forslag.length) setOppen(true)
         }}
         onBlur={() => setTimeout(() => setOppen(false), 150)}
-        onChange={(e) => { senaste.current = e.target.value; setText(e.target.value); hamtaForslag(e.target.value); if (varde) onVal(null) }}
+        onChange={(e) => { senaste.current = e.target.value; valjNar.current = false; setText(e.target.value); hamtaForslag(e.target.value); if (varde) onVal(null) }}
         onKeyDown={(e) => {
+          if (e.key === 'Enter' && senaste.current.length >= 3 && forslagFor.current !== senaste.current) { e.preventDefault(); valjNar.current = true; return }
           if (!oppen || !forslag.length) return
           if (e.key === 'ArrowDown') { e.preventDefault(); setMarkerad((m) => Math.min(m + 1, forslag.length - 1)) }
           if (e.key === 'ArrowUp') { e.preventDefault(); setMarkerad((m) => Math.max(m - 1, 0)) }
@@ -1301,7 +1311,7 @@ function BilVal({ val, onVal, egnaStopp = [], onEgnaStopp, fran, till, andrar, f
   // Ett nytt stopp läggs där läsaren valt, annars där det ger kortast omväg.
   const laggTill = async (plats) => {
     if (!plats) return
-    const stopp = { namn: plats.namn, lat: plats.lat, lng: plats.lng, min: stoppMin }
+    const stopp = { id: `${Date.now()}-${Math.round(Math.random() * 1e6)}`, namn: plats.namn, lat: plats.lat, lng: plats.lng, min: stoppMin }
     const i = placering === 'bast' || !fran || !till
       ? (fran && till ? bastaPlats(fran, till, egnaStopp, stopp) : egnaStopp.length)
       : Math.min(Number(placering), egnaStopp.length)
@@ -1333,7 +1343,7 @@ function BilVal({ val, onVal, egnaStopp = [], onEgnaStopp, fran, till, andrar, f
             {egnaStopp.length > 0 && (
               <ol className="resa-egna">
                 {egnaStopp.map((x, i) => (
-                  <li key={`${x.lat},${x.lng},${i}`} className="resa-egen">
+                  <li key={x.id || `${x.lat},${x.lng}`} className="resa-egen">
                     <span className="resa-egen-nr" aria-hidden="true">{i + 1}</span>
                     <span className="resa-egen-namn">
                       <span className="resa-dold">Stopp {i + 1}: </span>{x.namn}
@@ -1353,14 +1363,14 @@ function BilVal({ val, onVal, egnaStopp = [], onEgnaStopp, fran, till, andrar, f
             {egnaStopp.length < MAX_STOPP ? (
               <div style={{ display: 'grid', gap: 8 }}>
                 <div className="resa-flytta" style={{ marginTop: 0 }}>
-                  <label className="resa-litet">
+                  <label className="resa-stoppval">
                     Stanna
                     <select className="resa-input resa-valj" value={stoppMin} disabled={andrar} onChange={(e) => setStoppMin(Number(e.target.value))}>
                       {STOPPTIDER.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
                     </select>
                   </label>
                   {egnaStopp.length > 0 && (
-                    <label className="resa-litet">
+                    <label className="resa-stoppval">
                       Lägg som
                       <select className="resa-input resa-valj" value={placering} disabled={andrar} onChange={(e) => setPlacering(e.target.value)}>
                         <option value="bast">där det passar bäst</option>
@@ -1372,7 +1382,7 @@ function BilVal({ val, onVal, egnaStopp = [], onEgnaStopp, fran, till, andrar, f
                 <AdressFalt
                   key={nyckel}
                   id="resa-eget-stopp"
-                  label={egnaStopp.length ? 'Lägg till ett stopp till' : 'Lägg till ett stopp'}
+                  label={egnaStopp.length ? 'Lägg till fler stopp' : 'Lägg till ett stopp'}
                   regioner={STOPPLANDER}
                   placeholder="T.ex. släkten i Jönköping eller en restaurang"
                   varde={null}
@@ -1382,7 +1392,7 @@ function BilVal({ val, onVal, egnaStopp = [], onEgnaStopp, fran, till, andrar, f
                   avstangt={andrar}
                 />
                 <span style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(240,236,228,0.45)', lineHeight: 1.5 }}>
-                  Skriv en ort eller adress och tryck på den i listan, så räknas resan om med stoppet.
+                  Skriv en ort eller adress och tryck på den i listan, så räknas resan om med stoppet. Resan dit och resan hem har var sina stopp.
                 </span>
               </div>
             ) : (
@@ -1602,7 +1612,7 @@ select.resa-input { appearance: none; cursor: pointer; }
 .resa-flytta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
 .resa-andrar { font-family: var(--font-body); font-size: 12.5px; color: rgba(240,236,228,0.5); }
 .resa-sparknapp:disabled { opacity: .5; cursor: default; }
-.resa-valj { width: auto; max-width: 100%; min-width: 0; text-overflow: ellipsis; padding: 8px 10px; font-size: 14px; }
+.resa-valj { width: auto; max-width: 100%; min-width: 0; min-height: 40px; text-overflow: ellipsis; padding: 8px 10px; font-size: 16px; }
 .resa-valrad { display: grid; gap: 8px; }
 .resa-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .resa-chip { background: transparent; color: rgba(240,236,228,0.8); border: 1px solid rgba(255,255,255,0.14); border-radius: 999px; padding: 7px 12px; cursor: pointer; font-family: var(--font-body); font-size: 13px; }
@@ -1621,8 +1631,8 @@ select.resa-input { appearance: none; cursor: pointer; }
 .resa-ikonknapp:hover:not(:disabled) { border-color: #D4A574; color: #D4A574; }
 .resa-ikonknapp:focus-visible { outline: 2px solid #D4A574; outline-offset: 2px; }
 .resa-ikonknapp:disabled { opacity: .3; cursor: default; }
-.resa-litet { flex: 0 0 auto; display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; font-family: var(--font-body); font-size: 12px; color: rgba(240,236,228,0.6); }
-.resa-litet .resa-valj { min-width: 130px; }
+.resa-stoppval { flex: 0 0 auto; display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; font-family: var(--font-body); font-size: 12px; color: rgba(240,236,228,0.6); }
+.resa-stoppval .resa-valj { min-width: 130px; }
 .resa-dold { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .resa-chip:focus-visible { outline: 2px solid #D4A574; outline-offset: 2px; }
 `

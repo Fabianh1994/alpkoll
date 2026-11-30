@@ -37,7 +37,9 @@ export async function bilEtapp(lib, fran, till, startMs, { typ = 'bil', via = []
   const min = Math.round((ms(r, 'durationMillis') || 0) / 60000)
   // Körtiden fram till varje stopp är summan av delsträckorna före det.
   let summa = 0
-  const viaMin = via.length && r.legs?.length > via.length - 1
+  // Utan en delsträcka per stopp går det inte att säga var stoppen hamnar.
+  if (via.length && !(r.legs?.length >= via.length + 1)) return null
+  const viaMin = via.length
     ? r.legs.slice(0, via.length).map((l) => (summa += (ms(l, 'durationMillis') || 0) / 60000, Math.round(summa)))
     : null
   return {

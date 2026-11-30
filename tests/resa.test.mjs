@@ -105,6 +105,13 @@ test('bilvägen frågar Google via stoppen i läsarens ordning', async () => {
   assert.deepEqual(e.viaMin, [100, 180])
 })
 
+test('bilvägen ger inget svar om Google inte säger var stoppen hamnar', async () => {
+  const lib = { routes: { Route: { computeRoutes: async () => ({ routes: [{ durationMillis: 1, distanceMeters: 1, path: [], legs: [] }] }) } } }
+  assert.equal(await bilEtapp(lib, { lat: 0, lng: 0 }, { lat: 5, lng: 5 }, 0, { via: [{ lat: 1, lng: 2 }] }), null)
+  const utan = await bilEtapp(lib, { lat: 0, lng: 0 }, { lat: 5, lng: 5 }, 0)
+  assert.equal(utan.viaMin, null)
+})
+
 // En låtsas-Google som svarar med ett åk: tåg när bara spår är tillåtet,
 // annars det som skickas in.
 function fakeLib({ spar, alla }) {

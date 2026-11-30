@@ -87,10 +87,10 @@ export default function PrivacyPage() {
 
       <Avsnitt titel="Väntelistan för Skidkortet" id="vantelistan">
         <p>
-          På <Lank href="/skidkortet">alpkoll.se/skidkortet</Lank> kan du skriva upp
-          dig på väntelistan för Skidkortet, ett medlemskap med rabatt runt
-          skidresan som Fabian Henningsson driver. Då sparar vi din e-postadress,
-          vad du åker (utför, längd eller båda), var du hittade formuläret och när
+          På <Lank href="https://www.skidkortet.se">skidkortet.se</Lank> kan du skriva
+          upp dig på väntelistan för Skidkortet, ett medlemskap med rabatt runt
+          skidresan som Fabian Henningsson driver. Anmälan sparas i Alpkolls databas:
+          din e-postadress, vad du åker (utför, längd eller båda), var du hittade formuläret och när
           du skrev upp dig.
         </p>
         <p style={{ marginTop: 12 }}>

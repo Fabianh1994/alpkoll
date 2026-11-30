@@ -1,6 +1,6 @@
 import { supabase } from '../../../lib/supabase'
 
-// En anmälan till Skidkortets väntelista, från formuläret på /skidkortet.
+// En anmälan till Skidkortets väntelista, från formuläret på skidkortet.se.
 //
 // Sparar e-post, vad personen åker och var anmälan kom ifrån i tabellen
 // vantelista via funktionen skriv_upp (supabase/migrations/055_vantelista.sql). Ingen IP-adress

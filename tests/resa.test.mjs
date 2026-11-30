@@ -3,7 +3,7 @@
 // Kör: npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bilMedPauser, planeraTag, BILVAL } from '../app/resa/planera.js'
+import { bilMedPauser, planeraTag, bilEtapp, bastaPlats, BILVAL } from '../app/resa/planera.js'
 import { kostnad } from '../lib/resa/kostnad.js'
 import { svenskTid } from '../lib/resa/resvag.js'
 import { giltigtDatum, rimligt, medResenarer, kanTas, snabbastSatt } from '../lib/resa/val.js'
@@ -54,8 +54,8 @@ test('"hela vägen" över 16 timmar lägger in en natt ändå', () => {
 })
 
 test('eget stopp ersätter automatiska pauser nära det', () => {
-  const e = { ...bilvag(600), viaMin: 310 }
-  const r = bilMedPauser(e, { ...BILVAL, egetStopp: { namn: 'Gekås', lat: 57, lng: 12, min: 120 } })
+  const e = { ...bilvag(600), viaMin: [310] }
+  const r = bilMedPauser(e, { ...BILVAL, egnaStopp: [{ namn: 'Gekås', lat: 57, lng: 12, min: 120 }] })
   const egna = r.pauser.filter((p) => p.egen)
   assert.equal(egna.length, 1)
   assert.equal(egna[0].langdMin, 120)
@@ -63,11 +63,46 @@ test('eget stopp ersätter automatiska pauser nära det', () => {
 })
 
 test('eget stopp med övernattning räknas inte som hotellnatt i kostnaden', () => {
-  const e = { ...bilvag(600), viaMin: 300 }
-  const r = bilMedPauser(e, { ...BILVAL, egetStopp: { namn: 'Mormor', lat: 57, lng: 12, min: 0 } })
+  const e = { ...bilvag(600), viaMin: [300] }
+  const r = bilMedPauser(e, { ...BILVAL, egnaStopp: [{ namn: 'Mormor', lat: 57, lng: 12, min: 0 }] })
   assert.equal(natter(r), 1)
   const k = kostnad(r, { vuxna: 2 }, {}, null)
   assert.ok(!k.ovrigt.some((t) => /hotell/.test(t)))
+})
+
+test('flera egna stopp får nummer i körordning och sina egna längder', () => {
+  const e = { ...bilvag(600), viaMin: [120, 400] }
+  const r = bilMedPauser(e, { ...BILVAL, egnaStopp: [
+    { namn: 'Gekås', lat: 57, lng: 12, min: 60 },
+    { namn: 'Mormor', lat: 58, lng: 13, min: 30 },
+  ] })
+  const egna = r.pauser.filter((p) => p.egen)
+  assert.deepEqual(egna.map((p) => [p.egenNr, p.namn, p.efterMin, p.langdMin]), [[1, 'Gekås', 120, 60], [2, 'Mormor', 400, 30]])
+  assert.ok(!r.pauser.some((p) => !p.egen && egna.some((x) => Math.abs(p.efterMin - x.efterMin) <= 45)))
+})
+
+test('ett nytt stopp hamnar där det ger kortast omväg', () => {
+  const sthlm = { lat: 59.33, lng: 18.06 }
+  const salen = { lat: 61.16, lng: 13.27 }
+  const borlange = { lat: 60.48, lng: 15.43 }
+  const enkoping = { lat: 59.64, lng: 17.08 }
+  const mora = { lat: 61.0, lng: 14.54 }
+  assert.equal(bastaPlats(sthlm, salen, [], mora), 0)
+  assert.equal(bastaPlats(sthlm, salen, [borlange], enkoping), 0)
+  assert.equal(bastaPlats(sthlm, salen, [borlange], mora), 1)
+  assert.equal(bastaPlats(sthlm, salen, [enkoping, mora], borlange), 1)
+})
+
+test('bilvägen frågar Google via stoppen i läsarens ordning', async () => {
+  let fraga
+  const lib = { routes: { Route: { computeRoutes: async (f) => {
+    fraga = f
+    return { routes: [{ durationMillis: 300 * 60000, distanceMeters: 400000, path: [], legs: [{ durationMillis: 100 * 60000 }, { durationMillis: 80 * 60000 }, { durationMillis: 120 * 60000 }] }] }
+  } } } }
+  const via = [{ lat: 1, lng: 2 }, { lat: 3, lng: 4 }]
+  const e = await bilEtapp(lib, { lat: 0, lng: 0 }, { lat: 5, lng: 5 }, 0, { via })
+  assert.deepEqual(fraga.intermediates.map((x) => x.location), via)
+  assert.deepEqual(e.viaMin, [100, 180])
 })
 
 // En låtsas-Google som svarar med ett åk: tåg när bara spår är tillåtet,

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { bibliotek, harNyckel } from './google'
-import { planeraBil, planeraTag, planeraFlyg, byggFlygresa, stoppLangsVagen, bilMedPauser, BILVAL } from './planera'
+import { planeraBil, planeraTag, planeraFlyg, byggFlygresa, stoppLangsVagen, bilMedPauser, bastaPlats, BILVAL, MAX_STOPP } from './planera'
 import ResKarta from './ResKarta'
 import Partnerlank from '../Partnerlank'
 import { Kalender, datumSpann } from './Kontroller'
@@ -57,7 +57,7 @@ export default function Reseplanerare({ ort, kurser }) {
   const [soker, setSoker] = useState(false)
   const [aterstalld, setAterstalld] = useState(0)
   const [bilval, setBilval] = useState(BILVAL)
-  const [egnaStopp, setEgnaStopp] = useState({ dit: null, hem: null })
+  const [egnaStopp, setEgnaStopp] = useState({ dit: [], hem: [] })
   const [andrar, setAndrar] = useState(null) // färdsättet som räknas om
   const [andraFel, setAndraFel] = useState(null)
   const [sokt, setSokt] = useState(null)
@@ -133,8 +133,8 @@ export default function Reseplanerare({ ort, kurser }) {
     const fel = (satt) => () => klar(satt)({ satt, saknas: 'Något gick fel när resan räknades ut.' })
 
     // En ny sökning från formuläret börjar utan egna stopp.
-    if (e) setEgnaStopp({ dit: null, hem: null })
-    const bil = planeraBil(l, fran, till, startMs, { ...bilval, egetStopp: e ? null : egnaStopp[rikt] }).then(klar('bil'), fel('bil'))
+    if (e) setEgnaStopp({ dit: [], hem: [] })
+    const bil = planeraBil(l, fran, till, startMs, { ...bilval, egnaStopp: e ? [] : egnaStopp[rikt] }).then(klar('bil'), fel('bil'))
     const tag = planeraTag(l, fran, till, startMs).then(klar('tag'), fel('tag'))
     const flyg = planeraFlyg(l, fran, till, ort, startMs, dag, { hemat }).then(klar('flyg'), fel('flyg'))
     await Promise.all([bil, tag, flyg])
@@ -267,28 +267,34 @@ export default function Reseplanerare({ ort, kurser }) {
     setBilval(ny)
     for (const rikt of ['dit', 'hem']) {
       const b = rikt === riktning ? resor?.bil : sparade.current[rikt]?.bil
-      if (b?.bilvag) uppdatera('bil', bilMedPauser(b.bilvag, { ...ny, egetStopp: b.bilval?.egetStopp }), sokning.current, rikt)
+      if (b?.bilvag) uppdatera('bil', bilMedPauser(b.bilvag, { ...ny, egnaStopp: b.bilval?.egnaStopp || [] }), sokning.current, rikt)
     }
   }, [bilval, riktning, resor, uppdatera])
 
-  // Ett eget stopp ger en ny väg, så den frågas Google om. Stoppet sparas
-  // bara om Google hittar en väg via det.
-  const andraEgetStopp = useCallback(async (stoppet) => {
+  // Nya, flyttade eller borttagna stopp ger en ny väg, så den frågas Google
+  // om. Stoppen sparas bara om Google hittar en väg via dem. En ändrad
+  // stopptid räknas om direkt, utan Google.
+  const andraEgnaStopp = useCallback(async (lista, { sammaVag = false } = {}) => {
     const b = resor?.bil
-    if (!lib || !b || b.saknas) return
+    if (!lib || !b || b.saknas) return false
     const nr = sokning.current
+    setAndraFel(null)
+    if (sammaVag && b.bilvag) {
+      if (!uppdatera('bil', bilMedPauser(b.bilvag, { ...bilval, egnaStopp: lista }), nr)) return false
+      setEgnaStopp((x) => ({ ...x, [riktning]: lista }))
+      return true
+    }
     const min = ++andring.current
     setAndrar('bil')
-    setAndraFel(null)
-    const ny = await planeraBil(lib, franPunkt, tillPunkt, b.start, { ...bilval, egetStopp: stoppet }).catch(() => null)
-    if (min !== andring.current) return
+    const ny = await planeraBil(lib, franPunkt, tillPunkt, b.start, { ...bilval, egnaStopp: lista }).catch(() => null)
+    if (min !== andring.current) return false
     setAndrar(null)
     if (!ny || ny.saknas) {
-      if (nr === sokning.current) setAndraFel({ satt: 'bil', text: stoppet ? 'Google hittade ingen bilväg via den platsen. Prova en annan.' : 'Något gick fel. Prova igen.' })
-      return
+      if (nr === sokning.current) setAndraFel({ satt: 'bil', text: lista.length > (b.bilval?.egnaStopp?.length || 0) ? 'Google hittade ingen bilväg via den platsen. Prova en annan.' : 'Något gick fel. Prova igen.' })
+      return false
     }
     if (!uppdatera('bil', ny, nr)) return false
-    setEgnaStopp((x) => ({ ...x, [riktning]: stoppet }))
+    setEgnaStopp((x) => ({ ...x, [riktning]: lista }))
     return true
   }, [lib, resor, franPunkt, tillPunkt, bilval, riktning, uppdatera])
 
@@ -496,8 +502,9 @@ export default function Reseplanerare({ ort, kurser }) {
                   andraFel={andraFel?.satt === valt ? andraFel.text : null}
                   bilval={bilval}
                   onBilval={andraBilval}
-                  egetStopp={egnaStopp[riktning]}
-                  onEgetStopp={andraEgetStopp}
+                  egnaStopp={egnaStopp[riktning]}
+                  onEgnaStopp={andraEgnaStopp}
+                  fran={franPunkt}
                   onFlyttaTag={flyttaTag}
                   lib={lib}
                   laddaLib={laddaLib}
@@ -731,9 +738,9 @@ function Spara({ resa, hem, stuga, fran, till, ort, datum, tid, hemDatum, hemTid
   }
 
   const lage = resa.satt === 'tag' ? 'transit' : 'driving'
-  // Läsarens eget stopp följer med som delmål på bilresan.
-  const via = resa.satt === 'bil' && resa.bilval?.egetStopp
-  const maps = `https://www.google.com/maps/dir/?api=1&origin=${fran.lat},${fran.lng}&destination=${till.lat},${till.lng}&travelmode=${lage}${via ? `&waypoints=${via.lat},${via.lng}` : ''}`
+  // Läsarens egna stopp följer med som delmål på bilresan, i samma ordning.
+  const via = resa.satt === 'bil' ? resa.bilval?.egnaStopp || [] : []
+  const maps = `https://www.google.com/maps/dir/?api=1&origin=${fran.lat},${fran.lng}&destination=${till.lat},${till.lng}&travelmode=${lage}${via.length ? `&waypoints=${via.map((v) => `${v.lat},${v.lng}`).join('%7C')}` : ''}`
 
   return (
     <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid rgba(255,255,255,0.07)' }}>
@@ -774,7 +781,7 @@ function kalenderfil(resa, mal, url) {
 
 // ── Adressfältet ────────────────────────────────────────────────────────
 
-export function AdressFalt({ id, label, placeholder, varde, onVal, lib, laddaLib, position = false, nara, regioner = ['se', 'no', 'dk', 'fi'] }) {
+export function AdressFalt({ id, label, placeholder, varde, onVal, lib, laddaLib, position = false, nara, regioner = ['se', 'no', 'dk', 'fi'], avstangt = false }) {
   const [text, setText] = useState(varde?.adress || varde?.namn || '')
   const [forslag, setForslag] = useState([])
   const [oppen, setOppen] = useState(false)
@@ -849,6 +856,7 @@ export function AdressFalt({ id, label, placeholder, varde, onVal, lib, laddaLib
         aria-controls={`${id}-lista`}
         placeholder={placeholder}
         value={text}
+        disabled={avstangt}
         onFocus={() => {
           // Skriver läsaren innan Google hunnit laddas hämtas förslagen när det är klart.
           laddaLib().then((l) => { if (!lib && senaste.current) hamtaForslag(senaste.current, l) }).catch(() => {})
@@ -860,7 +868,8 @@ export function AdressFalt({ id, label, placeholder, varde, onVal, lib, laddaLib
           if (!oppen || !forslag.length) return
           if (e.key === 'ArrowDown') { e.preventDefault(); setMarkerad((m) => Math.min(m + 1, forslag.length - 1)) }
           if (e.key === 'ArrowUp') { e.preventDefault(); setMarkerad((m) => Math.max(m - 1, 0)) }
-          if (e.key === 'Enter' && markerad >= 0) { e.preventDefault(); valj(forslag[markerad]) }
+          // Enter utan markerat förslag tar det första, som man oftast menar.
+          if (e.key === 'Enter') { e.preventDefault(); valj(forslag[Math.max(markerad, 0)]) }
           if (e.key === 'Escape') setOppen(false)
         }}
       />
@@ -999,7 +1008,7 @@ function Teckenforklaring({ resa }) {
 
 // ── Tidslinjen ──────────────────────────────────────────────────────────
 
-function Tidslinje({ resa, antal, ort, mal, hemat, aktiv, setAktiv, stopp, onValjFlyg, andrar, andraFel, bilval, onBilval, egetStopp, onEgetStopp, onFlyttaTag, lib, laddaLib }) {
+function Tidslinje({ resa, antal, ort, mal, fran, hemat, aktiv, setAktiv, stopp, onValjFlyg, andrar, andraFel, bilval, onBilval, egnaStopp, onEgnaStopp, onFlyttaTag, lib, laddaLib }) {
   const rader = []
   resa.etapper.forEach((e, i) => {
     const forra = resa.etapper[i - 1]
@@ -1069,7 +1078,7 @@ function Tidslinje({ resa, antal, ort, mal, hemat, aktiv, setAktiv, stopp, onVal
       )}
 
       {resa.satt === 'bil' && (
-        <BilVal val={bilval} onVal={onBilval} egetStopp={egetStopp} onEgetStopp={onEgetStopp} andrar={andrar} fel={andraFel} lib={lib} laddaLib={laddaLib} />
+        <BilVal val={bilval} onVal={onBilval} egnaStopp={egnaStopp} onEgnaStopp={onEgnaStopp} fran={fran} till={mal} andrar={andrar} fel={andraFel} lib={lib} laddaLib={laddaLib} />
       )}
 
       {resa.satt === 'flyg' && resa.vidare && (
@@ -1205,17 +1214,21 @@ function arLunch(ms) {
 }
 
 function Pausrad({ r, ort }) {
-  const { p, nr, start, laddar } = r
+  const { p, start, laddar } = r
   const incheckning = datumFor(start)
   const fortsatt = start + (p.langdMin || 0) * 60000
   return (
     <li className="resa-rad">
       <span className="resa-klocka" style={{ color: 'rgba(240,236,228,0.6)', fontWeight: 500 }}>ca {klocka(Math.round(start / 900000) * 900000)}</span>
-      <span style={{ width: 18, height: 18, borderRadius: 9, border: `2px solid ${ACCENT}`, background: '#1c1a17', color: ACCENT, fontFamily: 'var(--font-body)', fontSize: 10, fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', marginTop: 1, position: 'relative', zIndex: 1, marginLeft: -2 }}>{nr}</span>
+      {p.egen ? (
+        <span aria-hidden="true" style={{ width: 18, height: 18, borderRadius: 9, border: `2px solid ${ACCENT}`, background: ACCENT, color: '#121110', fontFamily: 'var(--font-body)', fontSize: 10, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', marginTop: 1, position: 'relative', zIndex: 1, marginLeft: -2 }}>{p.egenNr}</span>
+      ) : (
+        <span aria-hidden="true" style={{ width: 14, height: 14, borderRadius: 7, border: `2px solid ${ACCENT}`, background: '#1c1a17', boxSizing: 'border-box', marginTop: 3, marginLeft: 0, position: 'relative', zIndex: 1 }} />
+      )}
       <span className="resa-strack" style={{ background: FARG.bil, opacity: 0.9 }} />
       <div style={{ minWidth: 0 }}>
         <div style={{ fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 600, color: TEXT }}>
-          {p.egen ? (p.natt ? `Övernatta vid ${p.namn}` : `Ditt stopp: ${p.namn}`) : <>{p.natt ? 'Övernatta' : arLunch(start) ? 'Lunch' : 'Paus'}{p.ort ? ` i ${p.ort}` : ''}</>}
+          {p.egen ? (p.natt ? `Stopp ${p.egenNr}: övernatta vid ${p.namn}` : `Stopp ${p.egenNr}: ${p.namn}`) : <>{p.natt ? 'Övernatta' : arLunch(start) ? 'Lunch' : 'Paus'}{p.ort ? ` i ${p.ort}` : ''}</>}
           <span style={{ fontWeight: 400, fontSize: 12.5, color: 'rgba(240,236,228,0.5)', marginLeft: 8 }}>
             {p.natt ? `vidare ${klocka(fortsatt)} nästa morgon · ` : p.langdMin ? `${langd(p.langdMin)} · ` : ''}efter {langd(Math.round(p.efterMin / 15) * 15)} bakom ratten
           </span>
@@ -1255,11 +1268,25 @@ function Pausrad({ r, ort }) {
 /** Länder ett eget stopp kan ligga i på vägen till fjällen och Alperna (Google tar högst 15). */
 const STOPPLANDER = ['se', 'no', 'dk', 'fi', 'de', 'at', 'ch', 'it', 'fr', 'nl', 'be', 'pl', 'cz', 'ad', 'es']
 
-/** Läsarens egna val för bilresan: pauserna, dagarna och ett eget stopp. */
-function BilVal({ val, onVal, egetStopp, onEgetStopp, andrar, fel, lib, laddaLib }) {
+/** Tunna linjeikoner i samma stil som resten av sajten. */
+const LinjeIkon = ({ d, storlek = 18 }) => (
+  <svg width={storlek} height={storlek} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {d.map((x) => <path key={x} d={x} />)}
+  </svg>
+)
+const UPP = ['m18 15-6-6-6 6']
+const NER = ['m6 9 6 6 6-6']
+const KRYSS = ['M18 6 6 18', 'm6 6 12 12']
+const PLUS = ['M12 5v14', 'M5 12h14']
+
+const STOPPTIDER = [[30, '30 min'], [60, '1 tim'], [120, '2 tim'], [180, '3 tim'], [0, 'Övernatta']]
+
+/** Läsarens egna val för bilresan: egna stopp, pauserna och dagarna. */
+function BilVal({ val, onVal, egnaStopp = [], onEgnaStopp, fran, till, andrar, fel, lib, laddaLib }) {
   const [oppen, setOppen] = useState(false)
-  const [plats, setPlats] = useState(null)
   const [stoppMin, setStoppMin] = useState(60)
+  const [placering, setPlacering] = useState('bast')
+  const [nyckel, setNyckel] = useState(0)
   const rad = (namn, falt, alternativ) => (
     <div className="resa-valrad">
       <span style={etikett}>{namn}</span>
@@ -1270,43 +1297,108 @@ function BilVal({ val, onVal, egetStopp, onEgetStopp, andrar, fel, lib, laddaLib
       </div>
     </div>
   )
+
+  // Ett nytt stopp läggs där läsaren valt, annars där det ger kortast omväg.
+  const laggTill = async (plats) => {
+    if (!plats) return
+    const stopp = { namn: plats.namn, lat: plats.lat, lng: plats.lng, min: stoppMin }
+    const i = placering === 'bast' || !fran || !till
+      ? (fran && till ? bastaPlats(fran, till, egnaStopp, stopp) : egnaStopp.length)
+      : Math.min(Number(placering), egnaStopp.length)
+    const lista = [...egnaStopp.slice(0, i), stopp, ...egnaStopp.slice(i)]
+    // Fältet töms bara när stoppet kom med, så att läsaren kan försöka igen.
+    if (await onEgnaStopp(lista)) {
+      setPlacering('bast')
+      setNyckel((n) => n + 1)
+    }
+  }
+  const flytta = (i, steg) => {
+    const lista = [...egnaStopp]
+    ;[lista[i], lista[i + steg]] = [lista[i + steg], lista[i]]
+    onEgnaStopp(lista)
+  }
+  const taBort = (i) => onEgnaStopp(egnaStopp.filter((_, j) => j !== i))
+  const nyTid = (i, min) => onEgnaStopp(egnaStopp.map((x, j) => (j === i ? { ...x, min } : x)), { sammaVag: true })
+
   return (
     <section style={{ marginTop: 26 }}>
-      <button type="button" className="resa-sparknapp" aria-expanded={oppen} onClick={() => setOppen(!oppen)}>
-        {oppen ? 'Stäng' : 'Ändra pauserna eller lägg till ett eget stopp'}
+      <button type="button" className="resa-sparknapp resa-stoppknapp" aria-expanded={oppen} onClick={() => setOppen(!oppen)}>
+        {!oppen && <LinjeIkon d={PLUS} storlek={16} />}
+        {oppen ? 'Stäng' : egnaStopp.length ? 'Ändra dina stopp och pauserna' : 'Lägg till stopp eller ändra pauserna'}
       </button>
       {oppen && (
         <div style={{ marginTop: 14, display: 'grid', gap: 14 }}>
+          <div className="resa-valrad">
+            <span style={etikett}>Dina stopp på vägen</span>
+            {egnaStopp.length > 0 && (
+              <ol className="resa-egna">
+                {egnaStopp.map((x, i) => (
+                  <li key={`${x.lat},${x.lng},${i}`} className="resa-egen">
+                    <span className="resa-egen-nr" aria-hidden="true">{i + 1}</span>
+                    <span className="resa-egen-namn">
+                      <span className="resa-dold">Stopp {i + 1}: </span>{x.namn}
+                    </span>
+                    <span className="resa-egen-val">
+                      <select className="resa-input resa-valj" value={x.min} disabled={andrar} onChange={(e) => nyTid(i, Number(e.target.value))} aria-label={`Hur länge du stannar i ${x.namn}`}>
+                        {STOPPTIDER.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                      </select>
+                      <button type="button" className="resa-ikonknapp" disabled={andrar || i === 0} onClick={() => flytta(i, -1)} aria-label={`Flytta ${x.namn} till stopp ${i}`}><LinjeIkon d={UPP} /></button>
+                      <button type="button" className="resa-ikonknapp" disabled={andrar || i === egnaStopp.length - 1} onClick={() => flytta(i, 1)} aria-label={`Flytta ${x.namn} till stopp ${i + 2}`}><LinjeIkon d={NER} /></button>
+                      <button type="button" className="resa-ikonknapp" disabled={andrar} onClick={() => taBort(i)} aria-label={`Ta bort ${x.namn}`}><LinjeIkon d={KRYSS} /></button>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {egnaStopp.length < MAX_STOPP ? (
+              <div style={{ display: 'grid', gap: 8 }}>
+                <div className="resa-flytta" style={{ marginTop: 0 }}>
+                  <label className="resa-litet">
+                    Stanna
+                    <select className="resa-input resa-valj" value={stoppMin} disabled={andrar} onChange={(e) => setStoppMin(Number(e.target.value))}>
+                      {STOPPTIDER.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                    </select>
+                  </label>
+                  {egnaStopp.length > 0 && (
+                    <label className="resa-litet">
+                      Lägg som
+                      <select className="resa-input resa-valj" value={placering} disabled={andrar} onChange={(e) => setPlacering(e.target.value)}>
+                        <option value="bast">där det passar bäst</option>
+                        {Array.from({ length: egnaStopp.length + 1 }, (_, i) => <option key={i} value={i}>stopp {i + 1}</option>)}
+                      </select>
+                    </label>
+                  )}
+                </div>
+                <AdressFalt
+                  key={nyckel}
+                  id="resa-eget-stopp"
+                  label={egnaStopp.length ? 'Lägg till ett stopp till' : 'Lägg till ett stopp'}
+                  regioner={STOPPLANDER}
+                  placeholder="T.ex. släkten i Jönköping eller en restaurang"
+                  varde={null}
+                  onVal={laggTill}
+                  lib={lib}
+                  laddaLib={laddaLib}
+                  avstangt={andrar}
+                />
+                <span style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(240,236,228,0.45)', lineHeight: 1.5 }}>
+                  Skriv en ort eller adress och tryck på den i listan, så räknas resan om med stoppet.
+                </span>
+              </div>
+            ) : (
+              <span style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(240,236,228,0.55)' }}>Du kan ha högst {MAX_STOPP} egna stopp.</span>
+            )}
+            {andrar && <span className="resa-andrar" role="status">Räknar om resan …</span>}
+            {!andrar && fel && <span className="resa-andrar" role="status">{fel}</span>}
+          </div>
           {rad('Paus var', 'pausVar', [[120, '2 tim'], [150, '2½ tim'], [180, '3 tim'], [240, '4 tim']])}
           {rad('Pausernas längd', 'pauslangd', [['kort', 'Korta, 10 min'], ['vanlig', 'Vanliga, 20 min'], ['lang', 'Långa, 30 min']])}
           {rad('Körning per dag', 'maxDag', [[480, '8 tim'], [660, '11 tim'], [840, '14 tim'], [0, 'Hela vägen']])}
           <p style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(240,236,228,0.45)', margin: '-4px 0 0', lineHeight: 1.5 }}>
-            Lunchen mitt på dagen är längre än de andra pauserna: {val.pauslangd === 'kort' ? '30' : val.pauslangd === 'lang' ? '60' : '45'} minuter.
+            Lunchen mitt på dagen är längre än de andra pauserna: {val.pauslangd === 'kort' ? '30' : val.pauslangd === 'lang' ? '60' : '45'} minuter. Pauser nära dina egna stopp tas bort.
             {(val.maxDag === 0 || val.maxDag > 660) && ' Kör ni mer än elva timmar om dagen behöver ni vara två som turas om att köra.'}
             {val.maxDag === 0 && ' Är det mer än 16 timmar bakom ratten lägger vi ändå in en natt.'}
           </p>
-          <div className="resa-valrad">
-            <span style={etikett}>Eget stopp på vägen</span>
-            {egetStopp ? (
-              <div className="resa-flytta">
-                <span style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: TEXT }}>{egetStopp.namn} · {egetStopp.min ? langd(egetStopp.min) : 'övernattning'}</span>
-                <button type="button" className="resa-sparknapp" disabled={andrar} onClick={() => onEgetStopp(null)}>Ta bort</button>
-              </div>
-            ) : (
-              <div style={{ display: 'grid', gap: 8 }}>
-                <AdressFalt id="resa-eget-stopp" label="Sök en plats" regioner={STOPPLANDER} placeholder="T.ex. släkten i Jönköping eller en restaurang" varde={plats} onVal={setPlats} lib={lib} laddaLib={laddaLib} />
-                <div className="resa-flytta">
-                  <select className="resa-input resa-valj" value={stoppMin} onChange={(e) => setStoppMin(Number(e.target.value))} aria-label="Hur länge du stannar">
-                    {[[30, '30 min'], [60, '1 tim'], [120, '2 tim'], [180, '3 tim'], [0, 'Övernatta']].map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-                  </select>
-                  <button type="button" className="resa-knapp" style={{ padding: '10px 16px', fontSize: 14 }} disabled={!plats || andrar} onClick={async () => { if (await onEgetStopp({ namn: plats.namn, lat: plats.lat, lng: plats.lng, min: stoppMin })) setPlats(null) }}>
-                    {andrar ? 'Räknar om …' : 'Lägg till stoppet'}
-                  </button>
-                </div>
-              </div>
-            )}
-            {!andrar && fel && <span className="resa-andrar" role="status">{fel}</span>}
-          </div>
         </div>
       )}
     </section>
@@ -1517,5 +1609,20 @@ select.resa-input { appearance: none; cursor: pointer; }
 .resa-chip:hover:not(:disabled) { border-color: rgba(212,165,116,0.6); }
 .resa-chip:disabled { opacity: .5; cursor: default; }
 .resa-chip.vald { background: #D4A574; border-color: #D4A574; color: #121110; font-weight: 600; }
+.resa-stoppknapp { display: inline-flex; align-items: center; gap: 6px; }
+.resa-egna { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 8px; }
+.resa-egen { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 6px 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 10px 10px 10px 12px; }
+.resa-egen-nr { width: 24px; height: 24px; border-radius: 12px; background: #D4A574; color: #121110; font-family: var(--font-body); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.resa-egen-namn { font-family: var(--font-body); font-size: 15px; font-weight: 600; color: #f0ece4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resa-egen-val { grid-column: 2; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.resa-egen-val .resa-valj { margin-right: 4px; }
+@media (min-width: 640px) { .resa-egen { grid-template-columns: 26px minmax(0, 1fr) auto; } .resa-egen-val { grid-column: 3; } }
+.resa-ikonknapp { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: rgba(240,236,228,0.8); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; cursor: pointer; padding: 0; }
+.resa-ikonknapp:hover:not(:disabled) { border-color: #D4A574; color: #D4A574; }
+.resa-ikonknapp:focus-visible { outline: 2px solid #D4A574; outline-offset: 2px; }
+.resa-ikonknapp:disabled { opacity: .3; cursor: default; }
+.resa-litet { flex: 0 0 auto; display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; font-family: var(--font-body); font-size: 12px; color: rgba(240,236,228,0.6); }
+.resa-litet .resa-valj { min-width: 130px; }
+.resa-dold { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .resa-chip:focus-visible { outline: 2px solid #D4A574; outline-offset: 2px; }
 `

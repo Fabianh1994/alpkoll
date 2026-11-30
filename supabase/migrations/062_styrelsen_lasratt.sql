@@ -22,7 +22,9 @@ revoke all on styrelsen.nyckel from public, anon, authenticated;
 create or replace function public.styrelsen_siffror(p_nyckel text)
 returns jsonb
 language plpgsql
-stable
+-- volatile (standard) med flit: då går funktionen bara att anropa med POST,
+-- så att nyckeln aldrig hamnar i en adress eller i Supabases loggar.
+volatile
 security definer
 set search_path = ''
 as $$
@@ -57,7 +59,8 @@ begin
       from (
         select (k.tid at time zone 'Europe/Stockholm')::date as dag, count(*) as antal
         from public.klick k
-        where k.tid > now() - interval '28 days'
+        where (k.tid at time zone 'Europe/Stockholm')::date
+              > (now() at time zone 'Europe/Stockholm')::date - 28
         group by 1
       ) r
     ), '[]'::jsonb),

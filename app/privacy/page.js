@@ -26,9 +26,9 @@ export default function PrivacyPage() {
 
       <Avsnitt titel="Vilka uppgifter vi samlar in">
         <p>
-          <Stark>Så lite som möjligt.</Stark> Alpkoll kräver inget konto. Den enda
-          personuppgift vi sparar i vår databas är e-postadressen, om du själv
-          skriver upp dig på väntelistan för Skidkortet.
+          <Stark>Så lite som möjligt.</Stark> Alpkoll kräver inget konto. Det enda vi
+          sparar om dig i vår databas är det du själv skickar i formuläret för
+          väntelistan till Skidkortet.
         </p>
         <p style={{ marginTop: 12 }}>
           <Stark>Besöksstatistik:</Stark> vi använder Vercel Web Analytics, som
@@ -95,8 +95,10 @@ export default function PrivacyPage() {
         </p>
         <p style={{ marginTop: 12 }}>
           Vi använder adressen bara för att berätta när Skidkortet startar och vad
-          det ger. Den säljs inte och lämnas inte ut. Den sparas tills du ber oss ta
-          bort den, eller tills väntelistan stängs. Vi sparar uppgifterna för att du
+          det ger. Det är bara Fabian Henningsson som använder listan, och den
+          säljs inte. Om vi börjar använda en tjänst för att skicka mejlen skriver
+          vi ut vilken här innan första utskicket. Uppgifterna sparas tills du ber
+          oss ta bort dem, eller tills väntelistan stängs. Vi sparar uppgifterna för att du
           själv har bett om det, och du kan ta tillbaka det när som helst genom att
           mejla <Lank href={`mailto:${KONTAKT}`}>{KONTAKT}</Lank>.
         </p>
@@ -106,7 +108,7 @@ export default function PrivacyPage() {
         <p>
           Vår databas med skidorter, knappklick och väntelistan ligger hos Supabase
           i Stockholm (EU-regionen eu-north-1). Webbplatsen körs hos Vercel.
-          Utöver e-postadresserna på väntelistan lagras inga personuppgifter om
+          Utöver uppgifterna på väntelistan lagras inga personuppgifter om
           besökare i något av systemen.
         </p>
         {anvanderClarity && (
@@ -187,12 +189,12 @@ export default function PrivacyPage() {
           <p>
             Har du godkänt Clarity finns uppgifter om ditt besök hos Microsoft
             under den tid som anges ovan, och har du skrivit upp dig på
-            väntelistan finns din e-postadress hos oss. Annars samlar vi inte
+            väntelistan finns det du skickade hos oss. Annars samlar vi inte
             in några personuppgifter. Du har rätt att:
           </p>
         ) : (
           <p>
-            Utöver e-postadressen, om du skrivit upp dig på väntelistan, samlar
+            Utöver det du skickar om du skriver upp dig på väntelistan samlar
             vi inte in personuppgifter. Du har rätt att:
           </p>
         )}

@@ -3,7 +3,7 @@ import { supabase } from '../../../lib/supabase'
 // En anmälan till Skidkortets väntelista, från formuläret på /skidkortet.
 //
 // Sparar e-post, vad personen åker och var anmälan kom ifrån i tabellen
-// vantelista (supabase/migrations/055_vantelista.sql). Ingen IP-adress
+// vantelista via funktionen skriv_upp (supabase/migrations/055_vantelista.sql). Ingen IP-adress
 // och ingen kaka.
 
 const EPOST = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
@@ -17,16 +17,17 @@ export async function POST(req) {
   try { d = JSON.parse(await req.text()) } catch { return svar(400, 'trasig') }
   // Fältet är dolt för människor. Fyller någon i det är det ett program,
   // och det får samma svar som en riktig anmälan utan att något sparas.
-  if (d?.webbplats) return svar(200)
+  if (d?.vl_x) return svar(200)
   const epost = String(d?.epost || '').trim()
   if (epost.length > 254 || !EPOST.test(epost)) return svar(400, 'epost')
   const typ = TYPER.has(d?.typ) ? d.typ : null
-  const kalla = KALLA.test(String(d?.kalla || '')) ? d.kalla : 'alpkoll'
+  const k = String(d?.kalla || '')
+  const kalla = KALLA.test(k) ? k : 'alpkoll'
 
-  const { error } = await supabase.from('vantelista').insert({ epost, typ, kalla })
-  // 23505: adressen står redan på listan. Det räknas som klart, och svaret
-  // är detsamma så att formuläret inte avslöjar vilka adresser som finns.
-  if (error && error.code !== '23505') {
+  // skriv_upp hoppar tyst över en adress som redan står på listan, så att
+  // svaret inte avslöjar vilka adresser som finns.
+  const { error } = await supabase.rpc('skriv_upp', { p_epost: epost, p_typ: typ, p_kalla: kalla })
+  if (error) {
     console.error('vantelista: kunde inte spara', error.message)
     return svar(500, 'server')
   }

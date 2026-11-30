@@ -4,7 +4,7 @@
 -- Adressen används bara för att berätta när Skidkortet startar och vad
 -- det ger, och tas bort när någon ber om det (se /privacy).
 --
--- Sajten får bara lägga till rader, aldrig läsa dem. Läsa gör man i
+-- Sajten får bara lägga till rader, via funktionen skriv_upp, aldrig läsa dem. Läsa gör man i
 -- SQL Editor, t.ex.:
 --   select typ, kalla, count(*) from vantelista group by 1, 2 order by 3 desc;
 -- Ta bort en adress:
@@ -25,11 +25,21 @@ create unique index if not exists vantelista_epost on public.vantelista (lower(e
 
 alter table public.vantelista enable row level security;
 
-drop policy if exists "sajten lägger till anmälningar" on public.vantelista;
-create policy "sajten lägger till anmälningar" on public.vantelista
-  for insert to anon with check (true);
-
+-- Sajten skriver bara genom funktionen nedan, aldrig direkt i tabellen.
+-- Nyckeln som finns i webbläsaren kan därför varken läsa listan eller se
+-- om en adress redan står på den: en dubblett ger samma svar som en ny.
 revoke all on public.vantelista from anon, authenticated;
--- Bara de tre kolumnerna. Ingen läsrätt: listan går inte att hämta
--- med nyckeln som finns i webbläsaren.
-grant insert (epost, typ, kalla) on public.vantelista to anon;
+
+create or replace function public.skriv_upp(p_epost text, p_typ text, p_kalla text)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  insert into public.vantelista (epost, typ, kalla)
+  values (trim(p_epost), p_typ, p_kalla)
+  on conflict ((lower(epost))) do nothing;
+$$;
+
+revoke all on function public.skriv_upp(text, text, text) from public;
+grant execute on function public.skriv_upp(text, text, text) to anon;

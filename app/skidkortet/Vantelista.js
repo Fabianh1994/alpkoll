@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { KONTAKT } from '../../lib/kontakt'
 
 // Formuläret på /skidkortet. Skickar till /api/vantelista.
@@ -17,6 +17,11 @@ export default function Vantelista({ typ: start, kalla }) {
   const [typ, setTyp] = useState(start)
   const [epost, setEpost] = useState('')
   const [lage, setLage] = useState('fyll') // fyll | skickar | klar | fel | epostfel
+  const tack = useRef(null)
+
+  // Formuläret byts mot tackrutan. Fokus flyttas dit, så att den som
+  // använder skärmläsare hör att det gick.
+  useEffect(() => { if (lage === 'klar') tack.current?.focus() }, [lage])
 
   async function skicka(e) {
     e.preventDefault()
@@ -26,7 +31,7 @@ export default function Vantelista({ typ: start, kalla }) {
       const svar = await fetch('/api/vantelista', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ epost, typ, kalla, webbplats: e.target.webbplats.value }),
+        body: JSON.stringify({ epost, typ, kalla, vl_x: e.target.vl_x.value }),
       })
       if (svar.ok) return setLage('klar')
       const d = await svar.json().catch(() => ({}))
@@ -43,12 +48,12 @@ export default function Vantelista({ typ: start, kalla }) {
 
   if (lage === 'klar') {
     return (
-      <div style={kort} role="status">
-        <p style={{ fontFamily: 'var(--font-heading)', fontSize: 26, letterSpacing: '0.03em', margin: '0 0 8px' }}>
+      <div style={kort}>
+        <h2 ref={tack} tabIndex={-1} style={{ outline: 'none', fontWeight: 400, fontFamily: 'var(--font-heading)', fontSize: 26, letterSpacing: '0.03em', margin: '0 0 8px' }}>
           Tack, du står på listan
-        </p>
+        </h2>
         <p style={{ fontFamily: 'var(--font-body)', fontSize: 15, lineHeight: 1.7, color: 'rgba(255,255,255,0.62)', margin: 0 }}>
-          Vi hör av oss till {epost.trim()} när Skidkortet startar. Du behöver inte göra något mer.
+          Vi mejlar {epost.trim()} när det finns något att berätta. Du behöver inte göra något mer.
         </p>
       </div>
     )
@@ -97,7 +102,7 @@ export default function Vantelista({ typ: start, kalla }) {
 
       {/* Dolt för människor, se app/api/vantelista/route.js. */}
       <div aria-hidden="true" style={{ position: 'absolute', left: -9999, width: 1, height: 1, overflow: 'hidden' }}>
-        <label>Webbplats <input type="text" name="webbplats" tabIndex={-1} autoComplete="off" defaultValue="" /></label>
+        <label>Lämna tomt <input type="text" name="vl_x" tabIndex={-1} autoComplete="off" defaultValue="" /></label>
       </div>
 
       <p id="vl-meddelande" role="alert" style={{
@@ -120,7 +125,7 @@ export default function Vantelista({ typ: start, kalla }) {
         fontFamily: 'var(--font-body)', fontSize: 13, lineHeight: 1.65,
         color: 'rgba(255,255,255,0.5)', margin: '14px 0 0',
       }}>
-        Vi använder adressen bara för att berätta när Skidkortet startar och vad det ger.
+        Vi använder adressen bara för att berätta om Skidkortet, till exempel när det startar och vad det ger.
         Den säljs inte vidare, och du kan när som helst be om att få den borttagen.
       </p>
 

@@ -7,7 +7,7 @@ import { SITE_URL } from '../../lib/lang'
 // Väntelistan för Skidkortet, Fabians medlemskap med rabatt runt
 // skidresan. Knapparna på skidkortet.se och i reseplaneraren leder hit.
 //
-// ?typ=utfor eller ?typ=langd väljer i förväg vad läsaren åker, och
+// ?typ=utfor, ?typ=langd eller ?typ=bada väljer i förväg vad läsaren åker, och
 // ?kalla=<namn> säger var anmälan kom ifrån (sparas med anmälan, se
 // app/api/vantelista/route.js). Allt annat ignoreras.
 //
@@ -37,7 +37,7 @@ const liten = {
   color: 'rgba(255,255,255,0.55)', margin: 0,
 }
 
-const TYPER = ['utfor', 'langd']
+const TYPER = ['utfor', 'langd', 'bada']
 const KALLA = /^[a-z0-9-]{1,40}$/
 
 export default async function SkidkortetSida({ searchParams }) {
@@ -59,8 +59,10 @@ export default async function SkidkortetSida({ searchParams }) {
         </h1>
 
         <p style={brodtext}>
-          Skidkortet blir ett medlemskap för dig som åker utför eller längd, med rabatt
-          hos skidhyror, sportbutiker, stuguthyrare och guider. Det drivs av Fabian
+          Skidkortet är inget liftkort. Det blir ett medlemskap för dig som åker utför
+          eller längd, och målet är rabatt hos skidhyror, sportbutiker, stuguthyrare och
+          guider. Inga företag är med än: vi pratar just nu med de första, och målet är
+          att medlemskapet startar säsongen 2027/28. Skidkortet drivs av Fabian
           Henningsson, som också driver Alpkoll.
         </p>
         <p style={{ ...brodtext, color: '#f0ece4', margin: '0 0 32px' }}>
@@ -72,8 +74,8 @@ export default async function SkidkortetSida({ searchParams }) {
 
         <section style={{ marginTop: 48, display: 'grid', gap: 10 }}>
           <p style={liten}>
-            Inga företag är med än. Vi pratar just nu med de första, och målet är att
-            medlemskapet startar säsongen 2027/28. De som står på listan får veta först.
+            De som står på listan får veta först vilka företag som är med och vad
+            rabatterna blir.
           </p>
           <p style={liten}>
             Mer om vad du får:{' '}

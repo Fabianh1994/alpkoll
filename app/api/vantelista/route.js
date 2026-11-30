@@ -10,9 +10,22 @@ const EPOST = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 const TYPER = new Set(['utfor', 'langd', 'bada'])
 const KALLA = /^[a-z0-9-]{1,40}$/
 
-const svar = (status, fel) => Response.json(fel ? { fel } : { ok: true }, { status })
+// Formuläret på skidkortet.se skickar hit från en annan domän. Bara de
+// här adresserna får läsa svaret i webbläsaren.
+const TILLATNA = new Set(['https://skidkortet.se', 'https://www.skidkortet.se'])
+const cors = (req) => {
+  const o = req.headers.get('origin')
+  return TILLATNA.has(o)
+    ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' }
+    : { Vary: 'Origin' }
+}
+
+export function OPTIONS(req) {
+  return new Response(null, { status: 204, headers: cors(req) })
+}
 
 export async function POST(req) {
+  const svar = (status, fel) => Response.json(fel ? { fel } : { ok: true }, { status, headers: cors(req) })
   let d
   try { d = JSON.parse(await req.text()) } catch { return svar(400, 'trasig') }
   // Fältet är dolt för människor. Fyller någon i det är det ett program,

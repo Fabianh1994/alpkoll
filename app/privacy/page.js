@@ -16,7 +16,7 @@ export const metadata = {
 
 export default function PrivacyPage() {
   return (
-    <JuridiskSida titel="Integritetspolicy" uppdaterad={anvanderClarity ? 'november 2026' : 'augusti 2026'}>
+    <JuridiskSida titel="Integritetspolicy" uppdaterad="november 2026">
       <Avsnitt titel="Vilka vi är">
         <p>
           Alpkoll är ett jämförelseverktyg för skidorter som drivs från Sverige.
@@ -26,8 +26,9 @@ export default function PrivacyPage() {
 
       <Avsnitt titel="Vilka uppgifter vi samlar in">
         <p>
-          <Stark>Så lite som möjligt.</Stark> Alpkoll kräver inget konto, och vi
-          lagrar inga personuppgifter i vår databas.
+          <Stark>Så lite som möjligt.</Stark> Alpkoll kräver inget konto. Den enda
+          personuppgift vi sparar i vår databas är e-postadressen, om du själv
+          skriver upp dig på väntelistan för Skidkortet.
         </p>
         <p style={{ marginTop: 12 }}>
           <Stark>Besöksstatistik:</Stark> vi använder Vercel Web Analytics, som
@@ -84,11 +85,29 @@ export default function PrivacyPage() {
         )}
       </Avsnitt>
 
+      <Avsnitt titel="Väntelistan för Skidkortet" id="vantelistan">
+        <p>
+          På <Lank href="/skidkortet">alpkoll.se/skidkortet</Lank> kan du skriva upp
+          dig på väntelistan för Skidkortet, ett medlemskap med rabatt runt
+          skidresan som Fabian Henningsson driver. Då sparar vi din e-postadress,
+          vad du åker (utför, längd eller båda), var du hittade formuläret och när
+          du skrev upp dig.
+        </p>
+        <p style={{ marginTop: 12 }}>
+          Vi använder adressen bara för att berätta när Skidkortet startar och vad
+          det ger. Den säljs inte och lämnas inte ut. Den sparas tills du ber oss ta
+          bort den, eller tills väntelistan stängs. Vi sparar uppgifterna för att du
+          själv har bett om det, och du kan ta tillbaka det när som helst genom att
+          mejla <Lank href={`mailto:${KONTAKT}`}>{KONTAKT}</Lank>.
+        </p>
+      </Avsnitt>
+
       <Avsnitt titel="Var uppgifterna lagras">
         <p>
-          Vår databas med skidorter och knappklick ligger hos Supabase i Stockholm
-          (EU-regionen eu-north-1). Webbplatsen körs hos Vercel. Inga
-          personuppgifter om besökare lagras i något av systemen.
+          Vår databas med skidorter, knappklick och väntelistan ligger hos Supabase
+          i Stockholm (EU-regionen eu-north-1). Webbplatsen körs hos Vercel.
+          Utöver e-postadresserna på väntelistan lagras inga personuppgifter om
+          besökare i något av systemen.
         </p>
         {anvanderClarity && (
           <p style={{ marginTop: 12 }}>
@@ -167,14 +186,14 @@ export default function PrivacyPage() {
         {anvanderClarity ? (
           <p>
             Har du godkänt Clarity finns uppgifter om ditt besök hos Microsoft
-            under den tid som anges ovan. Annars samlar vi inte in några
-            personuppgifter. Du har rätt att:
+            under den tid som anges ovan, och har du skrivit upp dig på
+            väntelistan finns din e-postadress hos oss. Annars samlar vi inte
+            in några personuppgifter. Du har rätt att:
           </p>
         ) : (
           <p>
-            Eftersom vi inte samlar in personuppgifter finns det normalt
-            ingenting att begära ut eller radera. Skulle du ändå tro att vi har
-            uppgifter om dig har du rätt att:
+            Utöver e-postadressen, om du skrivit upp dig på väntelistan, samlar
+            vi inte in personuppgifter. Du har rätt att:
           </p>
         )}
         <ul style={{ marginTop: 8, paddingLeft: 20 }}>
@@ -182,6 +201,7 @@ export default function PrivacyPage() {
           <li>begära rättelse eller radering av dem</li>
           <li>invända mot behandlingen</li>
           {anvanderClarity && <li>ta tillbaka ditt samtycke till Clarity</li>}
+          <li>ta tillbaka ditt samtycke till väntelistan</li>
           <li>lämna klagomål till Integritetsskyddsmyndigheten (IMY)</li>
         </ul>
         <p style={{ marginTop: 12 }}>

@@ -18,6 +18,8 @@ create table if not exists styrelsen.nyckel (
   skapad timestamptz not null default now()
 );
 revoke all on styrelsen.nyckel from public, anon, authenticated;
+-- Extra lås utan regler: ingen utom ägaren (funktionen nedan) kommer åt raderna.
+alter table styrelsen.nyckel enable row level security;
 
 create or replace function public.styrelsen_siffror(p_nyckel text)
 returns jsonb

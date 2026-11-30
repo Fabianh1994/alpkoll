@@ -1,8 +1,9 @@
 import { Bebas_Neue, Barlow } from "next/font/google";
 import "./globals.css";
-import { Analytics } from "@vercel/analytics/next";
+import Analys from "./Analys";
 import MobileNav from "./MobileNav";
 import Kakruta from "./Kakruta";
+import Klickraknare from "./Klickraknare";
 import { anvanderClarity } from "../lib/clarity";
 import { LangProvider } from "../lib/LangContext";
 import { SITE_LANG, SITE_URL } from "../lib/lang";
@@ -100,7 +101,8 @@ export default function RootLayout({ children }) {
           {/* Kakrutan finns bara när Clarity är påslaget, se lib/clarity.js. */}
           {anvanderClarity && <Kakruta />}
         </LangProvider>
-        <Analytics />
+        <Analys />
+        <Klickraknare />
       </body>
     </html>
   );

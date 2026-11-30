@@ -16,7 +16,7 @@ export const metadata = {
 
 export default function PrivacyPage() {
   return (
-    <JuridiskSida titel="Integritetspolicy" uppdaterad={anvanderClarity ? 'november 2026' : 'augusti 2026'}>
+    <JuridiskSida titel="Integritetspolicy" uppdaterad="november 2026">
       <Avsnitt titel="Vilka vi är">
         <p>
           Alpkoll är ett jämförelseverktyg för skidorter som drivs från Sverige.
@@ -26,14 +26,21 @@ export default function PrivacyPage() {
 
       <Avsnitt titel="Vilka uppgifter vi samlar in">
         <p>
-          <Stark>Så lite som möjligt.</Stark> Alpkoll kräver inget konto, och vi
-          lagrar inga personuppgifter i vår databas.
+          <Stark>Så lite som möjligt.</Stark> Alpkoll kräver inget konto. Det enda vi
+          sparar om dig i vår databas är det du själv skickar i formuläret för
+          väntelistan till Skidkortet.
         </p>
         <p style={{ marginTop: 12 }}>
           <Stark>Besöksstatistik:</Stark> vi använder Vercel Web Analytics, som
           inte sätter kakor och inte samlar in personuppgifter. Den räknar
           anonyma sidvisningar — din IP-adress lagras inte, ingen enhet
           fingeravtrycks och inget följs mellan olika sajter.
+        </p>
+        <p style={{ marginTop: 12 }}>
+          <Stark>Klick på knappar:</Stark> när du klickar på en knapp till en
+          partner eller ett annat bolag, som Booking.com eller Snälltåget,
+          sparar vi vilken knapp det var, vart den ledde, vilken sida den stod
+          på och när. Vi sparar inte din IP-adress och sätter ingen kaka för det.
         </p>
         <p style={{ marginTop: 12 }}>
           <Stark>Länkar vidare:</Stark> när du klickar dig vidare till en
@@ -78,11 +85,31 @@ export default function PrivacyPage() {
         )}
       </Avsnitt>
 
+      <Avsnitt titel="Väntelistan för Skidkortet" id="vantelistan">
+        <p>
+          På <Lank href="https://www.skidkortet.se">skidkortet.se</Lank> kan du skriva
+          upp dig på väntelistan för Skidkortet, ett medlemskap med rabatt runt
+          skidresan som Fabian Henningsson driver. Anmälan sparas i Alpkolls databas:
+          din e-postadress, vad du åker (utför, längd eller båda), var du hittade formuläret och när
+          du skrev upp dig.
+        </p>
+        <p style={{ marginTop: 12 }}>
+          Vi använder adressen bara för att berätta när Skidkortet startar och vad
+          det ger. Det är bara Fabian Henningsson som använder listan, och den
+          säljs inte. Om vi börjar använda en tjänst för att skicka mejlen skriver
+          vi ut vilken här innan första utskicket. Uppgifterna sparas tills du ber
+          oss ta bort dem, eller tills väntelistan stängs. Vi sparar uppgifterna för att du
+          själv har bett om det, och du kan ta tillbaka det när som helst genom att
+          mejla <Lank href="mailto:hej@skidkortet.se">hej@skidkortet.se</Lank>.
+        </p>
+      </Avsnitt>
+
       <Avsnitt titel="Var uppgifterna lagras">
         <p>
-          Vår databas med skidorter ligger hos Supabase i Stockholm
-          (EU-regionen eu-north-1). Webbplatsen körs hos Vercel. Inga
-          personuppgifter om besökare lagras i något av systemen.
+          Vår databas med skidorter, knappklick och väntelistan ligger hos Supabase
+          i Stockholm (EU-regionen eu-north-1). Webbplatsen körs hos Vercel.
+          Utöver uppgifterna på väntelistan lagras inga personuppgifter om
+          besökare i något av systemen.
         </p>
         {anvanderClarity && (
           <p style={{ marginTop: 12 }}>
@@ -127,8 +154,14 @@ export default function PrivacyPage() {
             <p style={{ marginTop: 12 }}>
               Vercel Web Analytics och partnerlänkarna sätter inga kakor.
               Kartan på ortsidorna kommer från Google och laddas först när du
-              klickar på Visa karta; då kan Google sätta sina kakor. Tjänster vi
-              länkar till kan använda kakor på sina egna domäner.
+              klickar på Visa karta; då kan Google sätta sina kakor. Samma sak
+              gäller reseplaneraren (Resan dit): Google laddas först när du
+              klickar i adressfältet. På kartan med alla orter (/resa) laddas
+              Google när du trycker Visa kartan eller klickar i adressfältet;
+              webbläsaren minns sedan valet, så att kartan visas direkt nästa gång. Adressen du skriver skickas till Google
+              för att räkna ut vägen och sparas inte av Alpkoll. Flygsökningen
+              skickar bara flygplatskoder och datum till Ignav och Travelpayouts. Tjänster
+              vi länkar till kan använda kakor på sina egna domäner.
             </p>
           </>
         ) : (
@@ -139,7 +172,13 @@ export default function PrivacyPage() {
           partnerlänkarna: de är vanliga länkar, och ingenting från vår
           partner laddas eller lagras medan du är kvar på Alpkoll. Kartan på
           ortsidorna kommer från Google och laddas först när du klickar på
-          Visa karta; då kan Google sätta sina kakor. Tjänster vi länkar till
+          Visa karta; då kan Google sätta sina kakor. Samma sak gäller
+          reseplaneraren (Resan dit): Google laddas först när du klickar i
+          adressfältet. På kartan med alla orter (/resa) laddas Google när du
+          trycker Visa kartan eller klickar i adressfältet; webbläsaren minns
+          sedan valet, så att kartan visas direkt nästa gång. Adressen du skriver skickas till Google för att räkna
+          ut vägen och sparas inte av Alpkoll. Flygsökningen skickar bara
+          flygplatskoder och datum till Ignav och Travelpayouts. Tjänster vi länkar till
           kan använda kakor på sina egna domäner.
         </p>
         )}
@@ -149,14 +188,14 @@ export default function PrivacyPage() {
         {anvanderClarity ? (
           <p>
             Har du godkänt Clarity finns uppgifter om ditt besök hos Microsoft
-            under den tid som anges ovan. Annars samlar vi inte in några
-            personuppgifter. Du har rätt att:
+            under den tid som anges ovan, och har du skrivit upp dig på
+            väntelistan finns det du skickade hos oss. Annars samlar vi inte
+            in några personuppgifter. Du har rätt att:
           </p>
         ) : (
           <p>
-            Eftersom vi inte samlar in personuppgifter finns det normalt
-            ingenting att begära ut eller radera. Skulle du ändå tro att vi har
-            uppgifter om dig har du rätt att:
+            Utöver det du skickar om du skriver upp dig på väntelistan samlar
+            vi inte in personuppgifter. Du har rätt att:
           </p>
         )}
         <ul style={{ marginTop: 8, paddingLeft: 20 }}>
@@ -164,6 +203,7 @@ export default function PrivacyPage() {
           <li>begära rättelse eller radering av dem</li>
           <li>invända mot behandlingen</li>
           {anvanderClarity && <li>ta tillbaka ditt samtycke till Clarity</li>}
+          <li>ta tillbaka ditt samtycke till väntelistan</li>
           <li>lämna klagomål till Integritetsskyddsmyndigheten (IMY)</li>
         </ul>
         <p style={{ marginTop: 12 }}>

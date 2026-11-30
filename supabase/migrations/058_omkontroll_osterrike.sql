@@ -1,4 +1,4 @@
--- 056 · Omkontroll av Österrike, november 2026
+-- 058 · Omkontroll av Österrike, november 2026
 --
 -- Underlag: projektmappen orter/omkontroll-2026-11/ (st-anton, lech-zuers,
 -- solden, obergurgl, ischgl, kitzbuehel, mayrhofen, saalbach,

@@ -1,4 +1,4 @@
--- 057 · Omkontroll av de franska orterna, november 2026
+-- 059 · Omkontroll av de franska orterna, november 2026
 --
 -- Underlag: projektmappen orter/omkontroll-2026-11/ (en fil per ort och
 -- granskning-omgang4.md). Courchevel, Méribel, Val Thorens, Tignes,
@@ -11,7 +11,7 @@
 -- 159), inte km. skiresorts km ger 10/63/27, där Easy bara är grönt;
 -- svart är 27 % i km.
 --
--- Körordning: oberoende av 054–056 och av merge. Kan köras två gånger.
+-- Körordning: oberoende av 056–058 och av merge. Kan köras två gånger.
 
 begin;
 

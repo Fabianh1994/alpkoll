@@ -1,4 +1,4 @@
--- 054 · Omkontroll av de svenska orterna, november 2026
+-- 056 · Omkontroll av de svenska orterna, november 2026
 --
 -- Underlag: projektmappen orter/omkontroll-2026-11/ (en fil per ort och
 -- granskning-omgang1.md). Varje datapunkt för riksgransen, hemavan,

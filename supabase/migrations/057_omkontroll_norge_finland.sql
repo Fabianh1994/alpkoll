@@ -1,4 +1,4 @@
--- 055 · Omkontroll av Norge och Finland, november 2026
+-- 057 · Omkontroll av Norge och Finland, november 2026
 --
 -- Underlag: projektmappen orter/omkontroll-2026-11/ (geilo, hafjell, voss,
 -- levi, ruka, trysil, hemsedal och granskning-omgang2.md). Varje datapunkt
@@ -6,7 +6,7 @@
 -- Det som inte ändras här stämde. Kodändringar (Snälltåget till Trysil och
 -- Hemsedal på /tag-till-fjallen, prisnoter, bilresor) ligger i samma PR.
 --
--- Körordning: oberoende av 054 och av merge.
+-- Körordning: oberoende av 056 och av merge.
 
 begin;
 
@@ -29,7 +29,7 @@ where not exists (select 1 from lift_pass_prices where resort_slug = 'geilo' and
 
 -- ── Hemsedal: öppnar i december, och tåget finns ─────────────────────
 -- SkiStar: "starter allerede 4. desember med et begrenset antall heiser".
--- Samma regel som Åre i 054: första publika liftöppningen.
+-- Samma regel som Åre i 056: första publika liftöppningen.
 -- Snälltåget går till Oslo lördagar och söndagar 19.12–21.3 med buss till
 -- SkiStar Lodge, och till påsk nattåg till Gol (snalltaget.se/tag-till-
 -- hemsedal). "Vill du resa utan bil är Hemsedal fel val" stämmer därför

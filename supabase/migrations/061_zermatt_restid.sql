@@ -1,4 +1,4 @@
--- 059 · Zermatt: restiden mätt som för alla andra orter
+-- 061 · Zermatt: restiden mätt som för alla andra orter
 --
 -- Kör bara om Fabian väljer bil och pendeltåg (omkontrollen 2026-11-25,
 -- granskning-omgang5.md fråga 4). Förut mätte fältet SBB-tåget (232 min),

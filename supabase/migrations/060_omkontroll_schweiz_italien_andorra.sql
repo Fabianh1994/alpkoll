@@ -1,11 +1,11 @@
--- 058 · Omkontroll av Schweiz, Italien och Andorra, november 2026
+-- 060 · Omkontroll av Schweiz, Italien och Andorra, november 2026
 --
 -- Underlag: projektmappen orter/omkontroll-2026-11/ (en fil per ort och
 -- granskning-omgang5.md). Cervinia, Verbier, Engelberg, Val Gardena,
 -- Alta Badia, Cortina d'Ampezzo och Madonna di Campiglio stämde.
--- Zermatts restid är ett eget beslut och ligger i 059.
+-- Zermatts restid är ett eget beslut och ligger i 061.
 --
--- Körordning: oberoende av 054–057 och av merge. Kan köras två gånger.
+-- Körordning: oberoende av 056–059 och av merge. Kan köras två gånger.
 
 begin;
 

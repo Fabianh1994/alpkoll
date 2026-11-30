@@ -574,7 +574,7 @@ granskningen av omgång 6 samma dag. Se migration 044. Orterna ligger dolda
   läste ortens bokning renderad; granskaren fick bara sidans skal med curl,
   och pistat.se visar samma tal. Listpris: på nätet dras 5 %, och 10 % vid
   köp mer än 40 dagar före. Priset ändras med veckan. Kvot 4,21.
-  **Rättat 2026-11-25 (migration 054):** 671 / 2 827 var förköpspriset.
+  **Rättat 2026-11-25 (migration 056):** 671 / 2 827 var förköpspriset.
   Bokningen visar "671 SEK 745 SEK" och "2 827 SEK 3 142 SEK", där 745 och
   3 142 är de överstrukna ordinarie priserna och 671 = 0,9 × 745. pistat.se
   "utan rabatt" 745 / 3 142. Sajten visar nu 745 / 3 142 SEK, som Kläppen
@@ -735,7 +735,7 @@ Klicka fram SkiPass från ortens egen sida.
   pistat.se och skiresort visar 605 / 2 685, troligen förra årets tal, som
   inte tas in.
 
-## Omkontrollen 2026-11-25, Norge och Finland (migration 055)
+## Omkontrollen 2026-11-25, Norge och Finland (migration 057)
 
 - **geilo** — 26/27 finns nu. Butikens prisfunktion
   (`geilo.skiperformance.com`, samma anrop som köpkalendern gör) ger för

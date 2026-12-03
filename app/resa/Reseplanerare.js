@@ -1294,6 +1294,8 @@ function kalenderfil(dit, hemresa, ortnamn, url) {
   const steg = (r) => r.etapper
     .filter((e) => e.typ !== 'vanta')
     .map((e) => `${klocka(e.start)} ${TYPNAMN[e.typ] || ''}${e.linje ? ` ${e.linje}` : ''} till ${e.till?.namn || ''}`.trim())
+    // Bilens pauser, luncher och nätter, i tidsordning efter avfärden.
+    .concat((r.pauser || []).map((p) => `${klocka(p.startMs)} ${p.natt ? 'Övernatta' : p.egen ? `Stopp: ${p.namn}` : arLunch(p.startMs) ? 'Lunch' : 'Paus'}${p.ort ? ` i ${p.ort}` : ''}${!p.natt && p.langdMin ? ` (${langd(p.langdMin)})` : ''}`))
   const handelse = (r, rikt, titel) => [
     'BEGIN:VEVENT',
     `UID:${rikt}-${r.start}@alpkoll.se`,

@@ -277,12 +277,16 @@ function Bokningslista({ ort, dit, hem, v, antal, barn, alder, datum, hemDatum, 
     const forsta = fore[fore.length - 1]
     if (forsta) {
       const arBil = forsta.typ === 'bil'
+      // Till Arlanda visar vi det billigaste först, Flygbussarna, inte bara den väg Google valde.
+      const arlanda = !arBil && flygE.fran?.kod === 'ARN'
       steg.push({
         id: 'hemma',
         vad: `Till ${fpNamn(flygE.fran?.kod, flygE.fran?.namn)}`,
-        hur: arBil ? (harBil ? `Bil till flygplatsen, ${langd(forsta.min)}. Parkeringen tillkommer.` : `Taxi eller skjuts till flygplatsen, ca ${langd(forsta.min)}.`) : `${forsta.linje && !/^\d+$/.test(forsta.linje) ? forsta.linje : forsta.bolag || 'Tåg'} från ${forsta.fran?.namn}, dit och hem.`,
+        hur: arlanda
+          ? 'Flygbussarna från Cityterminalen är billigast, 129 kr per vuxen och ca 45 min, så åk lite tidigare än tiden ovan. Pendeltåget kostar ca 200 kr med Arlandas avgift och Arlanda Express 199–349 kr.'
+          : arBil ? (harBil ? `Bil till flygplatsen, ${langd(forsta.min)}. Parkeringen tillkommer.` : `Taxi eller skjuts till flygplatsen, ca ${langd(forsta.min)}.`) : `${forsta.linje && !/^\d+$/.test(forsta.linje) ? forsta.linje : forsta.bolag || 'Tåg'} från ${forsta.fran?.namn}, dit och hem.`,
         d: del('hemma'),
-        lank: !arBil && forsta.lank ? { partner: 'direkt', url: forsta.lank, text: `Biljett hos ${forsta.bolag}` } : (arBil && harBil && flygE.fran?.kod === 'ARN' ? { partner: 'lindskrog', text: 'Parkering vid Arlanda' } : null),
+        lank: arlanda ? { partner: 'direkt', url: 'https://www.flygbussarna.se/', text: 'Biljett hos Flygbussarna' } : !arBil && forsta.lank ? { partner: 'direkt', url: forsta.lank, text: `Biljett hos ${forsta.bolag}` } : (arBil && harBil && flygE.fran?.kod === 'ARN' ? { partner: 'lindskrog', text: 'Parkering vid Arlanda' } : null),
       })
     }
     const f = dit.flyget

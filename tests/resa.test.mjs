@@ -310,6 +310,9 @@ test('kvällsnatten märks så att planeraren kan förklara den', () => {
   const n = r.pauser.filter((p) => p.natt)
   assert.equal(n.length, 1)
   assert.equal(n[0].kvall, true)
+  // 15 timmar från klockan 12 ryms inte i en dag ens med tidigare start.
+  const lang = bilMedPauser(bilvag(900, svenskTid('2027-02-27', '12:00')), { ...BILVAL, maxDag: 660 })
+  assert.ok(lang.pauser.filter((p) => p.natt).every((p) => !p.kvall))
 })
 
 test('en sen natt flyttar nästa dags gräns, ingen natt direkt efter frukost', () => {

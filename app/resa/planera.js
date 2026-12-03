@@ -255,7 +255,12 @@ export function bilMedPauser(e, val = BILVAL) {
     // Sent på kvällen sovs det, om inte resten ryms i dagens valda körning.
     const sent = v.maxDag > 0 && (timme >= 20 || timme < 5) && p.efterMin - senasteNatt + kvar > maxDag
     if (p.nattPunkt) return natt(p, startMs, timme)
-    if (sent && kvar > 180) return { ...natt(p, startMs, timme), kvall: true }
+    // `kvall` när resten hade rymts i en dag med tidigare start, så att
+    // planeraren kan föreslå det.
+    if (sent && kvar > 180) {
+      const ryms = e.min - senasteNatt <= maxDag + 60
+      return { ...natt(p, startMs, timme), ...(ryms ? { kvall: true } : {}) }
+    }
     const langdMin = timme >= 11 && timme < 14 ? lunch : kort
     tillagt += langdMin
     return { ...p, startMs, langdMin }

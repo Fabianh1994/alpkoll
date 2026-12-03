@@ -613,7 +613,8 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
                 disabled={soker || !!andrar}
                 onChange={(t) => {
                   setHemTid(t)
-                  skrivParam('hemtid', t === '10:00' ? null : t)
+                  // Med nattåget dit är 16.00 förvalt, så då skrivs även 10.00 ut.
+                  skrivParam('hemtid', t === '10:00' && !(vald?.satt === 'tag' && tid >= '20:00') ? null : t)
                   delete sparade.current.hem
                   delete sparade.current.hemFor
                   sok(null, 'hem', t)
@@ -1174,7 +1175,7 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
                 {barn && barnKort == null
                   ? `Barnens liftkort ingår inte${!alder ? ': välj barnens ålder ovanför, så räknas de in där priset är känt' : regler?.gratis ? `: barn under ${regler.gratis} år åker gratis, äldre barn har ett lägre pris hos orten` : ': de är billigare och står hos orten'}. `
                   : antal > 1 && resan && !okanda ? `${ca(lag + kort, hog + kort, antal).replace(/^ca /, 'Ca ')} kr per person. ` : ''}
-                {barnKort != null && (okanda ? `Liftkortet för ${okandaText} ingår inte, eftersom orten inte visar ett fast veckopris. ` : 'Barnens liftkort är ortens barnpris. ')}
+                {barnKort != null && (okanda ? `Liftkortet för ${okandaText} ingår inte${regler?.perDatum ? ', eftersom orten inte visar ett fast veckopris' : ''}; priset står hos orten. ` : 'Barnens liftkort är ortens barnpris. ')}
                 {k.spann.length > 0 && 'Tåg och buss är ungefärliga spann. '}
                 {dagar < 6 ? `Liftkortet är räknat som ${dagar === 1 ? 'en sjättedel' : `${dagar} sjättedelar`} av ortens veckopris; kort för färre dagar kostar oftast lite mer per dag. ` : 'Liftkortet är ortens pris för en vecka i huvudsäsong. '}
                 {regler?.senior?.ingen ? 'Orten har inget seniorpris. ' : seniorKr ? `Seniorer från ${regler.senior.fran} år betalar ca ${tio(seniorKr)} kr för sex dagar. ` : regler?.senior ? `Seniorer från ${regler.senior.fran} år har ett lägre pris hos orten. ` : 'Seniorer kan ha ett annat pris. '}
@@ -1290,7 +1291,9 @@ function Spara({ resa, andra = null, hemat = false, hem, stuga, fran, till, ort,
   // Läsarens egna stopp och nätterna på vägen följer med som delmål på
   // bilresan, i tidsordning. Google tar högst nio delmål i en länk.
   const via = resa.satt === 'bil'
-    ? (resa.pauser || []).filter((p) => (p.egen || p.natt) && Number.isFinite(p.lat) && Number.isFinite(p.lng)).slice(0, 9)
+    ? (resa.pauser || []).filter((p) => (p.egen || p.natt) && Number.isFinite(p.lat) && Number.isFinite(p.lng))
+      // Egna stopp går före nätterna när delmålen är fler än nio.
+      .sort((a, b) => !!b.egen - !!a.egen).slice(0, 9).sort((a, b) => a.efterMin - b.efterMin)
     : []
   const maps = `https://www.google.com/maps/dir/?api=1&origin=${fran.lat},${fran.lng}&destination=${till.lat},${till.lng}&travelmode=${lage}${via.length ? `&waypoints=${via.map((v) => `${v.lat},${v.lng}`).join('%7C')}` : ''}`
 
@@ -1669,7 +1672,7 @@ function Tidslinje({ resa, kurser, antal, barn, ort, mal, fran, hemat, aktiv, se
       )}
 
       <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.68)', lineHeight: 1.6, margin: '22px 0 0' }}>
-        {resa.satt === 'bil' && `Körtiden är Googles för normal trafik${resa.pausMin ? `, och ${resa.pauser?.some((p) => p.natt) ? 'pauserna och natten' : 'pauserna'} lägger till ${langd(resa.pausMin)}` : ''}. Vinterväglag och köer gör resan längre. ${!resa.pauser?.some((p) => p.natt) && (resa.etapper.find((e) => e.typ === 'bil')?.min || 0) > 480 ? 'Vill ni ta det lugnare går det att välja 8 timmars körning per dag bland pausvalen ovanför, så läggs en natt in på vägen. ' : ''}${resa.pauser?.some((p) => p.kvall) ? 'Natten läggs in på kvällen eftersom ni annars är framme först efter midnatt. Börjar resan tidigare kan ni hinna hela vägen samma dag. ' : ''}`}
+        {resa.satt === 'bil' && `Körtiden är Googles för normal trafik${resa.pausMin ? `, och ${resa.pauser?.some((p) => p.natt) ? 'pauserna och natten' : 'pauserna'} lägger till ${langd(resa.pausMin)}` : ''}. Vinterväglag och köer gör resan längre. ${!resa.pauser?.some((p) => p.natt) && (resa.etapper.find((e) => e.typ === 'bil')?.min || 0) > 540 && resa.bilval?.maxDag !== 480 ? 'Vill ni ta det lugnare går det att välja 8 timmars körning per dag bland pausvalen ovanför, så läggs en natt in på vägen. ' : ''}${resa.pauser?.some((p) => p.kvall) ? 'Natten läggs in på kvällen eftersom ni annars blir framme sent på natten. Börjar resan tidigare kan ni hinna hela vägen samma dag. ' : ''}`}
         {resa.satt === 'flyg' && `Vi räknar med att du är på flygplatsen ${langd(FLYGPLATS_FORE)} före avgång. ${resa.flyget?.live ? 'Flygen och priserna är hämtade live för dagen och sparas i högst tre timmar; priset kan ha ändrats när du bokar.' : 'Flygen kommer från Aviasales sökningar de senaste dygnen; priset gäller när det syntes och kan ha ändrats.'} `}
         {resa.satt === 'tag' && 'Vi letar först efter en resa med bara tåg. Buss tas med när tåget inte går hela vägen, kräver lång promenad eller kommer fram mer än tre timmar senare. '}
         {resa.etapper.some((e) => ['tag', 'buss', 'annat'].includes(e.typ)) && 'Tåg- och busstiderna är Googles tidtabeller. Kontrollera tiden hos bolaget innan du bokar.'}

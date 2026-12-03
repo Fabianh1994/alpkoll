@@ -318,7 +318,7 @@ export const VALJ_CSS = `
 .valj-lista[hidden] { display: none; }
 .valj-lista.upp { top: auto; bottom: calc(100% + 6px); }
 .valj-rad { padding: 10px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap; min-height: 22px; }
-.valj-rad.aktiv { background: rgba(212,165,116,0.16); box-shadow: inset 2px 0 0 ${GULD}; outline: 2px solid transparent; }
+.valj-rad.aktiv { background: rgba(212,165,116,0.16); outline: 2px solid transparent; }
 @media (forced-colors: active) { .valj-rad.aktiv { outline-color: Highlight; } .valj-rad.vald { text-decoration: underline; } }
 .valj-rad.vald { color: ${GULD}; font-weight: 600; }
 `

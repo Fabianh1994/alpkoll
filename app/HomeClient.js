@@ -168,7 +168,7 @@ function ResortCard({ resort, t }) {
 // hämtades de i en useEffect, vilket gjorde att sidans första HTML-svar
 // innehöll en tom lista — sökmotorer och långsamma uppkopplingar såg
 // noll orter. Nu ligger korten i markup:en direkt.
-export default function HomeClient({ resorts, resaVariant, resaBild }) {
+export default function HomeClient({ resorts }) {
   const t = useDictionary();
 
   const [search, setSearch] = useState('');
@@ -224,7 +224,7 @@ export default function HomeClient({ resorts, resaVariant, resaBild }) {
 
       <SiteHeader genomskinligOverst />
 
-      <header className={`hjalte${resaVariant === '3' ? ' hjalte-lag' : ''}`} style={{ position: 'relative', height: '100vh', minHeight: 600, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: '0 clamp(24px, 4vw, 64px) clamp(60px, 10vh, 140px)', overflow: 'hidden' }}>
+      <header className="hjalte" style={{ position: 'relative', height: '100vh', minHeight: 600, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: '0 clamp(24px, 4vw, 64px) clamp(60px, 10vh, 140px)', overflow: 'hidden' }}>
         {/* Hjältebilden går genom Nexts bildoptimering. Som CSS-bakgrund
             hämtades originalet på 3 MB även på en telefon, och PageSpeed
             räknade med 450 kB att spara på dator (2026-11-17). priority
@@ -249,9 +249,7 @@ export default function HomeClient({ resorts, resaVariant, resaBild }) {
         </div>
       </header>
 
-      {!PLANERAREN_SYNLIG && <ResaBand antal={resorts.filter((r) => r.latitude != null && r.longitude != null).length} variant={resaVariant} bild={resaBild} />}
-      {/* Variant 3: lägre bild på mobilen så att kortets rubrik syns ovanför bottenmenyn. */}
-      {resaVariant === '3' && <style>{`@media (max-width: 700px) { .hjalte-lag { height: auto !important; min-height: calc(100svh - 210px) !important; padding-top: 96px !important; padding-bottom: 24px !important; } .hjalte-lag > div > p:first-child { margin-bottom: 10px !important; } .hjalte-lag h1 { font-size: 44px !important; margin-bottom: 12px !important; } .hjalte-lag h1 + p { margin-bottom: 20px !important; } }`}</style>}
+      {!PLANERAREN_SYNLIG && <ResaBand antal={resorts.filter((r) => r.latitude != null && r.longitude != null).length} />}
 
       {/* Tre frågor före ortlistan. Startsidan får nästan ingen söktrafik
           (20 exponeringar i veckan, 15 september 2026), men den som landar

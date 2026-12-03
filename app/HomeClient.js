@@ -168,7 +168,7 @@ function ResortCard({ resort, t }) {
 // hämtades de i en useEffect, vilket gjorde att sidans första HTML-svar
 // innehöll en tom lista — sökmotorer och långsamma uppkopplingar såg
 // noll orter. Nu ligger korten i markup:en direkt.
-export default function HomeClient({ resorts, resaVariant }) {
+export default function HomeClient({ resorts, resaVariant, resaBild }) {
   const t = useDictionary();
 
   const [search, setSearch] = useState('');
@@ -249,7 +249,7 @@ export default function HomeClient({ resorts, resaVariant }) {
         </div>
       </header>
 
-      {!PLANERAREN_SYNLIG && <ResaBand antal={resorts.filter((r) => r.latitude != null && r.longitude != null).length} variant={resaVariant} />}
+      {!PLANERAREN_SYNLIG && <ResaBand antal={resorts.filter((r) => r.latitude != null && r.longitude != null).length} variant={resaVariant} bild={resaBild} />}
       {/* Variant 3: lägre bild på mobilen så att kortets rubrik syns ovanför bottenmenyn. */}
       {resaVariant === '3' && <style>{`@media (max-width: 700px) { .hjalte-lag { height: auto !important; min-height: calc(100svh - 210px) !important; padding-top: 96px !important; padding-bottom: 24px !important; } .hjalte-lag > div > p:first-child { margin-bottom: 10px !important; } .hjalte-lag h1 { font-size: 44px !important; margin-bottom: 12px !important; } .hjalte-lag h1 + p { margin-bottom: 20px !important; } }`}</style>}
 

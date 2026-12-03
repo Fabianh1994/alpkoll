@@ -28,12 +28,96 @@ function Rutt() {
   )
 }
 
+// Tre nya bilder att välja mellan (Fabian 2026-12-03 gillade variant 2 men
+// ville se fler alternativ på bilden). Samma tunna guldlinje som ikonerna.
+const ETIKETT = { fill: 'rgba(240,236,228,0.6)', style: { font: '500 11px var(--font-body)', letterSpacing: '0.08em' } }
+const linje = { fill: 'none', stroke: GULD, strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' }
+
+/** En liten ikon från IKONER, flyttad och förminskad, med mörk platta bakom så att linjen bryts. */
+function Ikon({ namn, x, y, s = 0.75 }) {
+  const ikon = IKONER[namn]
+  return (
+    <g transform={`translate(${x - 12 * s} ${y - 12 * s}) scale(${s})`}>
+      <rect x="-2" y="-2" width="28" height="28" rx="6" fill="#1c1a17" />
+      <g {...linje}>{ikon.props.children}</g>
+    </g>
+  )
+}
+
+function Berg({ x, y }) {
+  return (
+    <>
+      <path d={`M${x - 20} ${y} L${x} ${y - 32} L${x + 20} ${y} Z`} {...linje} />
+      <path d={`M${x - 7} ${y - 21} L${x} ${y - 15} L${x + 7} ${y - 21}`} {...linje} />
+    </>
+  )
+}
+
+/** B: tre vägar från hemmet till berget, en per färdsätt. */
+function TreVagar() {
+  return (
+    <svg viewBox="0 0 320 120" width="100%" height="100%" aria-hidden="true" style={{ display: 'block' }}>
+      <path d="M34 90 C 90 100, 200 100, 262 72" {...linje} opacity="0.85" />
+      <path d="M34 90 C 100 80, 190 72, 262 66" {...linje} strokeDasharray="2 5" opacity="0.85" />
+      <path d="M34 90 C 80 20, 210 8, 262 60" {...linje} strokeDasharray="6 6" opacity="0.85" />
+      <Ikon namn="flyg" x={150} y={26} />
+      <Ikon namn="tag" x={150} y={78} />
+      <Ikon namn="bil" x={150} y={102} s={0.7} />
+      <circle cx="30" cy="90" r="6" fill="#f0ece4" />
+      <text x="30" y="114" textAnchor="middle" {...ETIKETT}>HEMMA</text>
+      <Berg x={282} y={74} />
+      <text x="282" y="94" textAnchor="middle" {...ETIKETT}>SKIDORTEN</text>
+    </svg>
+  )
+}
+
+/** C: resan som etapper på en rad, som tidslinjen i planeraren. */
+function Etapper() {
+  const nod = (x) => <circle cx={x} cy="60" r="4" fill="#1c1a17" stroke={GULD} strokeWidth="1.6" />
+  return (
+    <svg viewBox="0 0 320 120" width="100%" height="100%" aria-hidden="true" style={{ display: 'block' }}>
+      <path d="M30 60 H110" {...linje} />
+      <path d="M110 60 H210" {...linje} strokeDasharray="6 6" />
+      <path d="M210 60 H272" {...linje} strokeDasharray="2 5" />
+      <Ikon namn="bil" x={70} y={36} />
+      <Ikon namn="flyg" x={160} y={36} />
+      <Ikon namn="tag" x={241} y={36} />
+      <circle cx="30" cy="60" r="6" fill="#f0ece4" />
+      {nod(110)}{nod(210)}
+      <Berg x={290} y={68} />
+      <text x="30" y="88" textAnchor="middle" {...ETIKETT}>HEMMA</text>
+      <text x="160" y="88" textAnchor="middle" {...ETIKETT}>BYTEN OCH VÄNTAN</text>
+      <text x="290" y="88" textAnchor="middle" {...ETIKETT}>FRAMME</text>
+    </svg>
+  )
+}
+
+/** D: en slingrig väg genom fjällen fram till stugan. */
+function Fjallvagen() {
+  return (
+    <svg viewBox="0 0 320 120" width="100%" height="100%" aria-hidden="true" style={{ display: 'block' }}>
+      <path d="M120 82 L176 22 L206 52 L232 30 L300 82" {...linje} opacity="0.9" />
+      <path d="M164 35 L176 44 L188 35" {...linje} opacity="0.9" />
+      <path d="M223 39 L232 46 L241 39" {...linje} opacity="0.9" />
+      <path d="M30 100 C 80 100, 90 84, 140 90 S 200 104, 232 88" {...linje} strokeDasharray="5 6" opacity="0.85" />
+      <path d="M236 88 v-12 l9 -8 l9 8 v12 Z" {...linje} />
+      <path d="M242 88 v-6 h6 v6" {...linje} />
+      <circle cx="30" cy="100" r="6" fill="#f0ece4" />
+      <text x="30" y="118" textAnchor="middle" {...ETIKETT}>HEMMA</text>
+      <text x="245" y="106" textAnchor="middle" {...ETIKETT}>STUGAN</text>
+    </svg>
+  )
+}
+
+const BILDER = { rutt: Rutt, vagar: TreVagar, etapper: Etapper, fjall: Fjallvagen }
+
 // Snabbval i variant 2: två fjällorter och två alporter som många söker på.
 const SNABBVAL = [['salen', 'Sälen'], ['are', 'Åre'], ['trysil', 'Trysil'], ['st-anton', 'St. Anton']]
 
 // variant (tre förslag till Fabian 2026-12-03, det valda blir kvar):
 // 1 kortet som det är, 2 med snabbval av orter, 3 kortet syns på mobilens första skärm.
-export default function ResaBand({ antal, variant = '1' }) {
+export default function ResaBand({ antal, variant = '1', bild = 'rutt' }) {
+  const Bild = BILDER[bild] || Rutt
   return (
     <section id="reseplanerare" aria-labelledby="resaband-rubrik" style={{ padding: '28px clamp(16px, 4vw, 64px) 0' }}>
       <div className={`resaband resaband-v${variant}`}>
@@ -59,7 +143,7 @@ export default function ResaBand({ antal, variant = '1' }) {
             </div>
           )}
         </div>
-        <div className="resaband-bild"><Rutt /></div>
+        <div className="resaband-bild"><Bild /></div>
       </div>
       <style>{`
         #reseplanerare { scroll-margin-top: 80px; }

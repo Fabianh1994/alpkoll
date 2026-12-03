@@ -54,65 +54,11 @@ export default function ResaBand({ antal }) {
         .resa-strackt::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
         .resa-strackt:focus-visible { outline: 2px solid ${GULD}; outline-offset: 3px; }
         .resaband-knapp { display: inline-block; padding: 13px 26px; border-radius: 3px; background: ${GULD}; color: #121110; font: 600 13px var(--font-body); letter-spacing: .1em; text-transform: uppercase; text-decoration: none; transition: background .2s; }
-        .resaband:hover .resaband-knapp, .kartingang:hover .resaband-knapp { background: #e0b68a; }
+        .resaband:hover .resaband-knapp { background: #e0b68a; }
         .resaband-bild { max-width: 420px; justify-self: center; width: 100%; }
         @media (max-width: 700px) {
           .resaband { grid-template-columns: 1fr; gap: 6px; padding: 20px 18px 16px; }
           .resaband-bild { justify-self: stretch; max-width: none; order: -1; height: 84px; }
-          .resaband-knapp { width: 100%; text-align: center; }
-        }
-      `}</style>
-    </section>
-  )
-}
-
-// ── Förslag C: kartan som ingång ──────────────────────────────────────
-// Alla orter som prickar på en enkel karta, ritad här utan Google. Ett
-// tryck tar läsaren till /resa.
-function projicera(lat, lng) {
-  // Enkel projektion över Europa: 0–400 i x för longitud -10…32, 0–300 i y för latitud 70…41.
-  const x = ((lng + 10) / 42) * 400
-  const y = ((70 - lat) / 29) * 300
-  return [Math.round(x * 10) / 10, Math.round(y * 10) / 10]
-}
-
-export function KartIngang({ orter }) {
-  const prickar = orter.filter((o) => Number.isFinite(o.lat) && Number.isFinite(o.lng))
-  const [sx, sy] = projicera(59.33, 18.07)
-  return (
-    <section aria-labelledby="kartingang-rubrik" style={{ padding: '28px clamp(16px, 4vw, 64px) 0' }}>
-      <div className="kartingang">
-        <div className="kartingang-karta" aria-hidden="true">
-          <svg viewBox="0 0 400 300" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
-            {prickar.map((o) => { const [x, y] = projicera(o.lat, o.lng); return <circle key={o.slug} cx={x} cy={y} r="4" fill={GULD} opacity="0.9" /> })}
-            <circle cx={sx} cy={sy} r="5" fill="#f0ece4" />
-            <text x={sx + 9} y={sy + 4} fill="rgba(240,236,228,0.75)" style={{ font: '500 11px var(--font-body)' }}>Stockholm</text>
-            <text x={projicera(68.5, 7)[0]} y={projicera(68.5, 7)[1]} fill="rgba(240,236,228,0.55)" style={{ font: '500 12px var(--font-body)', letterSpacing: '0.12em' }}>NORDEN</text>
-            <text x={projicera(43.6, 9)[0]} y={projicera(43.6, 9)[1]} fill="rgba(240,236,228,0.55)" style={{ font: '500 12px var(--font-body)', letterSpacing: '0.12em' }}>ALPERNA</text>
-          </svg>
-        </div>
-        <div>
-          <p style={{ fontFamily: 'var(--font-body)', fontSize: 11, fontWeight: 600, color: GULD, letterSpacing: '0.2em', textTransform: 'uppercase', margin: '0 0 8px' }}>Reseplanerare</p>
-          <h2 id="kartingang-rubrik" style={{ fontFamily: 'var(--font-heading)', fontWeight: 400, fontSize: 'clamp(30px, 4vw, 44px)', lineHeight: 1, letterSpacing: '0.02em', color: '#f0ece4', margin: '0 0 10px' }}>
-            Se resan dit från din dörr
-          </h2>
-          <p style={{ fontFamily: 'var(--font-body)', fontSize: 15, lineHeight: 1.6, color: 'rgba(240,236,228,0.68)', margin: '0 0 16px', maxWidth: 460 }}>
-            Alla {prickar.length} orter på en karta. Skriv var du bor och se hur lång tid resan tar med bil, tåg och flyg.
-          </p>
-          <Link href="/resa" className="resaband-knapp resa-strackt">Öppna kartan ›</Link>
-        </div>
-      </div>
-      <style>{`
-        .kartingang { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: 28px; max-width: 1320px; margin: 0 auto; padding: 22px clamp(20px, 3vw, 40px); background: #1c1a17; border: 1px solid rgba(212,165,116,0.35); border-radius: 12px; transition: border-color .2s; }
-        .kartingang:hover { border-color: rgba(212,165,116,0.7); }
-        .resa-strackt::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
-        .resa-strackt:focus-visible { outline: 2px solid ${GULD}; outline-offset: 3px; }
-        .kartingang-karta { aspect-ratio: 4 / 3; max-height: 260px; background: radial-gradient(ellipse at 40% 50%, rgba(212,165,116,0.08), transparent 70%); border-radius: 8px; }
-        .resaband-knapp { display: inline-block; padding: 13px 26px; border-radius: 3px; background: ${GULD}; color: #121110; font: 600 13px var(--font-body); letter-spacing: .1em; text-transform: uppercase; text-decoration: none; transition: background .2s; }
-        .kartingang:hover .resaband-knapp { background: #e0b68a; }
-        @media (max-width: 700px) {
-          .kartingang { grid-template-columns: 1fr; gap: 8px; padding: 16px 18px 18px; }
-          .kartingang-karta { height: 130px; aspect-ratio: auto; width: 100%; }
           .resaband-knapp { width: 100%; text-align: center; }
         }
       `}</style>

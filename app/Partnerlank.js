@@ -13,8 +13,9 @@
 // så att rapporterna från 22 september går att jämföra bakåt.
 //
 // Vercel Analytics används inte för klicken. Egna händelser finns inte på
-// gratisplanen och Pro tar två egenskaper per händelse — CJ ser redan varje
-// klick, med placeringen i namnet.
+// gratisplanen. I stället räknar Alpkoll själv: länkar med spårning får
+// data-klick och data-partner, och app/Klickraknare.js skickar klicket
+// till tabellen klick i Supabase. CJ visar inga klick i sitt API.
 //
 // Ett nytt partnerprogram läggs till i PARTNERS nedan: namnet, om länkarna
 // spåras, och hur adressen byggs.
@@ -90,7 +91,7 @@ export default function Partnerlank({
   return (
     <>
       {markning && p.sparas && <Annonsmarkning kompakt={markning === 'kompakt'} style={markningStyle} partner={p.namn} aktiv={p.sparas} />}
-      <a href={href} target="_blank" rel={rel} style={style}>
+      <a href={href} target="_blank" rel={rel} style={style} data-klick={sid || undefined} data-partner={sid ? partner : undefined}>
         {children}
       </a>
     </>

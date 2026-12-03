@@ -93,12 +93,16 @@ export default function ResKarta({ lib, resa, hem, mal, stopp, aktiv, onValjEtap
       }))
     })
 
-    ;(stopp || []).forEach((s, i) => {
+    // Läsarens egna stopp har nummer, som i listan under tidslinjen.
+    // Pauserna vi föreslår är tomma ringar.
+    ;(stopp || []).forEach((s) => {
       lagg(new g.maps.Marker({
-        map: m, position: { lat: s.lat, lng: s.lng }, zIndex: 6,
-        icon: { ...bokstav('#121110', '#D4A574', 9), path: g.maps.SymbolPath.CIRCLE },
-        label: { text: String(i + 1), color: '#D4A574', fontSize: '11px', fontWeight: '600' },
-        title: s.egen ? s.namn : s.ort ? `Paus vid ${s.ort}` : 'Paus',
+        map: m, position: { lat: s.lat, lng: s.lng }, zIndex: s.egen ? 7 : 6,
+        icon: s.egen
+          ? { ...bokstav('#D4A574', '#D4A574', 10), path: g.maps.SymbolPath.CIRCLE }
+          : { ...bokstav('#121110', '#D4A574', 6), path: g.maps.SymbolPath.CIRCLE },
+        label: s.egen ? { text: String(s.egenNr), color: '#121110', fontSize: '11px', fontWeight: '700' } : null,
+        title: s.egen ? `Stopp ${s.egenNr}: ${s.namn}` : s.ort ? `Paus vid ${s.ort}` : 'Paus',
       }))
     })
 

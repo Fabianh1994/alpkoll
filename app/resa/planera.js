@@ -15,10 +15,11 @@ const ms = (route, falt) => route?.[falt] ?? route?.staticDurationMillis ?? null
 
 /**
  * Kortaste bilvägen mellan två punkter, som en etapp. null om Google inte
- * hittar någon. Med `via` går vägen över läsarens egna stopp, och `viaMin`
- * säger efter hur lång körning stoppet kommer.
+ * hittar någon. Med `via` (en lista) går vägen över läsarens egna stopp i
+ * den ordningen, och `viaMin` säger efter hur lång körning varje stopp kommer.
  */
-export async function bilEtapp(lib, fran, till, startMs, { typ = 'bil', via = null } = {}) {
+export async function bilEtapp(lib, fran, till, startMs, { typ = 'bil', via = [] } = {}) {
+  via = via || []
   const { Route } = lib.routes
   const fraga = {
     origin: { lat: fran.lat, lng: fran.lng },
@@ -27,14 +28,20 @@ export async function bilEtapp(lib, fran, till, startMs, { typ = 'bil', via = nu
     polylineQuality: 'OVERVIEW',
     language: 'sv',
     region: 'se',
-    fields: ['durationMillis', 'staticDurationMillis', 'distanceMeters', 'path', ...(via ? ['legs'] : [])],
+    fields: ['durationMillis', 'staticDurationMillis', 'distanceMeters', 'path', ...(via.length ? ['legs'] : [])],
   }
-  if (via) fraga.intermediates = [{ location: { lat: via.lat, lng: via.lng } }]
+  if (via.length) fraga.intermediates = via.map((v) => ({ location: { lat: v.lat, lng: v.lng } }))
   const { routes } = await Route.computeRoutes(fraga)
   const r = routes?.[0]
   if (!r) return null
   const min = Math.round((ms(r, 'durationMillis') || 0) / 60000)
-  const forsta = via && r.legs?.[0]
+  // Körtiden fram till varje stopp är summan av delsträckorna före det.
+  let summa = 0
+  // Utan en delsträcka per stopp går det inte att säga var stoppen hamnar.
+  if (via.length && !(r.legs?.length >= via.length + 1)) return null
+  const viaMin = via.length
+    ? r.legs.slice(0, via.length).map((l) => (summa += (ms(l, 'durationMillis') || 0) / 60000, Math.round(summa)))
+    : null
   return {
     typ,
     fran: { namn: fran.namn, lat: fran.lat, lng: fran.lng },
@@ -44,7 +51,7 @@ export async function bilEtapp(lib, fran, till, startMs, { typ = 'bil', via = nu
     min,
     km: Math.round((r.distanceMeters || 0) / 1000),
     path: (r.path || []).map(punkt),
-    viaMin: forsta ? Math.round((ms(forsta, 'durationMillis') || 0) / 60000) : null,
+    viaMin,
   }
 }
 
@@ -147,18 +154,44 @@ function pos(stopp, reserv) {
 /**
  * Läsarens val för bilresan. `pausVar` är minuter bakom ratten mellan
  * pauserna, `maxDag` längsta körning en dag (0 = hela vägen utan natt), och
- * `egetStopp` ett eget stopp på vägen: { namn, lat, lng, min } där min 0
- * betyder övernattning.
+ * `egnaStopp` läsarens egna stopp på vägen, i den ordning de körs:
+ * [{ namn, lat, lng, min }] där min 0 betyder övernattning.
  */
-export const BILVAL = { pausVar: 150, pauslangd: 'vanlig', maxDag: 660, egetStopp: null }
+export const BILVAL = { pausVar: 150, pauslangd: 'vanlig', maxDag: 660, egnaStopp: [] }
+
+/** Flest egna stopp på en resa. */
+export const MAX_STOPP = 5
+
+const km = (a, b) => {
+  const r = Math.PI / 180
+  const x = (b.lng - a.lng) * r * Math.cos(((a.lat + b.lat) / 2) * r)
+  const y = (b.lat - a.lat) * r
+  return Math.sqrt(x * x + y * y) * 6371
+}
+
+/**
+ * Var ett nytt stopp passar bäst bland de stopp som redan finns: där det
+ * ger kortast omväg fågelvägen. Svaret är platsen i listan, 0 = först.
+ */
+export function bastaPlats(fran, till, stopp, nytt) {
+  const punkter = [fran, ...stopp, till]
+  let bast = 0
+  let minst = Infinity
+  for (let i = 0; i < punkter.length - 1; i++) {
+    const omvag = km(punkter[i], nytt) + km(nytt, punkter[i + 1]) - km(punkter[i], punkter[i + 1])
+    if (omvag < minst - 0.01) { minst = omvag; bast = i }
+  }
+  return bast
+}
 
 /** Paus och lunch i minuter för varje pauslängd. */
 export const PAUSLANGD = { kort: [10, 30], vanlig: [20, 45], lang: [30, 60] }
 
 /** Resan med bil, med pausförslag längs vägen. */
 export async function planeraBil(lib, hem, mal, startMs, val = BILVAL) {
-  const e = await bilEtapp(lib, hem, mal, startMs, { via: val.egetStopp })
-  if (!e) return { satt: 'bil', saknas: val.egetStopp ? 'Google hittade ingen bilväg via ditt stopp.' : 'Google hittade ingen bilväg.' }
+  const via = val.egnaStopp || []
+  const e = await bilEtapp(lib, hem, mal, startMs, { via })
+  if (!e) return { satt: 'bil', saknas: via.length ? 'Google hittade ingen bilväg via dina stopp.' : 'Google hittade ingen bilväg.' }
   return bilMedPauser(e, val)
 }
 
@@ -184,13 +217,15 @@ export function bilMedPauser(e, val = BILVAL) {
   let perDag = e.min / dagar
   let nastaNatt = perDag
 
-  // Läsarens eget stopp ersätter de automatiska pauserna nära det.
+  // Läsarens egna stopp ersätter de automatiska pauserna nära dem.
   let punkter = pauspunkter(e.path, e.min, v.pausVar)
-  const eget = v.egetStopp && e.viaMin != null
-    ? { lat: v.egetStopp.lat, lng: v.egetStopp.lng, efterMin: e.viaMin, egen: true, namn: v.egetStopp.namn, onskadMin: v.egetStopp.min }
-    : null
-  if (eget) {
-    punkter = [...punkter.filter((p) => Math.abs(p.efterMin - eget.efterMin) > 45), eget].sort((a, b) => a.efterMin - b.efterMin)
+  const egna = (e.viaMin || []).map((efterMin, i) => {
+    const s = v.egnaStopp?.[i]
+    return s && { lat: s.lat, lng: s.lng, efterMin, egen: true, egenNr: i + 1, namn: s.namn, onskadMin: s.min }
+  }).filter(Boolean)
+  if (egna.length) {
+    const nara = (p) => egna.some((x) => Math.abs(p.efterMin - x.efterMin) <= 45)
+    punkter = [...punkter.filter((p) => !nara(p)), ...egna].sort((a, b) => a.efterMin - b.efterMin || (a.egenNr || 0) - (b.egenNr || 0))
   }
 
   let tillagt = 0

@@ -190,9 +190,8 @@ export default async function ResortPage({ params }) {
   // aldrig frågat efter. Det som faktiskt behövs för att förstå 3 744 kr
   // är vad kortet omfattar och vilken säsong det gäller.
   //
-  // Säsongen är inte en detalj. Fyra orter bär 25/26-priser därför att de
-  // inte publicerat nästa säsong — st-anton, madonna-di-campiglio, geilo
-  // och riksgransen. /liftkortspriser märker ut dem med en etikett per
+  // Säsongen är inte en detalj. En ort som inte publicerat nästa säsong
+  // bär förra årets pris (2026-11-25 ingen, Geilo var den sista). /liftkortspriser märker ut dem med en etikett per
   // rad; ortsidan gjorde det inte alls, och visade alltså förra årets
   // pris som om det vore årets.
   const prismeta = prisAttVisa ? VERIFIERADE[resort.slug] : null
@@ -414,9 +413,16 @@ export default async function ResortPage({ params }) {
           gap: 48px;
           align-items: start;
         }
+        .resort-resan-knapp { transition: border-color .15s; }
+        .resort-resan-knapp:hover { border-color: rgba(212,165,116,0.55) !important; }
+        .resort-resan-knapp:focus-visible { outline: 2px solid #D4A574; outline-offset: 2px; }
         .resort-sidebar {
           position: sticky;
           top: 84px;
+          /* Lägre skärmar: sidokolumnen rullar i stället för att klippas. */
+          max-height: calc(100vh - 100px);
+          overflow-y: auto;
+          scrollbar-width: thin;
         }
         .resort-sidebar-mobile-cta {
           display: none;
@@ -523,6 +529,7 @@ export default async function ResortPage({ params }) {
               <Link href="/plan" style={{ display: 'block', textAlign: 'center', fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#121110', background: '#D4A574', borderRadius: 6, padding: '14px 24px', textDecoration: 'none' }}>Planera resan →</Link>
             </div>
           )}
+          <ResanHitRuta namn={resort.name} />
           {bookingDestination && (
             <Partnerlank sid={`resort-mobile-${resort.slug}`} sok={{ destination: bookingDestination }} markningStyle={{ marginBottom: 8, textAlign: 'center' }} style={{ display: 'block', textAlign: 'center', fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 600, color: '#fff', background: BOOKING_BLA, borderRadius: 6, padding: '12px 24px', textDecoration: 'none', letterSpacing: '0.04em' }}>Hitta boende på Booking.com →</Partnerlank>
           )}
@@ -1029,6 +1036,7 @@ export default async function ResortPage({ params }) {
 
           {/* ── Right column — sticky sidebar (desktop only) ── */}
           <div className="resort-sidebar">
+            <ResanHitRuta namn={resort.name} kompakt />
             {PLANERAREN_SYNLIG && (
               <div style={{ background: 'rgba(212,165,116,0.07)', border: '1px solid rgba(212,165,116,0.2)', borderRadius: 12, padding: '22px', marginBottom: 12 }}>
                 <p style={{ fontFamily: 'var(--font-body)', fontSize: 10, fontWeight: 500, color: '#D4A574', letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: 6 }}>Redo att åka?</p>
@@ -1080,5 +1088,18 @@ export default async function ResortPage({ params }) {
       <SiteFooter />
 
     </div>
+  )
+}
+
+// Ruta högt upp på ortsidan som hoppar ner till reseplaneraren.
+function ResanHitRuta({ namn, kompakt = false }) {
+  return (
+    <a href="#resan-hit" className="resort-resan-knapp" style={{ display: 'block', background: 'rgba(212,165,116,0.07)', border: '1px solid rgba(212,165,116,0.2)', borderRadius: 12, padding: kompakt ? '14px 18px' : '18px 22px', marginBottom: 12, textDecoration: 'none' }}>
+      <span style={{ display: 'block', fontFamily: 'var(--font-body)', fontSize: 10, fontWeight: 500, color: '#D4A574', letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: 4 }}>Resan hit</span>
+      <span style={{ display: 'block', fontFamily: 'var(--font-heading)', fontSize: kompakt ? 18 : 20, color: '#f0ece4', letterSpacing: '0.03em', marginBottom: kompakt ? 2 : 6 }}>Från din dörr till {namn}</span>
+      {kompakt
+        ? <span style={{ display: 'block', fontFamily: 'var(--font-body)', fontSize: 12.5, color: '#D4A574', fontWeight: 600 }}>Bil, tåg och flyg ›</span>
+        : <span style={{ display: 'block', fontFamily: 'var(--font-body)', fontSize: 12.5, color: 'rgba(255,255,255,0.6)', lineHeight: 1.55 }}>Bil, tåg och flyg med restid och kostnad. <span style={{ color: '#D4A574', fontWeight: 600, whiteSpace: 'nowrap' }}>Räkna ut resan ›</span></span>}
+    </a>
   )
 }

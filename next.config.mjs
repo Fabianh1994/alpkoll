@@ -14,7 +14,13 @@ const nextConfig = {
       permanent: true,
     })
 
-    return [toSwedish('alpkoll.com'), toSwedish('www.alpkoll.com')]
+    return [
+      toSwedish('alpkoll.com'),
+      toSwedish('www.alpkoll.com'),
+      // Väntelistan för Skidkortet ligger på skidkortet.se. Next skickar
+      // med ?typ= och ?kalla=, som förväljer valet där.
+      { source: '/skidkortet', destination: 'https://www.skidkortet.se/#vantelista', permanent: false },
+    ]
   },
 
   images: {

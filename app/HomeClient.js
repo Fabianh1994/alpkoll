@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useDictionary } from '../lib/useDictionary';
 import { farOptimeras } from '../lib/images';
 import { PLANERAREN_SYNLIG } from '../lib/features';
+import ResaBand from './ResaBand';
 import { useMinskadRorelse } from '../lib/rorelse';
 import { land, region, ALLA_LANDER } from '../lib/countries';
 import SiteHeader from './SiteHeader';
@@ -34,10 +35,11 @@ function NoiseOverlay() {
   );
 }
 
-function MagBtn({ children, href, primary = false, pill = false }) {
+function MagBtn({ children, href, primary = false, pill = false, guld = false }) {
   const ref = useRef(null);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [hover, setHover] = useState(false);
+  const [fokus, setFokus] = useState(false);
   const minskadRorelse = useMinskadRorelse();
   const onMove = useCallback((e) => {
     // Knappen dras mot muspekaren. Den som valt minskad rörelse ska ha en
@@ -54,9 +56,15 @@ function MagBtn({ children, href, primary = false, pill = false }) {
     padding: pill ? '8px 18px' : '15px 32px', borderRadius: pill ? 40 : 3, cursor: 'pointer',
     transform: `translate(${offset.x}px,${offset.y}px) scale(${hover ? 1.03 : 1})`,
     transition: 'transform 0.4s cubic-bezier(0.25,0.46,0.45,0.94), box-shadow 0.4s, background 0.25s',
+    // Synlig fokusram för tangentbord, guld mot det mörka fotot.
+    outline: fokus ? '2px solid #D4A574' : 'none', outlineOffset: 3,
     ...(primary ? {
       color: '#121110', background: hover ? '#e0b68a' : '#D4A574', border: 'none',
       boxShadow: hover ? '0 8px 28px rgba(212,165,116,0.28)' : 'none',
+    } : guld ? {
+      // Planera resan i bilden: guldkant och ljus text, så att den syns mot fotot.
+      color: '#f0ece4', background: hover ? 'rgba(18,17,16,0.7)' : 'rgba(18,17,16,0.5)',
+      border: `1px solid ${hover ? '#e0b68a' : '#D4A574'}`,
     } : {
       color: hover ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.6)', background: 'transparent',
       border: `1px solid ${hover ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.15)'}`,
@@ -65,7 +73,8 @@ function MagBtn({ children, href, primary = false, pill = false }) {
   return (
     <a ref={ref} href={href} style={style}
       onMouseEnter={() => setHover(true)} onMouseMove={onMove}
-      onMouseLeave={() => { setOffset({ x: 0, y: 0 }); setHover(false); }}>
+      onMouseLeave={() => { setOffset({ x: 0, y: 0 }); setHover(false); }}
+      onFocus={(e) => setFokus(e.currentTarget.matches(':focus-visible'))} onBlur={() => setFokus(false)}>
       {children}
     </a>
   );
@@ -215,7 +224,7 @@ export default function HomeClient({ resorts }) {
 
       <SiteHeader genomskinligOverst />
 
-      <header style={{ position: 'relative', height: '100vh', minHeight: 600, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: '0 clamp(24px, 4vw, 64px) clamp(60px, 10vh, 140px)', overflow: 'hidden' }}>
+      <header className="hjalte" style={{ position: 'relative', height: '100vh', minHeight: 600, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: '0 clamp(24px, 4vw, 64px) clamp(60px, 10vh, 140px)', overflow: 'hidden' }}>
         {/* Hjältebilden går genom Nexts bildoptimering. Som CSS-bakgrund
             hämtades originalet på 3 MB även på en telefon, och PageSpeed
             räknade med 450 kB att spara på dator (2026-11-17). priority
@@ -235,10 +244,12 @@ export default function HomeClient({ resorts }) {
           </p>
           <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', transform: heroVisible ? 'translateY(0)' : 'translateY(10px)', transition: 'transform 0.6s cubic-bezier(0.16,1,0.3,1) 0.15s' }}>
             <MagBtn href="#resorts" primary>{t.hero.browseResorts}</MagBtn>
-            {PLANERAREN_SYNLIG && <MagBtn href="/plan">{t.hero.planTrip}</MagBtn>}
+            {PLANERAREN_SYNLIG ? <MagBtn href="/plan">{t.hero.planTrip}</MagBtn> : <MagBtn href="/resa" guld>Planera resan ›</MagBtn>}
           </div>
         </div>
       </header>
+
+      {!PLANERAREN_SYNLIG && <ResaBand antal={resorts.filter((r) => r.latitude != null && r.longitude != null).length} />}
 
       {/* Tre frågor före ortlistan. Startsidan får nästan ingen söktrafik
           (20 exponeringar i veckan, 15 september 2026), men den som landar

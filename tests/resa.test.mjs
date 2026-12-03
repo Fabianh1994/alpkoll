@@ -446,3 +446,18 @@ test('rådet: en resa som tar mer än dubbelt så lång tid blir en rad, inte et
   assert.deepEqual(r.orimliga.map((o) => o.satt), ['bil', 'tag'])
   assert.doesNotMatch(r.varfor, /billigast/i)
 })
+
+test('rådet: ingen "ca 0 kr" och inget "snabbast" när ett annat sätt är snabbare', async () => {
+  const { radet } = await import('../lib/resa/rad.js')
+  // Bilen är 20 min snabbare och 180 kr billigare för fyra: flyget är varken snabbast eller billigast.
+  const resor = {
+    bil: { satt: 'bil', min: 380, korMin: 330, pausMin: 50, pauser: [] },
+    tag: { satt: 'tag', min: 2000 },
+    flyg: { satt: 'flyg', min: 400 },
+  }
+  const pris = { bil: { lag: 4000, hog: 4000 }, tag: null, flyg: { lag: 4180, hog: 4180 } }
+  const r = radet(resor, pris, { antal: 4 })
+  assert.doesNotMatch(r.varfor, /ca 0 kr/)
+  if (r.satt === 'flyg') assert.doesNotMatch(r.varfor, /Snabbast|Billigast/)
+  for (const v of [true, false]) assert.doesNotMatch(radet(resor, pris, { harBil: v, antal: 4 }).varfor, /0 kr|NaN|undefined/)
+})

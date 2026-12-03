@@ -553,9 +553,11 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
     if (!resor || anvandarenValde.current) return
     if (SATT.some((s) => resor[s] === undefined)) return
     if (riktning === 'dit' && rad?.satt) { setValt(rad.satt); return }
+    // Utan bil och utan råd: föreslå inte bilen ändå.
+    if (riktning === 'dit' && !harBil) return
     const forst = snabbastSatt(resor, SATT, { hemat: riktning === 'hem' })
     if (forst) setValt(forst)
-  }, [resor, riktning, rad?.satt])
+  }, [resor, riktning, rad?.satt, harBil])
   const valjRad = (s) => {
     anvandarenValde.current = true
     lankSatt.current = null
@@ -767,7 +769,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
             />
           ) : (
             <p className="resa-notis" role="status" style={{ marginTop: 18 }}>
-              {ditKlar ? 'Vi hittade ingen resa att föreslå. Öppna detaljerna nedanför och se vad som gick.' : 'Räknar ut resan med bil, tåg och flyg …'}
+              {ditKlar && !rad ? 'Vi hittade ingen resa att föreslå. Öppna detaljerna nedanför och se vad som gick.' : 'Räknar ut resan med bil, tåg och flyg …'}
             </p>
           )}
           <button type="button" className="resa-detaljknapp" aria-expanded={visaDetaljer} onClick={() => setVisaDetaljer((x) => !x)}>

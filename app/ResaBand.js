@@ -18,19 +18,19 @@ const IKONER = {
 function Rutt() {
   return (
     <svg viewBox="0 0 320 120" width="100%" height="100%" aria-hidden="true" style={{ display: 'block' }}>
-      <path d="M30 92 C 110 92, 120 30, 200 40 S 248 66, 256 64" fill="none" stroke={GULD} strokeWidth="1.6" strokeDasharray="5 6" strokeLinecap="round" opacity="0.8" />
+      <path d="M30 92 C 110 92, 120 30, 200 40 S 250 62, 262 62" fill="none" stroke={GULD} strokeWidth="1.6" strokeDasharray="5 6" strokeLinecap="round" opacity="0.8" />
       <circle cx="30" cy="92" r="6" fill="#f0ece4" />
-      <text x="30" y="114" textAnchor="middle" fill="rgba(240,236,228,0.6)" style={{ font: '500 11px var(--font-body)', letterSpacing: '0.08em' }}>HEMMA</text>
+      <text x="30" y="114" textAnchor="middle" fill="rgba(240,236,228,0.6)" style={{ font: '500 13px var(--font-body)', letterSpacing: '0.08em' }}>HEMMA</text>
       <path d="M262 62 L282 30 L302 62 Z" fill="none" stroke={GULD} strokeWidth="1.6" strokeLinejoin="round" />
       <path d="M275 41 L282 47 L289 41" fill="none" stroke={GULD} strokeWidth="1.6" strokeLinejoin="round" />
-      <text x="282" y="82" textAnchor="middle" fill="rgba(240,236,228,0.6)" style={{ font: '500 11px var(--font-body)', letterSpacing: '0.08em' }}>SKIDORTEN</text>
+      <text x="314" y="84" textAnchor="end" fill="rgba(240,236,228,0.6)" style={{ font: '500 13px var(--font-body)', letterSpacing: '0.08em' }}>SKIDORTEN</text>
     </svg>
   )
 }
 
 // Tre nya bilder att välja mellan (Fabian 2026-12-03 gillade variant 2 men
 // ville se fler alternativ på bilden). Samma tunna guldlinje som ikonerna.
-const ETIKETT = { fill: 'rgba(240,236,228,0.6)', style: { font: '500 11px var(--font-body)', letterSpacing: '0.08em' } }
+const ETIKETT = { fill: 'rgba(240,236,228,0.6)', style: { font: '500 13px var(--font-body)', letterSpacing: '0.08em' } }
 const linje = { fill: 'none', stroke: GULD, strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' }
 
 /** En liten ikon från IKONER, flyttad och förminskad, med mörk platta bakom så att linjen bryts. */
@@ -62,11 +62,11 @@ function TreVagar() {
       <path d="M34 90 C 80 20, 210 8, 262 60" {...linje} strokeDasharray="6 6" opacity="0.85" />
       <Ikon namn="flyg" x={150} y={26} />
       <Ikon namn="tag" x={150} y={78} />
-      <Ikon namn="bil" x={150} y={102} s={0.7} />
+      <Ikon namn="bil" x={150} y={95} s={0.7} />
       <circle cx="30" cy="90" r="6" fill="#f0ece4" />
       <text x="30" y="114" textAnchor="middle" {...ETIKETT}>HEMMA</text>
       <Berg x={282} y={74} />
-      <text x="282" y="94" textAnchor="middle" {...ETIKETT}>SKIDORTEN</text>
+      <text x="314" y="96" textAnchor="end" {...ETIKETT}>SKIDORTEN</text>
     </svg>
   )
 }
@@ -76,18 +76,19 @@ function Etapper() {
   const nod = (x) => <circle cx={x} cy="60" r="4" fill="#1c1a17" stroke={GULD} strokeWidth="1.6" />
   return (
     <svg viewBox="0 0 320 120" width="100%" height="100%" aria-hidden="true" style={{ display: 'block' }}>
-      <path d="M30 60 H110" {...linje} />
-      <path d="M110 60 H210" {...linje} strokeDasharray="6 6" />
-      <path d="M210 60 H272" {...linje} strokeDasharray="2 5" />
-      <Ikon namn="bil" x={70} y={36} />
-      <Ikon namn="flyg" x={160} y={36} />
-      <Ikon namn="tag" x={241} y={36} />
+      <path d="M30 60 H100" {...linje} />
+      <path d="M100 60 H185" {...linje} strokeDasharray="6 6" />
+      <path d="M185 60 H250" {...linje} strokeDasharray="2 5" />
+      <Ikon namn="bil" x={65} y={36} />
+      <Ikon namn="flyg" x={143} y={36} />
+      <Ikon namn="tag" x={218} y={36} />
       <circle cx="30" cy="60" r="6" fill="#f0ece4" />
-      {nod(110)}{nod(210)}
-      <Berg x={290} y={68} />
+      {nod(100)}{nod(185)}
+      <Berg x={270} y={68} />
       <text x="30" y="88" textAnchor="middle" {...ETIKETT}>HEMMA</text>
-      <text x="160" y="88" textAnchor="middle" {...ETIKETT}>BYTEN OCH VÄNTAN</text>
-      <text x="290" y="88" textAnchor="middle" {...ETIKETT}>FRAMME</text>
+      <text x="100" y="88" textAnchor="middle" {...ETIKETT}>BYTE</text>
+      <text x="185" y="88" textAnchor="middle" {...ETIKETT}>BYTE</text>
+      <text x="314" y="88" textAnchor="end" {...ETIKETT}>SKIDORTEN</text>
     </svg>
   )
 }
@@ -96,15 +97,15 @@ function Etapper() {
 function Fjallvagen() {
   return (
     <svg viewBox="0 0 320 120" width="100%" height="100%" aria-hidden="true" style={{ display: 'block' }}>
-      <path d="M120 82 L176 22 L206 52 L232 30 L300 82" {...linje} opacity="0.9" />
-      <path d="M164 35 L176 44 L188 35" {...linje} opacity="0.9" />
-      <path d="M223 39 L232 46 L241 39" {...linje} opacity="0.9" />
-      <path d="M30 100 C 80 100, 90 84, 140 90 S 200 104, 232 88" {...linje} strokeDasharray="5 6" opacity="0.85" />
-      <path d="M236 88 v-12 l9 -8 l9 8 v12 Z" {...linje} />
-      <path d="M242 88 v-6 h6 v6" {...linje} />
+      <path d="M128 78 L176 22 L206 52 L232 30 L300 82" {...linje} opacity="0.9" />
+      <path d="M164 35 L176 39 L188 35" {...linje} opacity="0.9" />
+      <path d="M223 39 L232 43 L241 39" {...linje} opacity="0.9" />
+      <path d="M30 100 C 80 100, 90 92, 140 96 S 200 104, 232 92" {...linje} strokeDasharray="5 6" opacity="0.85" />
+      <path d="M236 92 v-12 l9 -8 l9 8 v12 Z" {...linje} />
+      <path d="M242 92 v-6 h6 v6" {...linje} />
       <circle cx="30" cy="100" r="6" fill="#f0ece4" />
       <text x="30" y="118" textAnchor="middle" {...ETIKETT}>HEMMA</text>
-      <text x="245" y="106" textAnchor="middle" {...ETIKETT}>STUGAN</text>
+      <text x="245" y="112" textAnchor="middle" {...ETIKETT}>SKIDORTEN</text>
     </svg>
   )
 }
@@ -132,7 +133,8 @@ export default function ResaBand({ antal, variant = '1', bild = 'rutt' }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
             {/* Bara knappen är länken; ::after sträcker trycket över hela kortet. */}
             <Link href="/resa" className="resaband-knapp resa-strackt">Skriv din adress ›</Link>
-            <span className="resaband-ikoner" style={{ display: 'flex', gap: 12 }}>{IKONER.bil}{IKONER.tag}{IKONER.flyg}</span>
+            {/* Bilder med egna färdsättsikoner behöver inte raden bredvid knappen. */}
+            {bild !== 'etapper' && bild !== 'vagar' && <span className="resaband-ikoner" style={{ display: 'flex', gap: 12 }}>{IKONER.bil}{IKONER.tag}{IKONER.flyg}</span>}
           </div>
           {variant === '2' && (
             <div className="resaband-snabb">

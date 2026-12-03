@@ -407,8 +407,34 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
       }
     }
     if (!ny) { if (nr === sokning.current) setAndraFel({ satt: 'flyg', text: 'Något gick fel. Prova igen.' }); return }
-    if (ny) uppdatera('flyg', { ...r, ...ny, tidigare: f ? false : r.tidigare, vidareValt: val, vidareInst: inst }, nr)
+    if (ny && uppdatera('flyg', { ...r, ...ny, tidigare: f ? false : r.tidigare, vidareValt: val, vidareInst: inst }, nr) !== false) {
+      // Valet följer med i adressen, så att en delad länk visar samma resa.
+      const rikt = hemat ? 'hem' : 'dit'
+      skrivParam(`flyg${rikt}`, flygNyckel(fl))
+      skrivParam(`vidare${rikt}`, val === 'auto' ? null : `${val}${inst.taxiExtra ? `-${inst.taxiExtra}` : ''}`)
+    }
   }, [lib, resor, franPunkt, tillPunkt, hemat, uppdatera])
+
+  // En delad länk med valt flyg och val efter landningen: visa samma resa,
+  // en gång per sökning och riktning, när flyget finns bland dagens.
+  const fran_lank = useRef({})
+  useEffect(() => {
+    const r = resor?.flyg
+    if (!r || r.saknas || !r.flyget || andrar) return
+    const rikt = hemat ? 'hem' : 'dit'
+    const fk = lasParam(`flyg${rikt}`)
+    const vk = lasParam(`vidare${rikt}`)
+    const nyckel = `${sokning.current}-${rikt}`
+    if ((!fk && !vk) || fran_lank.current[nyckel]) return
+    fran_lank.current[nyckel] = true
+    const f = fk ? [r.flyget, ...(r.alternativ || [])].find((x) => flygNyckel(x) === fk) : null
+    if (fk && !f) return
+    const [val, extra] = (vk || '').split('-')
+    const sammaFlyg = !f || flygNyckel(r.flyget) === fk
+    const sammaVal = !val || ((r.vidareValt || 'auto') === val && Number(r.vidareInst?.taxiExtra || 0) === Number(extra || 0))
+    if (sammaFlyg && sammaVal) return
+    valjFlyg(sammaFlyg ? null : f, val || undefined, extra ? { taxiExtra: Number(extra) } : {})
+  }, [resor, hemat, andrar, valjFlyg])
 
   // Pauserna ändras utan ny fråga till Google, för båda riktningarna.
   const andraBilval = useCallback((andring) => {
@@ -1393,6 +1419,8 @@ const plats = (p) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)},${(p.namn === 'Din
 
 /** Bilens inställningar i adressen, som Kostnad skriver och läser. */
 const BILPARAM = ['bilar', 'lpm', 'lpris']
+/** Ett flyg i adressen: ARNINN202703061140. */
+const flygNyckel = (f) => (f?.avgang ? `${f.fran}${f.till}${String(f.avgang).replace(/\D/g, '').slice(0, 12)}` : '')
 const lasParam = (namn) => { try { return new URLSearchParams(window.location.search).get(namn) } catch { return null } }
 const skrivParam = (namn, varde) => {
   try {
@@ -1410,7 +1438,7 @@ function resansParam({ hem, datum, tid, hemDatum, hemTid, antal, barn, stuga, sa
   if (barn) q.set('barn', String(barn))
   if (satt) q.set('satt', satt)
   if (stuga) q.set('stuga', plats(stuga))
-  for (const n of [...BILPARAM, 'skidor', 'maxdag', 'paus', 'pauslangd', 'alder']) { const v = lasParam(n); if (v) q.set(n, v) }
+  for (const n of [...BILPARAM, 'skidor', 'maxdag', 'paus', 'pauslangd', 'alder', 'flygdit', 'flyghem', 'vidaredit', 'vidarehem']) { const v = lasParam(n); if (v) q.set(n, v) }
   return q
 }
 

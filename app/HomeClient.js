@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useDictionary } from '../lib/useDictionary';
 import { farOptimeras } from '../lib/images';
 import { PLANERAREN_SYNLIG } from '../lib/features';
+import ResaBand, { KartIngang } from './ResaBand';
 import { useMinskadRorelse } from '../lib/rorelse';
 import { land, region, ALLA_LANDER } from '../lib/countries';
 import SiteHeader from './SiteHeader';
@@ -159,7 +160,9 @@ function ResortCard({ resort, t }) {
 // hämtades de i en useEffect, vilket gjorde att sidans första HTML-svar
 // innehöll en tom lista — sökmotorer och långsamma uppkopplingar såg
 // noll orter. Nu ligger korten i markup:en direkt.
-export default function HomeClient({ resorts }) {
+// forslag: hur reseplaneraren syns (A band, B i hjältebilden, C karta).
+// Tre förslag till Fabian 2026-12-03; det valda blir kvar, de andra tas bort.
+export default function HomeClient({ resorts, forslag = 'A' }) {
   const t = useDictionary();
 
   const [search, setSearch] = useState('');
@@ -234,11 +237,29 @@ export default function HomeClient({ resorts }) {
             {t.hero.description.replace('{count}', resorts.length)}
           </p>
           <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', transform: heroVisible ? 'translateY(0)' : 'translateY(10px)', transition: 'transform 0.6s cubic-bezier(0.16,1,0.3,1) 0.15s' }}>
-            <MagBtn href="#resorts" primary>{t.hero.browseResorts}</MagBtn>
-            {PLANERAREN_SYNLIG ? <MagBtn href="/plan">{t.hero.planTrip}</MagBtn> : <MagBtn href="/resa">Planera resan</MagBtn>}
+            {forslag === 'B' && !PLANERAREN_SYNLIG ? (
+              <>
+                {/* Förslag B: planeraren är huvudknappen i bilden, orterna den andra. */}
+                <MagBtn href="/resa" primary>Planera resan dit ›</MagBtn>
+                <MagBtn href="#resorts">{t.hero.browseResorts}</MagBtn>
+                <p style={{ flexBasis: '100%', margin: '2px 0 0', fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.75)' }}>
+                  Skriv var du bor och se resan med bil, tåg och flyg till varje ort.
+                </p>
+              </>
+            ) : (
+              <>
+                <MagBtn href="#resorts" primary>{t.hero.browseResorts}</MagBtn>
+                {PLANERAREN_SYNLIG ? <MagBtn href="/plan">{t.hero.planTrip}</MagBtn> : <MagBtn href="/resa">Planera resan</MagBtn>}
+              </>
+            )}
           </div>
         </div>
       </header>
+
+      {!PLANERAREN_SYNLIG && forslag === 'A' && <ResaBand antal={resorts.length} />}
+      {!PLANERAREN_SYNLIG && forslag === 'C' && (
+        <KartIngang orter={resorts.map((r) => ({ slug: r.slug, lat: Number(r.latitude), lng: Number(r.longitude) }))} />
+      )}
 
       {/* Tre frågor före ortlistan. Startsidan får nästan ingen söktrafik
           (20 exponeringar i veckan, 15 september 2026), men den som landar

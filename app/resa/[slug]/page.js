@@ -7,6 +7,8 @@ import { getResort, getResortSlugs } from '../../../lib/resorts'
 import { bookingSok } from '../../../lib/booking'
 import { SITE_URL } from '../../../lib/lang'
 import { hamtaKurser } from '../../../lib/valuta'
+import { harPris, VERIFIERADE } from '../../../lib/liftkortspriser'
+import { kronorTal } from '../../../lib/pris'
 
 // Resan dörr till dörr till en ort: din adress in, bil, tåg och flyg ut,
 // ritat på kartan längs de riktiga vägarna. Planeraren själv är en
@@ -49,6 +51,9 @@ export default async function ResaSida({ params }) {
   }
   const boende = bookingSok(r)
   const kurser = await hamtaKurser()
+  // Veckokortet, bara där vi kan stå för priset (lib/liftkortspriser.js).
+  const veckokort = harPris(r) ? kronorTal(r.lift_pass_week_eur, r.lift_pass_currency || 'EUR', kurser) : null
+  if (veckokort) ort.liftkort = { kr: veckokort, sasong: VERIFIERADE[r.slug].sasong }
 
   return (
     <div style={{ background: '#121110', minHeight: '100vh', color: '#f0ece4' }}>

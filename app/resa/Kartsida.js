@@ -461,7 +461,7 @@ export default function Kartsida({ orter, kurser }) {
           dit={dit}
           hem={hemresa}
           min={idagSv()}
-          onKlar={(a, b) => { setDit(a); setHemDag(b); setDatumValt(true); stangKalender() }}
+          onKlar={(a, b) => { setDit(a); setHemDag(b); if (!datumValt) setAndrar(true); setDatumValt(true); stangKalender() }}
           onAvbryt={stangKalender}
           rulla={false}
         />
@@ -611,7 +611,7 @@ export default function Kartsida({ orter, kurser }) {
       <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
         {synliga.map((o) => (
           <li key={o.slug}>
-            <button type="button" onClick={() => setVald(o.slug)} aria-current={o.slug === vald ? 'true' : undefined} className="kf-listrad" style={{ color: o.slug === vald ? GULD : TEXT }}>
+            <button type="button" onClick={() => { setVald(o.slug); if (panel.current) panel.current.scrollTo({ top: 0, behavior: 'smooth' }) }} aria-current={o.slug === vald ? 'true' : undefined} className="kf-listrad" style={{ color: o.slug === vald ? GULD : TEXT }}>
               <span>{o.namn}{fasta.includes(o.slug) && <span style={{ color: GULD }}> ·  jämförs</span>}</span>
               <span style={{ color: DOV }}>{hem ? `${heltal(Math.round(o.km / 10) * 10)} km` : landNamn(o.land)}</span>
             </button>

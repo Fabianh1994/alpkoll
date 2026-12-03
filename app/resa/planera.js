@@ -362,6 +362,8 @@ export async function planeraFlyg(lib, hem, mal, ort, startMs, datum, { hemat = 
     tidigare: !hinns.length,
     valdStart: startMs,
     alternativ: valt === forst ? urval.slice(0, 6) : [valt, ...urval.filter((k) => k !== valt)].slice(0, 6),
+    // Vilka flygplatser som söktes och varför just det här flyget valdes.
+    sokt: { fran, till, skal: billigare ? 'billigare' : 'forst' },
     bilDit,
     bilFran,
   }
@@ -456,7 +458,16 @@ export async function byggFlygresa(lib, hem, mal, f, bilDit, bilFran, { hemat = 
   const franKoll = !hemat && vidare !== 'auto'
     ? vidare === 'kollektivt' && !!kollektivtFran?.length
     : kollFranSlut - efter <= (bilFran.min * 1.8 + 30) * 60000
-  if (!hemat && franKoll) bagage.namn = `Bagage och vidare till ${kollektivtFran.find((e) => e.typ !== 'gang')?.typ === 'buss' ? 'bussen' : 'tåget'}`
+  if (franKoll) {
+    const fordon = kollektivtFran.find((e) => e.typ !== 'gang')?.typ === 'buss' ? 'bussen' : 'tåget'
+    // Går tåget eller bussen en stund efter bagaget blir väntan ett eget
+    // ord, så att inga minuter i tidslinjen står oförklarade.
+    const vantarHar = kollektivtFran[0].start - bagage.slut > 5 * 60000
+    if (vantarHar) bagage.slut = kollektivtFran[0].start
+    bagage.namn = hemat
+      ? `Bagage${vantarHar ? ' och väntan' : ''} och vidare hem med ${fordon}`
+      : `Bagage${vantarHar ? ', väntan' : ''} och vidare till ${fordon}`
+  }
   const franEtapper = franKoll
     ? kollektivtFran
     : [{ ...bilFran, typ: hemat ? 'bil' : 'transfer', start: efter, slut: efter + bilFran.min * 60000, extra: hemat ? 0 : taxiExtra }]

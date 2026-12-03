@@ -131,10 +131,10 @@ export function Kalender({ dit, hem, min, onKlar, onAvbryt, rulla = true }) {
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '24px repeat(7, minmax(0, 1fr))', rowGap: 2, textAlign: 'center' }}>
         <span aria-hidden="true" style={{ fontSize: 10.5, color: DOV, padding: '4px 0' }}>v.</span>
-        {['M', 'T', 'O', 'T', 'F', 'L', 'S'].map((d, i) => <span key={i} aria-hidden="true" style={{ fontSize: 11, color: DOV, padding: '4px 0', letterSpacing: '0.06em' }}>{d}</span>)}
+        {['M', 'T', 'O', 'T', 'F', 'L', 'S'].map((d, i) => <span key={i} aria-hidden="true" style={{ fontSize: 12, color: DOV, padding: '4px 0', letterSpacing: '0.06em' }}>{d}</span>)}
         {veckor(visa.y, visa.m, tomma, antal).flatMap(({ nr, dagar }) => [
           // Veckonumret står först på raden: sportlovet sägs i veckor.
-          <span key={`v${nr}-${dagar.find(Boolean)}`} aria-hidden="true" style={{ display: 'grid', placeItems: 'center', fontSize: 11, color: DOV, fontVariantNumeric: 'tabular-nums' }}>{nr}</span>,
+          <span key={`v${nr}-${dagar.find(Boolean)}`} aria-hidden="true" style={{ display: 'grid', placeItems: 'center', fontSize: 12, color: DOV, fontVariantNumeric: 'tabular-nums' }}>{nr}</span>,
           ...dagar.map((dagNr, i) => {
             if (!dagNr) return <span key={`t${nr}-${i}`} />
             const d = iso(visa.y, visa.m, dagNr)
@@ -152,11 +152,11 @@ export function Kalender({ dit, hem, min, onKlar, onAvbryt, rulla = true }) {
           }),
         ])}
       </div>
-      <p style={{ margin: '8px 0 0', fontSize: 12.5, color: DOV }}>
+      <p style={{ margin: '8px 0 0', fontSize: 13.5, color: DOV }}>
         Sportlov? <a href="/sportlov" target="_blank" rel="noopener" style={{ color: GULD, textDecoration: 'none' }}>Se vilken vecka din kommun har ›</a>
       </p>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 10 }}>
-        <span style={{ fontSize: 12.5, color: DOV }}>{b ? `${natter} ${natter === 1 ? 'natt' : 'nätter'}` : 'Välj dagen du åker hem'}</span>
+        <span style={{ fontSize: 13.5, color: DOV }}>{b ? `${natter} ${natter === 1 ? 'natt' : 'nätter'}` : 'Välj dagen du åker hem'}</span>
         <span style={{ display: 'flex', gap: 6 }}>
           <button type="button" onClick={onAvbryt} style={{ height: 36, padding: '0 14px', borderRadius: 8, border: '1px solid rgba(240,236,228,0.16)', background: 'none', color: TEXT, cursor: 'pointer', fontFamily: 'inherit' }}>Avbryt</button>
           <button type="button" onClick={() => onKlar(a, b)} disabled={!b} style={{ height: 36, padding: '0 18px', borderRadius: 8, border: 0, background: b ? GULD : 'rgba(212,165,116,0.3)', color: '#121110', fontWeight: 600, cursor: b ? 'pointer' : 'default', fontFamily: 'inherit' }}>Klar</button>

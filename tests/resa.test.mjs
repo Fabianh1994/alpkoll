@@ -386,3 +386,63 @@ test('Snälltåget: kort promenad till stugan, längre bit slutar vid hållplats
   assert.equal(langt.etapper.at(-1).typ, 'buss')
   assert.ok(langt.kvarKm > 2 && langt.sistaHallplats)
 })
+
+// ── Svaret först: veckan och rådet (lib/resa/veckan.js, lib/resa/rad.js) ──
+
+const flygresa = (pris, { hemat = false } = {}) => ({
+  satt: 'flyg', hemat, min: 500, start: 0, slut: 500 * MIN,
+  flyget: { pris },
+  vidare: { valt: 'taxi', taxiExtra: 0 },
+  etapper: [{ typ: 'flyg', fran: { kod: hemat ? 'INN' : 'ARN' }, till: { kod: hemat ? 'ARN' : 'INN' }, bolagKod: 'XX', pris, vaska: 'unknown' }],
+})
+
+test('veckan: delarna summerar till samma belopp som resan dit och hem', async () => {
+  const { veckan } = await import('../lib/resa/veckan.js')
+  const { kostnad, ditOchHem } = await import('../lib/resa/kostnad.js')
+  const dit = flygresa(4000)
+  const hem = flygresa(3000, { hemat: true })
+  const v = veckan({ resa: dit, andra: hem, personer: { vuxna: 2 }, ort: { slug: 'test' } })
+  const t = ditOchHem(kostnad(dit, { vuxna: 2 }, {}, null), kostnad(hem, { vuxna: 2, hemat: true }, {}, null), false)
+  assert.equal(v.resa.lag, t.lag)
+  assert.equal(v.lag, v.delar.reduce((s, d) => s + d.lag, 0))
+  assert.equal(v.delar.find((d) => d.id === 'flyg').lag, 14000)
+})
+
+test('veckan: en billigare biljett tur och retur ersätter två enkelbiljetter', async () => {
+  const { veckan } = await import('../lib/resa/veckan.js')
+  const v = veckan({ resa: flygresa(4000), andra: flygresa(3000, { hemat: true }), personer: { vuxna: 2 }, ort: { slug: 'test' }, turRetur: { pris: 5000, fran: 'ARN', till: 'INN' } })
+  assert.equal(v.delar.find((d) => d.id === 'flyg').lag, 10000)
+  assert.ok(v.medTr)
+  const dyr = veckan({ resa: flygresa(4000), andra: flygresa(3000, { hemat: true }), personer: { vuxna: 2 }, ort: { slug: 'test' }, turRetur: { pris: 9000, fran: 'ARN', till: 'INN' } })
+  assert.equal(dyr.medTr, null)
+})
+
+test('rådet: utan bil föreslås aldrig bilen, och "billigast" skrivs bara när det stämmer', async () => {
+  const { radet } = await import('../lib/resa/rad.js')
+  const resor = {
+    bil: { satt: 'bil', min: 420, korMin: 360, pausMin: 60, pauser: [] },
+    tag: { satt: 'tag', min: 540 },
+    flyg: { satt: 'flyg', min: 360 },
+  }
+  const pris = { bil: { lag: 1200, hog: 1200 }, tag: { lag: 2000, hog: 4000 }, flyg: { lag: 9000, hog: 9000 } }
+  const medBil = radet(resor, pris, { harBil: true, antal: 4 })
+  assert.equal(medBil.satt, 'bil')
+  assert.match(medBil.varfor, /^Billigast\./)
+  const utanBil = radet(resor, pris, { harBil: false, antal: 4 })
+  assert.notEqual(utanBil.satt, 'bil')
+  assert.doesNotMatch(utanBil.varfor, /Bilen/)
+})
+
+test('rådet: en resa som tar mer än dubbelt så lång tid blir en rad, inte ett förslag', async () => {
+  const { radet } = await import('../lib/resa/rad.js')
+  const resor = {
+    bil: { satt: 'bil', min: 2215, korMin: 1270, pausMin: 945, pauser: [{ natt: true }] },
+    tag: { satt: 'tag', min: 1500, byten: 7 },
+    flyg: { satt: 'flyg', min: 498 },
+  }
+  const pris = { bil: { lag: 4800, hog: 4800 }, tag: null, flyg: { lag: 14300, hog: 14600 } }
+  const r = radet(resor, pris, { antal: 2 })
+  assert.equal(r.satt, 'flyg')
+  assert.deepEqual(r.orimliga.map((o) => o.satt), ['bil', 'tag'])
+  assert.doesNotMatch(r.varfor, /billigast/i)
+})

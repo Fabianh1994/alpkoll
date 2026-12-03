@@ -273,10 +273,20 @@ test('tåg till Åre får ett ungefärligt spann, inte en summa', async () => {
   // Från Malmö gäller inte Stockholmspriset.
   const malmo = [{ typ: 'tag', fran: { lat: 55.6, lng: 13.0 }, till: { lat: 63.4, lng: 13.08 } }]
   assert.equal(kostnad({ satt: 'tag', etapper: malmo }, { vuxna: 2, slug: 'are' }, {}, null).spann.length, 0)
+  // Hemresan slutar i Stockholm och får samma spann.
+  const hem = [{ typ: 'tag', fran: { lat: 63.4, lng: 13.08 }, till: { lat: 59.86, lng: 17.64 } }]
+  assert.equal(kostnad({ satt: 'tag', etapper: hem }, { vuxna: 2, slug: 'are', hemat: true }, {}, null).spannLag, 300)
 })
 
 test('Booking får barnens ålder bara när alla barn har en', () => {
   const booking = (u) => { const x = new URL(u); return x.hostname.includes('booking') ? x : new URL(x.searchParams.get('url')) }
   assert.deepEqual(booking(bookingUrl('Sälen', { vuxna: 2, barn: 2, alder: [6, 9] })).searchParams.getAll('age'), ['6', '9'])
   assert.deepEqual(booking(bookingUrl('Sälen', { vuxna: 2, barn: 2, alder: [6] })).searchParams.getAll('age'), [])
+})
+
+test('elva timmar om dagen ger elva timmars körning, inte nio', () => {
+  const r = bilMedPauser(bilvag(861), { ...BILVAL, maxDag: 660, pausVar: 180 })
+  const n = r.pauser.find((p) => p.natt)
+  assert.equal(n.efterMin, 660)
+  assert.equal(natter(r), 1)
 })

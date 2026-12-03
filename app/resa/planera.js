@@ -6,7 +6,7 @@
 // direkt, så att kartan och tidslinjen inte behöver veta något om Google.
 
 import {
-  FLYGPLATS_FORE, EFTER_LANDNING, fordon, resa, pauspunkter, svenskTid, datumFor,
+  FLYGPLATS_FORE, EFTER_LANDNING, fordon, resa, pauspunkter, punktVid, svenskTid, datumFor,
 } from '../../lib/resa/resvag'
 import { FLYGPLATSER, avreseFor, ankomstFor, avstandKm, flygplats } from '../../lib/resa/flygplatser'
 
@@ -226,6 +226,26 @@ export function bilMedPauser(e, val = BILVAL) {
     punkter = [...punkter.filter((p) => !nara(p)), ...egna].sort((a, b) => a.efterMin - b.efterMin || (a.egenNr || 0) - (b.egenNr || 0))
   }
 
+  // Räcker inte pausintervallet fram till dagens längsta körning läggs en
+  // egen nattpunkt där körningen tar slut, så att 11 timmar blir 11 och
+  // inte 9 (pauser var tredje timme). Pauser strax intill den tas bort.
+  if (maxDag > 0 && !egna.some((x) => x.onskadMin === 0)) {
+    let natt = 0
+    const nya = []
+    while (e.min - natt > maxDag + 60) {
+      const fore = punkter.filter((p) => p.efterMin > natt && p.efterMin - natt <= maxDag).at(-1)
+      if (fore && fore.efterMin - natt >= maxDag - 45) { natt = fore.efterMin; continue }
+      const p = punktVid(e.path, e.min, natt + maxDag)
+      if (!p) break
+      nya.push({ ...p, nattPunkt: true })
+      natt += maxDag
+    }
+    if (nya.length) {
+      const nara = (p) => !p.egen && nya.some((n) => p.efterMin > n.efterMin - 45 && p.efterMin <= n.efterMin + 60)
+      punkter = [...punkter.filter((p) => !nara(p)), ...nya].sort((a, b) => a.efterMin - b.efterMin)
+    }
+  }
+
   let tillagt = 0
   const timmeFor = (t) => Number(new Intl.DateTimeFormat('sv-SE', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Stockholm' }).format(new Date(t)))
   const natt = (p, startMs, timme) => {
@@ -236,7 +256,7 @@ export function bilMedPauser(e, val = BILVAL) {
     senasteNatt = p.efterMin
     return { ...p, startMs, langdMin, natt: true }
   }
-  const pauser = punkter.map((p) => {
+  const pauser = punkter.map((p, i) => {
     const startMs = e.start + (p.efterMin + tillagt) * 60000
     const timme = timmeFor(startMs)
     const kvar = e.min - p.efterMin
@@ -248,7 +268,8 @@ export function bilMedPauser(e, val = BILVAL) {
     const sent = v.maxDag > 0 && (timme >= 20 || timme < 5)
     // Resten av vägen ryms inte i dagens längsta körning (en timmes
     // marginal), och nästa paus skulle komma efter den: sov här.
-    const dags = maxDag > 0 && e.min - senasteNatt > maxDag + 60 && p.efterMin - senasteNatt + v.pausVar > maxDag
+    const nasta = punkter[i + 1]?.efterMin ?? e.min
+    const dags = maxDag > 0 && e.min - senasteNatt > maxDag + 60 && (p.nattPunkt || nasta - senasteNatt > maxDag)
     if (dags || (sent && kvar > 180)) return natt(p, startMs, timme)
     const langdMin = timme >= 11 && timme < 14 ? lunch : kort
     tillagt += langdMin
@@ -408,7 +429,8 @@ export async function byggFlygresa(lib, hem, mal, f, bilDit, bilFran, { hemat = 
   // Hemåt är det här vägen från orten, och där får läsaren välja själv.
   const ditKoll = hemat && vidare !== 'auto'
     ? vidare === 'kollektivt' && !!kollektivtDit?.length
-    : kollMin <= bilDit.min * 1.5 + 20
+    // Hemåt är det vägen från orten: samma tumregel som från flygplatsen dit.
+    : kollMin <= (hemat ? bilDit.min * 1.8 + 30 : bilDit.min * 1.5 + 20)
   const ditEtapper = ditKoll
     ? kollektivtDit
     : [{ ...bilDit, start: vidFlygplats - bilDit.min * 60000, slut: vidFlygplats, extra: hemat ? taxiExtra : 0 }]

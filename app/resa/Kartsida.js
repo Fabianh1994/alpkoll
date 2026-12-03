@@ -22,6 +22,7 @@ import { nastaLordag, plusDagar, svenskTid, langd, heltal, dag as visaDag } from
 import { avstandKm } from '../../lib/resa/flygplatser'
 import { giltigtDatum, snabbastSatt, kanTas } from '../../lib/resa/val'
 import { kostnad } from '../../lib/resa/kostnad'
+import { nattag } from '../../lib/resa/nattag'
 import { land as landNamn } from '../../lib/countries'
 
 const GULD = '#D4A574'
@@ -538,6 +539,11 @@ export default function Kartsida({ orter, kurser }) {
             <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Från {hem.namn} · {visaDag(svenskTid(dit, AVRESA))} kl. 07.00 · {antal} {antal === 1 ? 'resenär' : 'resenärer'}</span>
             <span style={{ color: GULD, flexShrink: 0 }}>Ändra</span>
           </button>
+          {nattag(ort.slug, hem, dit) && (
+            <p style={{ margin: '6px 0 2px', color: DOV, fontSize: 14, lineHeight: 1.5 }}>
+              Nattåg finns också: du åker på kvällen och vaknar i {ort.namn}. Det visas under Visa hela resan.
+            </p>
+          )}
           {lib ? SATT.map((s) => rad(s)) : (
             <button type="button" className="resa-knapp" style={{ width: '100%', margin: '8px 0' }} onClick={() => starta().catch(() => {})} disabled={laddar}>
               {laddar ? 'Laddar …' : 'Räkna resan hit'}

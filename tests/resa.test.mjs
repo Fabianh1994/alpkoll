@@ -247,3 +247,13 @@ test('nästa lördag räknas på svenskt datum, även strax efter midnatt', asyn
   assert.equal(nastaLordag(new Date('2026-11-25T23:40:00Z')), '2026-11-28')
   assert.equal(nastaLordag(new Date('2026-11-28T10:00:00Z')), '2026-12-05')
 })
+
+test('transferpriset räknas om från dollar och saknas där vi inte har det', async () => {
+  const { transferPris } = await import('../lib/resa/transferpris.js')
+  const tp = transferPris('st-anton', 'INN', { SEK: 11.2, USD: 1.09 })
+  assert.equal(tp.usd, 204)
+  assert.equal(tp.kr, 2100)
+  assert.ok(tp.url.startsWith('https://kiwitaxi.com/'))
+  assert.equal(transferPris('st-anton', 'INN', { SEK: 11.2 }).kr, null)
+  assert.equal(transferPris('salen', 'SCR', { SEK: 11.2, USD: 1.09 }), null)
+})

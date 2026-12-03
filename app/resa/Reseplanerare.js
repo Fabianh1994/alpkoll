@@ -11,6 +11,7 @@ import {
   FARG, TYPNAMN, FLYGPLATS_FORE, klocka, dag, dagarSenare, langd, heltal, nastaLordag, svenskTid, plusDagar, datumFor,
 } from '../../lib/resa/resvag'
 import { FLYGPLATSER, flygplats } from '../../lib/resa/flygplatser'
+import { transferPris } from '../../lib/resa/transferpris'
 import { kostnad, bilarFor, STANDARD_FORBRUKNING, STANDARD_LITERPRIS } from '../../lib/resa/kostnad'
 import { nattag } from '../../lib/resa/nattag'
 import { salentaget, KALLA as SALENTAGET_KALLA, SKIDOR as SALENTAGET_SKIDOR, MORA_FRAMME, MORA_AVGANG } from '../../lib/resa/salentaget'
@@ -380,7 +381,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
   const kortPris = (r) => {
     if (!r || r.saknas || r.min == null) return null
     if (r.satt === 'tag') return 'pris hos bolagen'
-    const k = kostnad(r, { vuxna: antal - barn, barn, land: ort.land }, bilTal(bilInst, antal), kurser)
+    const k = kostnad(r, { vuxna: antal - barn, barn, land: ort.land, slug: ort.slug }, bilTal(bilInst, antal), kurser)
     return k.summa ? `ca ${heltal(Math.round(k.perPerson / 10) * 10)} kr/person${r.satt === 'bil' ? ' i bränsle' : ''}` : null
   }
 
@@ -564,6 +565,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
             <div className="resa-steg">
               {vald ? (
                 <Tidslinje
+                  kurser={kurser}
                   resa={vald}
                   antal={antal}
                   barn={barn}
@@ -588,11 +590,11 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
               ) : null}
               {vald ? (
                 <>
-                  <Kostnad resa={vald} antal={antal} barn={barn} kurser={kurser} hemat={hemat} land={ort.land} liftkort={ort.liftkort} bilInst={bilInst} setBilInst={setBilInst} />
+                  <Kostnad resa={vald} antal={antal} barn={barn} kurser={kurser} hemat={hemat} land={ort.land} slug={ort.slug} liftkort={ort.liftkort} bilInst={bilInst} setBilInst={setBilInst} />
                   {vald.satt === 'flyg' && !hemat && vald.flyget && !vald.flyget.narliggande && (
                     <TurRetur flyget={vald.flyget} datum={visDatum} retur={visHem} ort={ort} antal={antal} barn={barn} />
                   )}
-                  <Spara resa={vald} hem={hem} stuga={stuga} fran={franPunkt} till={tillPunkt} ort={ort} datum={visDatum} tid={sokt?.tid || tid} hemDatum={visHem} hemTid={hemTid} antal={antal} barn={barn} />
+                  <Spara resa={vald} retur={hemat ? null : sparade.current.hem?.[vald.satt]} hem={hem} stuga={stuga} fran={franPunkt} till={tillPunkt} ort={ort} datum={visDatum} tid={sokt?.tid || tid} hemDatum={visHem} hemTid={hemTid} antal={antal} barn={barn} />
                 </>
               ) : (
                 <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.66)', margin: 0 }}>
@@ -769,6 +771,8 @@ function TurRetur({ flyget, datum, retur, ort, antal, barn }) {
 }
 
 
+const manad = (d) => new Intl.DateTimeFormat('sv-SE', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`))
+
 const kortDatum = (d) => new Intl.DateTimeFormat('sv-SE', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`)).replace('.', '')
 
 /** Bilens tal ur läsarens fält; ett orimligt tal ger standardvärdet. */
@@ -778,7 +782,7 @@ const bilTal = (inst, antal) => ({
   bilar: Math.min(inst.bilar || bilarFor(antal), antal),
 })
 
-function Kostnad({ resa, antal, barn = 0, kurser, hemat, land, liftkort, bilInst, setBilInst }) {
+function Kostnad({ resa, antal, barn = 0, kurser, hemat, land, slug, liftkort, bilInst, setBilInst }) {
   // Fälten sparar det läsaren skriver; räkningen tar standardvärdet tills
   // talet är rimligt, så att "0," går att skriva på väg mot 0,7.
   // Startvärdena kan komma från en delad länk; ändringar skrivs tillbaka
@@ -788,7 +792,7 @@ function Kostnad({ resa, antal, barn = 0, kurser, hemat, land, liftkort, bilInst
   const setLiterpris = (v) => { setBilInst((b) => ({ ...b, literprisText: v })); skrivParam('lpris', Number(v) === STANDARD_LITERPRIS ? null : v) }
   const setBilar = (v) => { setBilInst((b) => ({ ...b, bilar: v })); skrivParam('bilar', v ? String(v) : null) }
   const { forbrukning, literpris, bilar } = bilTal(bilInst, antal)
-  const k = kostnad(resa, { vuxna: antal - barn, barn, land }, { forbrukning, literpris, bilar }, kurser)
+  const k = kostnad(resa, { vuxna: antal - barn, barn, land, slug }, { forbrukning, literpris, bilar }, kurser)
   const tal = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }
   const bil = resa.satt === 'bil'
   const radStil = { fontFamily: 'var(--font-body)', fontSize: 14.5 }
@@ -942,7 +946,7 @@ function resansParam({ hem, datum, tid, hemDatum, hemTid, antal, barn, stuga, sa
   return q
 }
 
-function Spara({ resa, hem, stuga, fran, till, ort, datum, tid, hemDatum, hemTid, antal, barn }) {
+function Spara({ resa, retur = null, hem, stuga, fran, till, ort, datum, tid, hemDatum, hemTid, antal, barn }) {
   const [kopierad, setKopierad] = useState(false)
 
   const lank = () => {
@@ -962,7 +966,8 @@ function Spara({ resa, hem, stuga, fran, till, ort, datum, tid, hemDatum, hemTid
   }
 
   const kalender = () => {
-    const ics = kalenderfil(resa, till, lank())
+    const hemresa = retur && !retur.saknas ? retur : hemDatum ? { start: svenskTid(hemDatum, hemTid), slut: svenskTid(hemDatum, hemTid) + 3600000 } : null
+    const ics = kalenderfil(resa, till, lank(), hemresa)
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }))
     a.download = `resan-till-${ort.slug}.ics`
@@ -992,22 +997,30 @@ function Spara({ resa, hem, stuga, fran, till, ort, datum, tid, hemDatum, hemTid
 }
 
 /** En kalenderhändelse för hela resan, med stegen i beskrivningen. */
-function kalenderfil(resa, mal, url) {
+function kalenderfil(resa, mal, url, hemresa = null) {
   const utc = (ms) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
   const esc = (t) => String(t).replace(/\\/g, '\\\\').replace(/[,;]/g, (m) => `\\${m}`).replace(/\n/g, '\\n')
-  const steg = resa.etapper
+  const steg = (r) => r.etapper
     .filter((e) => e.typ !== 'vanta')
     .map((e) => `${klocka(e.start)} ${TYPNAMN[e.typ] || ''}${e.linje ? ` ${e.linje}` : ''} till ${e.till?.namn || ''}`.trim())
-  const rader = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Alpkoll//Reseplaneraren//SV', 'BEGIN:VEVENT',
-    `UID:${resa.start}-${Math.round(mal.lat * 1e4)}@alpkoll.se`,
+  const handelse = (r, titel, plats) => [
+    'BEGIN:VEVENT',
+    `UID:${r.start}-${Math.round(mal.lat * 1e4)}@alpkoll.se`,
     `DTSTAMP:${utc(Date.now())}`,
-    `DTSTART:${utc(resa.start)}`,
-    `DTEND:${utc(resa.slut)}`,
-    `SUMMARY:${esc(`Resan till ${mal.namn} (${SATTNAMN[resa.satt].toLowerCase()})`)}`,
-    `DESCRIPTION:${esc([...steg, '', url].join('\n'))}`,
-    `LOCATION:${esc(mal.namn)}`,
-    'END:VEVENT', 'END:VCALENDAR',
+    `DTSTART:${utc(r.start)}`,
+    `DTEND:${utc(r.slut)}`,
+    `SUMMARY:${esc(titel)}`,
+    `DESCRIPTION:${esc([...(r.etapper ? steg(r) : []), '', url].join('\n'))}`,
+    `LOCATION:${esc(plats)}`,
+    'END:VEVENT',
+  ]
+  // Hemresan kommer med: uträknad om läsaren har öppnat den, annars som en
+  // påminnelse vid utcheckningen.
+  const rader = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Alpkoll//Reseplaneraren//SV',
+    ...handelse(resa, `Resan till ${mal.namn} (${SATTNAMN[resa.satt].toLowerCase()})`, mal.namn),
+    ...(hemresa ? handelse(hemresa, hemresa.etapper ? `Hemresan från ${mal.namn} (${SATTNAMN[hemresa.satt].toLowerCase()})` : `Hemresan från ${mal.namn}`, mal.namn) : []),
+    'END:VCALENDAR',
   ]
   return rader.join('\r\n')
 }
@@ -1260,7 +1273,7 @@ function Teckenforklaring({ resa }) {
 
 // ── Tidslinjen ──────────────────────────────────────────────────────────
 
-function Tidslinje({ resa, antal, barn, ort, mal, fran, hemat, aktiv, setAktiv, stopp, onValjFlyg, andrar, andraFel, bilval, onBilval, egnaStopp, onEgnaStopp, onFlyttaTag, lib, laddaLib }) {
+function Tidslinje({ resa, kurser, antal, barn, ort, mal, fran, hemat, aktiv, setAktiv, stopp, onValjFlyg, andrar, andraFel, bilval, onBilval, egnaStopp, onEgnaStopp, onFlyttaTag, lib, laddaLib }) {
   const rader = []
   resa.etapper.forEach((e, i) => {
     const forra = resa.etapper[i - 1]
@@ -1309,7 +1322,7 @@ function Tidslinje({ resa, antal, barn, ort, mal, fran, hemat, aktiv, setAktiv, 
             </span>
           </li>
         ) : (
-          <Etapprad key={r.key} e={r.e} i={r.i} aktiv={aktiv === r.i} onClick={() => setAktiv(aktiv === r.i ? null : r.i)} ort={ort} antal={antal} barn={barn} />
+          <Etapprad key={r.key} e={r.e} i={r.i} aktiv={aktiv === r.i} onClick={() => setAktiv(aktiv === r.i ? null : r.i)} ort={ort} antal={antal} barn={barn} kurser={kurser} />
         ))}
         <li className="resa-rad">
           <span className="resa-klocka" style={{ color: ACCENT }}>{klocka(resa.slut)}{dagarSenare(resa.start, resa.slut) > 0 && <sup style={{ fontSize: 10, marginLeft: 1 }}>+{dagarSenare(resa.start, resa.slut)}</sup>}</span>
@@ -1351,9 +1364,9 @@ function Tidslinje({ resa, antal, barn, ort, mal, fran, hemat, aktiv, setAktiv, 
   )
 }
 
-function Etapprad({ e, aktiv, onClick, ort, antal, barn }) {
+function Etapprad({ e, aktiv, onClick, ort, antal, barn, kurser }) {
   const farg = e.typ === 'vanta' ? 'rgba(240,236,228,0.3)' : (FARG[e.typ] || FARG.annat)
-  const { titel, rad, extra } = beskriv(e, ort, antal, barn)
+  const { titel, rad, extra } = beskriv(e, ort, antal, barn, kurser)
   return (
     <li className={`resa-rad${aktiv ? ' aktiv' : ''}${e.typ === 'vanta' ? ' vanta-rad' : ''}`}>
       <span className="resa-klocka">{klocka(e.start)}</span>
@@ -1373,28 +1386,32 @@ function Etapprad({ e, aktiv, onClick, ort, antal, barn }) {
   )
 }
 
-function beskriv(e, ort, antal, barn = 0) {
+function beskriv(e, ort, antal, barn = 0, kurser = null) {
   const tidsrad = (delar) => delar.filter(Boolean).join(' · ')
   switch (e.typ) {
     case 'bil':
       return { titel: `Bil till ${e.till.namn}${e.till.kod && !/flygplats/i.test(e.till.namn) ? ' flygplats' : ''}`, rad: tidsrad([`${heltal(e.km)} km`, `${langd(e.min)} körning`]) }
-    case 'transfer':
+    case 'transfer': {
+      // Flygplatsen är där transfern börjar (dit) eller slutar (hem).
+      const tp = transferPris(ort.slug, e.fran?.kod || e.till?.kod, kurser)
       return {
         titel: `Transfer till ${e.till.namn}${e.till.kod ? ' flygplats' : ''}`,
         rad: tidsrad([`${heltal(e.km)} km`, e.extra ? `ca ${langd(e.min)}` : `${langd(e.min)} med bil`]),
         extra: (
           <div style={{ marginTop: 10 }}>
             <p style={{ fontFamily: 'var(--font-body)', fontSize: 13.5, color: 'rgba(240,236,228,0.66)', lineHeight: 1.55, margin: '0 0 8px' }}>
-              {e.extra ? 'Delad transfer bokas i förväg och stannar ofta vid flera hotell, så tiden är en uppskattning. Egen taxi går fortare.' : 'Egen taxi från flygplatsen bokas i förväg till fast pris, som du ser när du söker. Hyrbil går också.'}
+              {e.extra ? 'Delad transfer bokas i förväg och stannar ofta vid flera hotell, så tiden är en uppskattning. Egen taxi går fortare.' : 'Egen taxi från flygplatsen bokas i förväg till fast pris. Hyrbil går också.'}
+              {tp && ` Hos Kiwitaxi kostar egen taxi på den här sträckan från ${tp.kr ? `ca ${heltal(tp.kr)} kr` : `${tp.usd} dollar`} per bil (${tp.kr ? `${tp.usd} dollar, ` : ''}deras lägsta pris ${manad(tp.per)}, för upp till fyra med bagage).`}
               {antal > 4 && ` Ni är ${antal}: en vanlig taxi tar fyra med skidor, så boka en minibuss (upp till åtta) eller ${Math.ceil(antal / 4)} bilar.`}
               {e.km > 150 && ' Över 15 mil blir taxi dyrt; hyrbil från flygplatsen är ofta billigare för ett sällskap.'}
             </p>
-            <Partnerlank partner="kiwitaxi" sid={`resa-transfer-${ort.slug}`} style={knappLiten} markningStyle={{ marginBottom: 6 }}>
-              Boka transfer hos Kiwitaxi ›
+            <Partnerlank partner="kiwitaxi" sid={`resa-transfer-${ort.slug}`} sok={tp ? { url: tp.url } : undefined} style={knappLiten} markningStyle={{ marginBottom: 6 }}>
+              {tp ? 'Se priset för ditt datum hos Kiwitaxi ›' : 'Boka transfer hos Kiwitaxi ›'}
             </Partnerlank>
           </div>
         ),
       }
+    }
     case 'gang':
       return { titel: `Gå till ${e.till?.namn || 'nästa hållplats'}`, rad: langd(e.min) }
     case 'vanta':

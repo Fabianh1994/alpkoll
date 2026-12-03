@@ -27,8 +27,8 @@ const PARTNERS = {
   booking: {
     namn: 'Booking.com',
     sparas: bookingSparas,
-    adress: ({ destination, checkin, checkout, sid }) =>
-      bookingUrl(destination, { lang: 'sv', label: sid, checkin, checkout }),
+    adress: ({ destination, checkin, checkout, vuxna, barn, sid }) =>
+      bookingUrl(destination, { lang: 'sv', label: sid, checkin, checkout, vuxna, barn }),
   },
   // Flyg via Travelpayouts (Aviasales). Markören är kontots id och står i
   // NEXT_PUBLIC_TRAVELPAYOUTS_MARKER; spårningsnamnet följer efter en punkt,
@@ -60,7 +60,8 @@ const PARTNERS = {
   // Får en av dem ett avtal läggs den till som egen partner här.
   direkt: {
     sparas: false,
-    adress: ({ url }) => url,
+    // Google ger ibland trafikbolagens adresser med http://; alla vi länkar till har https.
+    adress: ({ url }) => (typeof url === 'string' ? url.replace(/^http:\/\//, 'https://') : url),
   },
 }
 

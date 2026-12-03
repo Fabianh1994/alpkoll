@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation'
 import SiteHeader from '../../SiteHeader'
 import SiteFooter from '../../SiteFooter'
 import Reseplanerare from '../Reseplanerare'
-import Partnerlank from '../../Partnerlank'
 import { getResort, getResortSlugs } from '../../../lib/resorts'
 import { bookingSok } from '../../../lib/booking'
 import { SITE_URL } from '../../../lib/lang'
@@ -46,6 +45,7 @@ export default async function ResaSida({ params }) {
     lat: Number(r.latitude),
     lng: Number(r.longitude),
     portkod: r.nearest_airport_code || null,
+    land: r.country || null,
   }
   const boende = bookingSok(r)
   const kurser = await hamtaKurser()
@@ -64,23 +64,8 @@ export default async function ResaSida({ params }) {
           Skriv var du bor, så visas resan dörr till dörr med bil, tåg och flyg, sida vid sida och ritad på kartan.
         </p>
 
-        <Reseplanerare ort={ort} kurser={kurser} />
+        <Reseplanerare ort={ort} kurser={kurser} boende={boende} />
 
-        {boende && (
-          <section style={{ marginTop: 34, background: '#1c1a17', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 14, padding: 'clamp(18px, 3vw, 26px)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-            <div>
-              <h2 style={{ fontFamily: 'var(--font-heading)', fontWeight: 400, fontSize: 26, letterSpacing: '0.03em', margin: '0 0 4px' }}>Boende i {r.name}</h2>
-              <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.6)', margin: 0 }}>
-                Har du redan bokat? Lägg till adressen ovanför, så går resan ända fram.
-              </p>
-            </div>
-            <div>
-              <Partnerlank sid={`resa-boende-${r.slug}`} sok={{ destination: boende }} style={{ display: 'inline-block', fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 600, color: '#121110', background: '#D4A574', borderRadius: 8, padding: '12px 18px', textDecoration: 'none' }}>
-                Sök boende på Booking ›
-              </Partnerlank>
-            </div>
-          </section>
-        )}
 
         <p style={{ fontFamily: 'var(--font-body)', fontSize: 12, lineHeight: 1.7, color: 'rgba(240,236,228,0.4)', margin: '28px 0 0', maxWidth: 760 }}>
           Vägar, tåg och bussar: Google Maps. Flyg: Ignav (live) och Aviasales via Travelpayouts.

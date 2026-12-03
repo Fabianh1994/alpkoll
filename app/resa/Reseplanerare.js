@@ -1155,8 +1155,8 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
   const { forbrukningText, literprisText } = bilInst
   // Hur många av de vuxna som har ortens seniorpris.
   const [seniorer, setSeniorer] = useState(0)
-  const setForbrukning = (v) => { setBilInst((b) => ({ ...b, forbrukningText: v })); skrivParam('lpm', Number(v) === STANDARD_FORBRUKNING ? null : v) }
-  const setLiterpris = (v) => { setBilInst((b) => ({ ...b, literprisText: v })); skrivParam('lpris', Number(v) === STANDARD_LITERPRIS ? null : v) }
+  const setForbrukning = (v) => { setBilInst((b) => ({ ...b, forbrukningText: v })); skrivParam('lpm', rimligt(v, 0.2, 3) == null || rimligt(v, 0.2, 3) === STANDARD_FORBRUKNING ? null : String(rimligt(v, 0.2, 3))) }
+  const setLiterpris = (v) => { setBilInst((b) => ({ ...b, literprisText: v })); skrivParam('lpris', rimligt(v, 5, 50) == null || rimligt(v, 5, 50) === STANDARD_LITERPRIS ? null : String(rimligt(v, 5, 50))) }
   const setBilar = (v) => { setBilInst((b) => ({ ...b, bilar: v })); skrivParam('bilar', v ? String(v) : null) }
   const { forbrukning, literpris, bilar } = bilTal(bilInst, antal)
   const flygEtapp = resa.etapper?.find((e) => e.typ === 'flyg')
@@ -1297,11 +1297,11 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-body)', fontSize: 14, color: dov }}>
               Förbrukning
-              <input type="number" inputMode="decimal" min="0.2" max="3" step="0.1" value={forbrukningText} onChange={(e) => setForbrukning(e.target.value)} onBlur={() => setForbrukning(String(forbrukning))} className="resa-input resa-litet" /> l/mil
+              <input type="text" inputMode="decimal" value={String(forbrukningText ?? '').replace('.', ',')} onChange={(e) => setForbrukning(e.target.value.replace(/[^\d,.]/g, ''))} onBlur={() => setForbrukning(String(forbrukning))} aria-invalid={rimligt(forbrukningText, 0.2, 3) == null} className="resa-input resa-litet" /> l/mil
             </label>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-body)', fontSize: 14, color: dov }}>
               Literpris
-              <input type="number" inputMode="decimal" min="5" max="50" step="0.5" value={literprisText} onChange={(e) => setLiterpris(e.target.value)} onBlur={() => setLiterpris(String(literpris))} className="resa-input resa-litet" /> kr
+              <input type="text" inputMode="decimal" value={String(literprisText ?? '').replace('.', ',')} onChange={(e) => setLiterpris(e.target.value.replace(/[^\d,.]/g, ''))} onBlur={() => setLiterpris(String(literpris))} aria-invalid={rimligt(literprisText, 5, 50) == null} className="resa-input resa-litet" /> kr
             </label>
           </div>
         )}
@@ -1923,7 +1923,7 @@ function Tidslinje({ resa, kurser, antal, barn, ort, mal, fran, hemat, aktiv, se
       )}
 
       <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.68)', lineHeight: 1.6, margin: '22px 0 0' }}>
-        {resa.satt === 'bil' && `Körtiden är Googles för normal trafik${resa.pausMin ? `, och ${resa.pauser?.some((p) => p.natt) ? 'pauserna och natten' : 'pauserna'} lägger till ${langd(resa.pausMin)}` : ''}. Vinterväglag och köer gör resan längre. ${!resa.pauser?.some((p) => p.natt) && (resa.etapper.find((e) => e.typ === 'bil')?.min || 0) > 540 && resa.bilval?.maxDag !== 480 ? 'Vill ni ta det lugnare går det att välja 8 timmars körning per dag bland pausvalen ovanför, så läggs en natt in på vägen. ' : ''}${resa.pauser?.some((p) => p.natt && !p.egen) && (resa.bilval?.maxDag || 660) < 840 && (resa.etapper.find((e) => e.typ === 'bil')?.min || 0) <= 840 ? 'Är ni två som turas om att köra kan ni välja 14 timmars körning per dag bland pausvalen ovanför, så hinner ni hela vägen samma dag. ' : ''}${resa.pauser?.some((p) => p.kvall) ? 'Natten läggs in på kvällen eftersom ni annars blir framme sent på natten. Börjar resan tidigare kan ni hinna hela vägen samma dag. ' : ''}`}
+        {resa.satt === 'bil' && `Körtiden är Googles för normal trafik${resa.pausMin ? `, och ${resa.pauser?.some((p) => p.natt) ? 'pauserna och natten' : 'pauserna'} lägger till ${langd(resa.pausMin)}` : ''}. Vinterväglag och köer gör resan längre. ${!resa.pauser?.some((p) => p.natt) && (resa.etapper.find((e) => e.typ === 'bil')?.min || 0) > 540 && resa.bilval?.maxDag !== 480 ? 'Vill ni ta det lugnare går det att välja 8 timmars körning per dag bland pausvalen ovanför, så läggs en natt in på vägen. ' : ''}${resa.pauser?.some((p) => p.natt && !p.egen) && (resa.bilval?.maxDag || 660) < 840 && (resa.etapper.find((e) => e.typ === 'bil')?.min || 0) <= 960 ? 'Är ni två som turas om att köra kan ni välja 14 timmar per dag eller hela vägen bland pausvalen ovanför, så slipper ni natten på vägen. ' : ''}${resa.pauser?.some((p) => p.kvall) ? 'Natten läggs in på kvällen eftersom ni annars blir framme sent på natten. Börjar resan tidigare kan ni hinna hela vägen samma dag. ' : ''}`}
         {resa.satt === 'flyg' && `Vi räknar med att du är på flygplatsen ${langd(FLYGPLATS_FORE)} före avgång. ${resa.flyget?.live ? 'Flygen och priserna är hämtade live för dagen och sparas i högst tre timmar; priset kan ha ändrats när du bokar.' : 'Flygen kommer från Aviasales sökningar de senaste dygnen; priset gäller när det syntes och kan ha ändrats.'} `}
         {resa.satt === 'tag' && 'Vi letar först efter en resa med bara tåg. Buss tas med när tåget inte går hela vägen, kräver lång promenad eller kommer fram mer än tre timmar senare. '}
         {resa.etapper.some((e) => ['tag', 'buss', 'annat'].includes(e.typ)) && (resa.snalltaget ? 'Snälltågets tider är skrivna av från bolagets tidtabell för säsongen, och resten är Googles tidtabeller. Kontrollera tiden hos bolaget innan du bokar.' : 'Tåg- och busstiderna är Googles tidtabeller. Kontrollera tiden hos bolaget innan du bokar.')}
@@ -2090,11 +2090,11 @@ function Pausrad({ r, ort, antal, barn = 0 }) {
             <Partnerlank
               partner="booking"
               sid={`resa-natt-${ort.slug}`}
-              sok={{ destination: p.ort, checkin: incheckning, checkout: plusDagar(incheckning, 1), vuxna: antal - barn, barn }}
+              sok={{ destination: p.ort, checkin: incheckning, checkout: plusDagar(incheckning, 1), vuxna: antal - barn, barn, rum: Math.max(1, Math.ceil((antal - barn) / 2)) }}
               style={knappLiten}
               markningStyle={{ marginBottom: 6 }}
             >
-              Hotell i {p.ort} på Booking ›
+              Hotell i {p.ort} på Booking{antal - barn > 2 ? `, ${Math.ceil((antal - barn) / 2)} rum` : ''} ›
             </Partnerlank>
           </div>
         )}

@@ -44,7 +44,7 @@ export async function bilEtapp(lib, fran, till, startMs, { typ = 'bil', via = []
     : null
   return {
     typ,
-    fran: { namn: fran.namn, lat: fran.lat, lng: fran.lng },
+    fran: { namn: fran.namn, lat: fran.lat, lng: fran.lng, kod: fran.kod },
     till: { namn: till.namn, lat: till.lat, lng: till.lng, kod: till.kod },
     start: startMs,
     slut: startMs + min * 60000,

@@ -35,7 +35,7 @@ const HEMTIDER = ['06:00', '07:00', '08:00', '09:00', '10:00', '11:00', '12:00',
 const SATTNAMN = { bil: 'Bil', tag: 'Tåg och buss', flyg: 'Flyg' }
 
 const etikett = {
-  fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600, letterSpacing: '0.08em',
+  fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 600, letterSpacing: '0.08em',
   textTransform: 'uppercase', color: 'rgba(240,236,228,0.66)',
 }
 
@@ -537,7 +537,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
             />
           </div>
           {hemDatumVal && hemDatumVal <= datum && (
-            <p role="status" style={{ gridColumn: '1 / -1', order: 9, fontFamily: 'var(--font-body)', fontSize: 13.5, color: 'rgba(240,236,228,0.66)', margin: 0 }}>
+            <p role="status" style={{ gridColumn: '1 / -1', order: 9, fontFamily: 'var(--font-body)', fontSize: 14.5, color: 'rgba(240,236,228,0.66)', margin: 0 }}>
               Hemresan måste vara efter avresan, så vi räknar med {dag(svenskTid(hemDatum, '10:00'))}.
             </p>
           )}
@@ -567,7 +567,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
           </button>
         </div>
 
-        <p style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(240,236,228,0.7)', margin: '14px 0 0', lineHeight: 1.6 }}>
+        <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.7)', margin: '14px 0 0', lineHeight: 1.6 }}>
           {laddarGoogle ? 'Laddar kartan från Google …' : 'Adressökningen och kartan kommer från Google och laddas när du klickar i fältet. Adressen sparas inte av Alpkoll.'}
           {googleFel && <span style={{ color: '#e8a0a0', display: 'block' }}>{googleFel}</span>}
           {!harNyckel() && <span style={{ color: '#e8a0a0', display: 'block' }}>Planeraren saknar Google-nyckel i den här miljön.</span>}
@@ -595,7 +595,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
             ))}
           </div>
           {hemat && (
-            <div style={{ fontFamily: 'var(--font-body)', fontSize: 13.5, color: 'rgba(240,236,228,0.66)', margin: '10px 0 0' }}>
+            <div style={{ fontFamily: 'var(--font-body)', fontSize: 14.5, color: 'rgba(240,236,228,0.66)', margin: '10px 0 0' }}>
               Hemresan räknas från klockan{' '}
               <Valjare
                 etikett="Hemresan börjar"
@@ -720,6 +720,16 @@ function boendeFran(dit, zon = 'Europe/Stockholm') {
   return t >= 6 ? datumFor(dit.slut) : null
 }
 
+/** "Dit: lör 20 feb 07.00, framme 22.21, natt i Sveg" för sammanfattningen. */
+function resTid(r, namn) {
+  if (!r || r.saknas || !Number.isFinite(r.start)) return null
+  const SATTNAMN = { bil: 'bil', tag: 'tåg och buss', flyg: 'flyg' }
+  const natt = r.pauser?.filter((p) => p.natt) || []
+  const nattText = natt.length ? `, ${natt.length === 1 ? 'en natt' : `${natt.length} nätter`} på vägen${natt[0].ort ? ` (${natt.map((p) => p.ort || p.namn).filter(Boolean).join(', ')})` : ''}` : ''
+  const fram = dagarSenare(r.start, r.slut) ? `${dag(r.slut).replace(/ \d+ \S+$/, '')} ${klocka(r.slut)}` : klocka(r.slut)
+  return `${namn}: ${SATTNAMN[r.satt] || r.satt}, ${dag(r.start)} ${klocka(r.start)}, ${namn === 'Hem' ? 'hemma' : 'framme'} ${fram}${nattText}.`
+}
+
 /** En post under Ingår inte, skriven så att dit och hem blir samma rad. */
 function somTillkommer(t) {
   const x = t.replace(/ \(.*\)$/, '').replace(/, för hela resan$/, '')
@@ -808,8 +818,8 @@ function Salentaget({ ort, hem, mal, datum, hemat, utresa }) {
         : <>Tåget går från {t.station} {t.tid} och är i Mora {MORA_FRAMME}. Bussen från Mora {t.buss.mora} är vid {t.torg.namn} {t.torg.tid}.</>}
       {' '}Bussen läggs till när du bokar tåget till en hållplats i Sälen, och priset ser du när du söker. Skidor kostar {SALENTAGET_SKIDOR}. Google visar inte bussen, så tågkortet ovanför kan visa en annan väg. Tiderna är preliminära. {lank}
       <details style={{ marginTop: 8 }}>
-        <summary style={{ cursor: 'pointer', color: 'rgba(240,236,228,0.7)', fontSize: 13.5 }}>Alla hållplatser för bussen</summary>
-        <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 13.5, color: 'rgba(240,236,228,0.75)' }}>
+        <summary style={{ cursor: 'pointer', color: 'rgba(240,236,228,0.7)', fontSize: 14.5 }}>Alla hållplatser för bussen</summary>
+        <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 14.5, color: 'rgba(240,236,228,0.75)' }}>
           {hemat && t.buss.torg.map((x) => <li key={x.namn}>{x.namn} {x.tid}</li>)}
           <li>Mora {t.buss.mora}{hemat ? ' (framme)' : ' (avgång)'}</li>
           {!hemat && t.buss.torg.map((x) => <li key={x.namn}>{x.namn} {x.tid}</li>)}
@@ -854,7 +864,7 @@ function Nattaget({ ort, hem, datum, hemDatum, hemat, antal, barn = 0, alder = n
           </li>
         ))}
       </ul>
-      <p style={{ margin: '8px 0 0', fontSize: 13.5, color: 'rgba(240,236,228,0.66)' }}>
+      <p style={{ margin: '8px 0 0', fontSize: 14.5, color: 'rgba(240,236,228,0.66)' }}>
         Sittplats, liggvagn och sovvagn har olika pris, och unga under 26 får rabatt hos båda bolagen. Priset ser du när du söker på datumet.
       </p>
       {!hemat && boende && hemDatum > morgon && (
@@ -903,7 +913,7 @@ function TurRetur({ flyget, datum, retur, ort, antal, barn }) {
           Se tur och retur ›
         </Partnerlank>
       </div>
-      <p style={{ fontFamily: 'var(--font-body)', fontSize: 13.5, color: 'rgba(240,236,228,0.7)', margin: '8px 0 0', lineHeight: 1.5 }}>
+      <p style={{ fontFamily: 'var(--font-body)', fontSize: 14.5, color: 'rgba(240,236,228,0.7)', margin: '8px 0 0', lineHeight: 1.5 }}>
         Dagens lägsta pris för de dagarna, med högst ett byte. Tiderna kan skilja sig från flyget ovanför, och priset hos Aviasales kan ha ändrats.
       </p>
     </section>
@@ -975,7 +985,7 @@ function Kostnad({ resa, antal, barn = 0, kurser, hemat, land, slug, liftkort, r
               <div key={x.namn} style={{ display: 'contents' }}>
                 <dt style={{ color: 'rgba(240,236,228,0.8)' }}>
                   {x.namn}
-                  {x.not && <span style={{ display: 'block', fontSize: 13.5, color: 'rgba(240,236,228,0.66)' }}>{x.not}</span>}
+                  {x.not && <span style={{ display: 'block', fontSize: 14.5, color: 'rgba(240,236,228,0.66)' }}>{x.not}</span>}
                 </dt>
                 <dd style={{ margin: 0, color: TEXT, textAlign: 'right', ...tal }}>{heltal(Math.round(x.kr))} kr</dd>
               </div>
@@ -1009,7 +1019,7 @@ function Kostnad({ resa, antal, barn = 0, kurser, hemat, land, slug, liftkort, r
                 <div key={x.namn} style={{ display: 'contents' }}>
                   <dt style={{ color: 'rgba(240,236,228,0.8)' }}>
                     {x.namn}{k.antal > 1 ? `, ${k.antal} personer` : ''}
-                    <span style={{ display: 'block', fontSize: 13.5, color: dov, lineHeight: 1.5 }}>
+                    <span style={{ display: 'block', fontSize: 14.5, color: dov, lineHeight: 1.5 }}>
                       {x.not}.{' '}
                       <Partnerlank partner="direkt" sok={{ url: x.kalla }} markning={null} style={{ color: ACCENT, textDecoration: 'none', whiteSpace: 'nowrap' }}>Källa och dagens pris ›</Partnerlank>
                     </span>
@@ -1102,6 +1112,7 @@ function Kostnad({ resa, antal, barn = 0, kurser, hemat, land, slug, liftkort, r
               {rubrik && (
                 <Kopiera lank={delaLank} text={[
                   `${rubrik}, ${antal} ${antal === 1 ? 'person' : 'personer'}${bil && k.bilar > 1 ? `, ${k.bilar} bilar` : ''}:`,
+                  ...[[hemat ? andraHallet : resa, 'Dit'], [hemat ? resa : andraHallet, 'Hem']].map(([r, namn]) => resTid(r, namn)).filter(Boolean),
                   resan ? `${resNamn} ${ca(lag, hog)} kr${antal > 1 ? ` (${ca(lag, hog, antal)} kr per person)` : ''}.` : 'Resan: pris hos bolagen.',
                   `Liftkort ${dagar === 6 ? 'sex dagar' : `${dagar} ${dagar === 1 ? 'dag' : 'dagar'}`} ca ${tio(kort)} kr${vuxna > 1 ? ` (${tio(kort / vuxna)} kr per vuxen)` : ''}.`,
                   !resan ? `Totalt ca ${tio(kort)} kr, utan resan och boendet.`
@@ -1113,7 +1124,7 @@ function Kostnad({ resa, antal, barn = 0, kurser, hemat, land, slug, liftkort, r
             </div>
           )
         })()}
-        <p style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(240,236,228,0.66)', lineHeight: 1.55, margin: '10px 0 0' }}>
+        <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.66)', lineHeight: 1.55, margin: '10px 0 0' }}>
           {bil && (literpris === STANDARD_LITERPRIS && forbrukning === STANDARD_FORBRUKNING ? `Literpriset ${STANDARD_LITERPRIS} kr och förbrukningen ${String(STANDARD_FORBRUKNING).replace('.', ',')} l/mil är antaganden; ändra dem till din bil. ` : `Räknat med dina tal: ${String(forbrukning).replace('.', ',')} l/mil och ${String(literpris).replace('.', ',')} kr/l. `)}
           {resa.satt === 'flyg' && (resa.flyget?.live ? `Flygpriset är dagens lägsta för det flyget${resa.etapper.some((e) => e.vaska === 'reported_included') ? ', med en incheckad väska per person,' : resa.etapper.some((e) => e.vaska === 'estimated') ? ', med uppskattad avgift för en incheckad väska,' : ''} och kan ha ändrats. ` : 'Flygpriset är det lägsta Aviasales sett nyligen och kan ha ändrats. ')}
           {k.ovrigt.length > 0 && 'Vi räknar bara in det vi har ett säkert pris på; resten står hos bolagen. '}
@@ -1217,7 +1228,7 @@ function Spara({ resa, andra = null, hemat = false, hem, stuga, fran, till, ort,
           <a className="resa-sparknapp" href={maps} target="_blank" rel="noopener noreferrer">Öppna i Google Maps ›</a>
         )}
       </div>
-      <p style={{ fontFamily: 'var(--font-body)', fontSize: 13.5, color: 'rgba(240,236,228,0.68)', margin: '8px 0 0', lineHeight: 1.5 }}>
+      <p style={{ fontFamily: 'var(--font-body)', fontSize: 14.5, color: 'rgba(240,236,228,0.68)', margin: '8px 0 0', lineHeight: 1.5 }}>
         Länken innehåller adressen du skrev, så tänk på vem du delar den med.
       </p>
     </div>
@@ -1445,14 +1456,14 @@ function Sattkort({ satt, r, vald, fokus, snabbast, pris, onClick }) {
         {snabbast && !raknar && !saknas && <span className="resa-bricka">Först framme</span>}
       </span>
       {raknar && <span className="resa-skelett" aria-label="Räknas ut" />}
-      {saknas && <span style={{ fontFamily: 'var(--font-body)', fontSize: 13.5, color: 'rgba(240,236,228,0.7)', lineHeight: 1.45, textAlign: 'left' }}>{saknas}</span>}
+      {saknas && <span style={{ fontFamily: 'var(--font-body)', fontSize: 14.5, color: 'rgba(240,236,228,0.7)', lineHeight: 1.45, textAlign: 'left' }}>{saknas}</span>}
       {!raknar && !saknas && (
         <>
           <span style={{ fontFamily: 'var(--font-heading)', fontSize: 30, letterSpacing: '0.03em', color: TEXT, lineHeight: 1 }}>{langd(r.min)}</span>
           <span style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.7)', whiteSpace: 'nowrap' }}>
             {r.valdStart && dagarSenare(r.valdStart, r.start) !== 0 ? `${dag(r.start).split(' ')[0]} ` : ''}{klocka(r.start)} → {klocka(r.slut)}{dagarSenare(r.start, r.slut) > 0 ? ` +${dagarSenare(r.start, r.slut)}` : ''}
           </span>
-          <span style={{ fontFamily: 'var(--font-body)', fontSize: 13.5, color: 'rgba(240,236,228,0.68)' }}>{underrad(r)}</span>
+          <span style={{ fontFamily: 'var(--font-body)', fontSize: 14.5, color: 'rgba(240,236,228,0.68)' }}>{underrad(r)}</span>
           {pris && <span style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: TEXT, fontWeight: 600 }}>{pris}</span>}
         </>
       )}
@@ -1543,7 +1554,7 @@ function Tidslinje({ resa, kurser, antal, barn, ort, mal, fran, hemat, aktiv, se
           <li key={r.key} className="resa-rad vanta-rad">
             <span className="resa-klocka" />
             <span className="resa-prick liten" />
-            <span style={{ fontFamily: 'var(--font-body)', fontSize: 13.5, color: 'rgba(240,236,228,0.7)' }}>
+            <span style={{ fontFamily: 'var(--font-body)', fontSize: 14.5, color: 'rgba(240,236,228,0.7)' }}>
               Byte{r.plats ? ` i ${r.plats}` : ''} · {langd(r.min)} väntetid
             </span>
           </li>
@@ -1551,7 +1562,7 @@ function Tidslinje({ resa, kurser, antal, barn, ort, mal, fran, hemat, aktiv, se
           <Etapprad key={r.key} e={r.e} i={r.i} aktiv={aktiv === r.i} onClick={() => setAktiv(aktiv === r.i ? null : r.i)} ort={ort} antal={antal} barn={barn} kurser={kurser} />
         ))}
         <li className="resa-rad">
-          <span className="resa-klocka" style={{ color: ACCENT }}>{klocka(resa.slut)}{dagarSenare(resa.start, resa.slut) > 0 && <sup style={{ fontSize: 10, marginLeft: 1 }}>+{dagarSenare(resa.start, resa.slut)}</sup>}</span>
+          <span className="resa-klocka" style={{ color: ACCENT }}>{klocka(resa.slut)}{dagarSenare(resa.start, resa.slut) > 0 && <sup style={{ fontSize: 11.5, marginLeft: 1 }}>+{dagarSenare(resa.start, resa.slut)}</sup>}</span>
           <span className="resa-prick" style={{ background: ACCENT, borderColor: ACCENT }} />
           <div>
             <div style={{ fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 600, color: TEXT }}>{hemat ? 'Framme hemma' : `Framme i ${mal.namn}`}</div>
@@ -1580,7 +1591,7 @@ function Tidslinje({ resa, kurser, antal, barn, ort, mal, fran, hemat, aktiv, se
         <AndraFlyg alternativ={resa.alternativ} valt={resa.flyget} resa={resa} onValj={onValjFlyg} andrar={andrar} />
       )}
 
-      <p style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(240,236,228,0.68)', lineHeight: 1.6, margin: '22px 0 0' }}>
+      <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.68)', lineHeight: 1.6, margin: '22px 0 0' }}>
         {resa.satt === 'bil' && `Körtiden är Googles för normal trafik${resa.pausMin ? `, och ${resa.pauser?.some((p) => p.natt) ? 'pauserna och natten' : 'pauserna'} lägger till ${langd(resa.pausMin)}` : ''}. Vinterväglag och köer gör resan längre. `}
         {resa.satt === 'flyg' && `Vi räknar med att du är på flygplatsen ${langd(FLYGPLATS_FORE)} före avgång. ${resa.flyget?.live ? 'Flygen och priserna är hämtade live för dagen och sparas i högst tre timmar; priset kan ha ändrats när du bokar.' : 'Flygen kommer från Aviasales sökningar de senaste dygnen; priset gäller när det syntes och kan ha ändrats.'} `}
         {resa.satt === 'tag' && 'Vi letar först efter en resa med bara tåg. Buss tas med när tåget inte går hela vägen, kräver lång promenad eller kommer fram mer än tre timmar senare. '}
@@ -1627,7 +1638,7 @@ function beskriv(e, ort, antal, barn = 0, kurser = null) {
         rad: tidsrad([`${heltal(e.km)} km`, e.extra ? `ca ${langd(e.min)}` : `${langd(e.min)} med bil`]),
         extra: (
           <div style={{ marginTop: 10 }}>
-            <p style={{ fontFamily: 'var(--font-body)', fontSize: 13.5, color: 'rgba(240,236,228,0.66)', lineHeight: 1.55, margin: '0 0 8px' }}>
+            <p style={{ fontFamily: 'var(--font-body)', fontSize: 14.5, color: 'rgba(240,236,228,0.66)', lineHeight: 1.55, margin: '0 0 8px' }}>
               {e.extra ? 'Delad transfer bokas i förväg och stannar ofta vid flera hotell, så tiden är en uppskattning. Egen taxi går fortare.' : (e.till?.kod ? 'Egen taxi till flygplatsen bokas i förväg till fast pris.' : 'Egen taxi från flygplatsen bokas i förväg till fast pris. Hyrbil går också.')}
               {tp && ` Hos Kiwitaxi kostar egen taxi på den här sträckan från ${tp.kr ? `ca ${heltal(tp.kr)} kr` : `${tp.usd} dollar`} per bil (${tp.kr ? `${tp.usd} dollar, ` : ''}deras lägsta pris ${manad(tp.per)}, för upp till fyra med bagage). `}
               {tp && <Partnerlank partner="direkt" sok={{ url: tp.url }} markning={null} style={{ color: ACCENT, textDecoration: 'none', whiteSpace: 'nowrap' }}>Källa ›</Partnerlank>}
@@ -1723,7 +1734,7 @@ function Pausrad({ r, ort, antal, barn = 0 }) {
     <li className="resa-rad">
       <span className="resa-klocka" style={{ color: 'rgba(240,236,228,0.7)', fontWeight: 500 }}>ca {klocka(Math.round(start / 900000) * 900000)}</span>
       {p.egen ? (
-        <span aria-hidden="true" style={{ width: 18, height: 18, borderRadius: 9, border: `2px solid ${ACCENT}`, background: ACCENT, color: '#121110', fontFamily: 'var(--font-body)', fontSize: 10, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', marginTop: 1, position: 'relative', zIndex: 1, marginLeft: -2 }}>{p.egenNr}</span>
+        <span aria-hidden="true" style={{ width: 18, height: 18, borderRadius: 9, border: `2px solid ${ACCENT}`, background: ACCENT, color: '#121110', fontFamily: 'var(--font-body)', fontSize: 11.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', marginTop: 1, position: 'relative', zIndex: 1, marginLeft: -2 }}>{p.egenNr}</span>
       ) : (
         <span aria-hidden="true" style={{ width: 14, height: 14, borderRadius: 7, border: `2px solid ${ACCENT}`, background: '#1c1a17', boxSizing: 'border-box', marginTop: 3, marginLeft: 0, position: 'relative', zIndex: 1 }} />
       )}
@@ -1731,7 +1742,7 @@ function Pausrad({ r, ort, antal, barn = 0 }) {
       <div style={{ minWidth: 0 }}>
         <div style={{ fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 600, color: TEXT }}>
           {p.egen ? (p.natt ? `Stopp ${p.egenNr}: övernatta vid ${p.namn}` : `Stopp ${p.egenNr}: ${p.namn}`) : <>{p.natt ? 'Övernatta' : arLunch(start) ? 'Lunch' : 'Paus'}{p.ort ? ` i ${p.ort}` : ''}</>}
-          <span style={{ fontWeight: 400, fontSize: 13.5, color: 'rgba(240,236,228,0.66)', marginLeft: 8 }}>
+          <span style={{ fontWeight: 400, fontSize: 14.5, color: 'rgba(240,236,228,0.66)', marginLeft: 8 }}>
             {p.natt ? `vidare ${klocka(fortsatt)} nästa morgon · ` : p.langdMin ? `${langd(p.langdMin)} · ` : ''}efter {langd(Math.round(p.efterMin / 15) * 15)} bakom ratten
           </span>
         </div>
@@ -1751,7 +1762,7 @@ function Pausrad({ r, ort, antal, barn = 0 }) {
         {laddar && <span className="resa-skelett" style={{ width: '70%' }} aria-label="Hämtar lunchställen" />}
         {!!p.platser?.length && (
           <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: '10px 12px', display: 'grid', gap: 6, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8 }}>
-            <li style={{ ...etikett, fontSize: 9.5, marginBottom: 2 }}>Mest besökta matställena i närheten enligt Google</li>
+            <li style={{ ...etikett, fontSize: 11.5, marginBottom: 2 }}>Mest besökta matställena i närheten enligt Google</li>
             {p.platser.map((pl, j) => (
               <li key={`${pl.namn}-${j}`} style={{ fontFamily: 'var(--font-body)', fontSize: 14.5, lineHeight: 1.4 }}>
                 {pl.lank
@@ -1884,7 +1895,7 @@ function BilVal({ val, onVal, egnaStopp = [], onEgnaStopp, fran, till, andrar, f
                   laddaLib={laddaLib}
                   avstangt={andrar}
                 />
-                <span style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(240,236,228,0.7)', lineHeight: 1.5 }}>
+                <span style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.7)', lineHeight: 1.5 }}>
                   Skriv en ort eller adress och tryck på den i listan, så räknas resan om med stoppet. Resan dit och resan hem har var sina stopp.
                 </span>
               </div>
@@ -1897,7 +1908,7 @@ function BilVal({ val, onVal, egnaStopp = [], onEgnaStopp, fran, till, andrar, f
           {rad('Paus var', 'pausVar', [[120, '2 tim'], [150, '2½ tim'], [180, '3 tim'], [240, '4 tim']])}
           {rad('Pausernas längd', 'pauslangd', [['kort', 'Korta, 10 min'], ['vanlig', 'Vanliga, 20 min'], ['lang', 'Långa, 30 min']])}
           {rad('Körning per dag', 'maxDag', [[480, '8 tim'], [660, '11 tim'], [840, '14 tim'], [0, 'Hela vägen']])}
-          <p style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(240,236,228,0.7)', margin: '-4px 0 0', lineHeight: 1.5 }}>
+          <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.7)', margin: '-4px 0 0', lineHeight: 1.5 }}>
             Lunchen mitt på dagen är längre än de andra pauserna: {val.pauslangd === 'kort' ? '30' : val.pauslangd === 'lang' ? '60' : '45'} minuter. Pauser nära dina egna stopp tas bort.
             {(val.maxDag === 0 || val.maxDag > 660) && ' Kör ni mer än elva timmar om dagen behöver ni vara två som turas om att köra.'}
             {val.maxDag === 0 && ' Är det mer än 16 timmar bakom ratten lägger vi ändå in en natt.'}
@@ -1917,7 +1928,7 @@ function VidareVal({ v, ort, hemat, kurser, kod, onValj, andrar, fel }) {
   // Priserna bredvid valen, så att taxi och tåg går att jämföra direkt.
   const taxiPris = kod ? transferPris(ort.slug, kod, kurser) : null
   const kollPris = kod ? FRAN_FLYGPLATSEN[`${ort.slug}:${kod}`] : null
-  const prisRad = (t) => <span style={{ display: 'block', fontSize: 13, color: 'rgba(240,236,228,0.7)' }}>{t}</span>
+  const prisRad = (t) => <span style={{ display: 'block', fontSize: 14, color: 'rgba(240,236,228,0.7)' }}>{t}</span>
   const tid = (x) => hemat ? `åk ${klocka(x.start)}` : `framme ${klocka(x.slut)}`
   const kollNamn = k ? versal(k.satt.map((t) => SATT_KORT[t] || t).join(' och ')) : 'Tåg och buss'
   return (
@@ -1956,7 +1967,7 @@ function VidareVal({ v, ort, hemat, kurser, kod, onValj, andrar, fel }) {
             <span style={{ marginLeft: 'auto', textAlign: 'right', whiteSpace: 'nowrap' }}>{tid(v.taxi)}{taxiPris?.kr && prisRad(`från ca ${heltal(taxiPris.kr)} kr/bil`)}</span>
           </button>
           {v.valt === 'taxi' && (
-            <div className="resa-flytta" style={{ marginTop: 6, fontFamily: 'var(--font-body)', fontSize: 13.5, color: 'rgba(240,236,228,0.7)' }}>
+            <div className="resa-flytta" style={{ marginTop: 6, fontFamily: 'var(--font-body)', fontSize: 14.5, color: 'rgba(240,236,228,0.7)' }}>
               <span aria-hidden="true" onClick={fokuseraValjare}>Restid</span>
               <Valjare
                 className="resa-valj"
@@ -1975,7 +1986,7 @@ function VidareVal({ v, ort, hemat, kurser, kod, onValj, andrar, fel }) {
           )}
         </li>
       </ul>
-      <p style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(240,236,228,0.68)', margin: '8px 0 0', lineHeight: 1.55 }}>
+      <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.68)', margin: '8px 0 0', lineHeight: 1.55 }}>
         {hemat ? `Till ${v.flygplats}.` : `Från ${v.flygplats}.`} Taxin och transfern tar bilvägen utan köer; delad transferbuss stannar ofta på flera hotell och tar längre tid.
       </p>
     </section>
@@ -1998,14 +2009,14 @@ function AndraFlyg({ alternativ, valt, resa, onValj, andrar }) {
                 <span>{f.bolag} · {f.fran}–{f.till}{f.byten ? ` · ${f.byten} byte` : ''}</span>
                 <span style={{ marginLeft: 'auto', textAlign: 'right' }}>
                   {Number.isFinite(f.pris) ? `${heltal(f.pris)} kr` : ''}
-                  <span style={{ display: 'block', fontSize: 13, color: 'rgba(240,236,228,0.66)' }}>{arValt && resa ? `${resa.hemat ? 'från orten' : 'hemifrån'} ${klocka(resa.etapper[0].start)} · ${resa.hemat ? 'hemma' : 'framme'} ${klocka(resa.etapper.at(-1).slut)}` : `${resa?.hemat ? 'från orten' : 'hemifrån'} ca ${klocka(f.lamna)} · ${resa?.hemat ? 'hemma' : 'framme'} ca ${klocka(f.framme)}`}</span>
+                  <span style={{ display: 'block', fontSize: 14, color: 'rgba(240,236,228,0.66)' }}>{arValt && resa ? `${resa.hemat ? 'från orten' : 'hemifrån'} ${klocka(resa.etapper[0].start)} · ${resa.hemat ? 'hemma' : 'framme'} ${klocka(resa.etapper.at(-1).slut)}` : `${resa?.hemat ? 'från orten' : 'hemifrån'} ca ${klocka(f.lamna)} · ${resa?.hemat ? 'hemma' : 'framme'} ca ${klocka(f.framme)}`}</span>
                 </span>
               </button>
             </li>
           )
         })}
       </ul>
-      <p style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(240,236,228,0.68)', margin: '8px 0 0' }}>
+      <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.68)', margin: '8px 0 0' }}>
         {resa?.sokt ? (
           <>
             Vi sökte flyg från {lista(resa.sokt.fran)} till {lista(resa.sokt.till)}, och räknade med vägen till och från flygplatserna.{' '}
@@ -2099,7 +2110,7 @@ export const CSS = VALJ_CSS + `
 .resa-forklaring {
   position: absolute; left: 10px; top: 10px; display: flex; flex-wrap: wrap; gap: 6px 14px; max-width: calc(100% - 70px);
   background: rgba(18,17,16,0.85); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 8px 12px;
-  font-family: var(--font-body); font-size: 13px; color: rgba(240,236,228,0.75);
+  font-family: var(--font-body); font-size: 14px; color: rgba(240,236,228,0.75);
 }
 .resa-steg { min-width: 0; background: #1c1a17; border: 1px solid rgba(255,255,255,0.07); border-radius: 14px; padding: clamp(18px, 3vw, 26px); }
 .resa-lista-steg { list-style: none; margin: 0; padding: 0; }
@@ -2128,9 +2139,9 @@ export const CSS = VALJ_CSS + `
 .resa-sparknapp:focus-visible { outline: 2px solid #D4A574; outline-offset: 2px; }
 .resa-flygrad.vald { border-color: #D4A574; cursor: default; }
 .resa-flytta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
-.resa-andrar { font-family: var(--font-body); font-size: 13.5px; color: rgba(240,236,228,0.66); }
+.resa-andrar { font-family: var(--font-body); font-size: 14.5px; color: rgba(240,236,228,0.66); }
 .resa-sparknapp:disabled { opacity: .5; cursor: default; }
-.valj-knapp.valj-liten { display: inline-flex; width: auto; min-height: 0; padding: 4px 8px; font-size: 13.5px; gap: 6px; }
+.valj-knapp.valj-liten { display: inline-flex; width: auto; min-height: 0; padding: 4px 8px; font-size: 14.5px; gap: 6px; }
 .resa-flytta .valj-ruta, .resa-stoppval .valj-ruta, .resa-egen-val .valj-ruta, p .valj-ruta { display: inline-block; vertical-align: middle; }
 .resa-valj { width: auto; max-width: 100%; min-width: 0; min-height: 40px; text-overflow: ellipsis; padding: 8px 10px; font-size: 16px; }
 .resa-valrad { display: grid; gap: 8px; }
@@ -2142,7 +2153,7 @@ export const CSS = VALJ_CSS + `
 .resa-stoppknapp { display: inline-flex; align-items: center; gap: 6px; }
 .resa-egna { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 8px; }
 .resa-egen { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 6px 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 10px 10px 10px 12px; }
-.resa-egen-nr { width: 24px; height: 24px; border-radius: 12px; background: #D4A574; color: #121110; font-family: var(--font-body); font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.resa-egen-nr { width: 24px; height: 24px; border-radius: 12px; background: #D4A574; color: #121110; font-family: var(--font-body); font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 .resa-egen-namn { font-family: var(--font-body); font-size: 15px; font-weight: 600; color: #f0ece4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .resa-egen-val { grid-column: 2; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .resa-egen-val .resa-valj { margin-right: 4px; }
@@ -2151,7 +2162,7 @@ export const CSS = VALJ_CSS + `
 .resa-ikonknapp:hover:not(:disabled) { border-color: #D4A574; color: #D4A574; }
 .resa-ikonknapp:focus-visible { outline: 2px solid #D4A574; outline-offset: 2px; }
 .resa-ikonknapp:disabled { opacity: .3; cursor: default; }
-.resa-stoppval { flex: 0 0 auto; display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; font-family: var(--font-body); font-size: 13px; color: rgba(240,236,228,0.7); }
+.resa-stoppval { flex: 0 0 auto; display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; font-family: var(--font-body); font-size: 14px; color: rgba(240,236,228,0.7); }
 .resa-stoppval .resa-valj { min-width: 130px; }
 .resa-dold { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .resa-chip:focus-visible { outline: 2px solid #D4A574; outline-offset: 2px; }

@@ -22,7 +22,6 @@ export function datumKort(d, medDag = true) {
   return `${medDag ? `${veckodag(d)} ` : ''}${dagNr(d)} ${MAN_KORT[manNr(d)]}`
 }
 
-/** "lör 20 – lör 27 feb" eller över månadsskifte "fre 26 feb – fre 5 mars". */
 /** ISO-veckans nummer för ett datum i UTC. */
 function veckonummer(t) {
   const d = new Date(t)
@@ -43,6 +42,7 @@ function veckor(ar, man, tomma, antal) {
   return rader
 }
 
+/** "lör 20 – lör 27 feb" eller över månadsskifte "fre 26 feb – fre 5 mars". */
 export function datumSpann(a, b) {
   if (!b) return datumKort(a)
   return manNr(a) === manNr(b) ? `${veckodag(a)} ${dagNr(a)} – ${datumKort(b)}` : `${datumKort(a)} – ${datumKort(b)}`

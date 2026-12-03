@@ -382,7 +382,8 @@ export default function Kartsida({ orter, kurser }) {
   const fast = fasta.includes(vald)
   const vaxla = () => setFasta((f) => (fast ? f.filter((s) => s !== vald) : [...f, vald].slice(-MAX_JAMFOR)))
   const bladdra = (steg) => {
-    const lista = synliga.some((o) => o.slug === vald) || !vald ? synliga : orter
+    const lista = synliga.length && (synliga.some((o) => o.slug === vald) || !vald) ? synliga : orter
+    if (!lista.length) return
     const i = Math.max(lista.findIndex((o) => o.slug === vald), steg > 0 ? -1 : 0)
     setVald(lista[(i + steg + lista.length) % lista.length].slug)
   }

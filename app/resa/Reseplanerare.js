@@ -507,7 +507,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
                 vald={valt === s}
                 fokus={valt && kanValjas(resor[valt]) ? valt === s : s === SATT.find((x) => kanValjas(resor[x]))}
                 snabbast={snabbast === s && kanTas(resor[s])}
-                onClick={() => { anvandarenValde.current = true; setValt(s); setAktiv(null); setAndraFel(null) }}
+                onClick={() => { anvandarenValde.current = true; lankSatt.current = null; setValt(s); setAktiv(null); setAndraFel(null) }}
               />
             ))}
           </div>
@@ -590,7 +590,7 @@ function Boende({ ort, boende, datum, hemDatum, antal, barn }) {
         <h2 style={{ fontFamily: 'var(--font-heading)', fontWeight: 400, fontSize: 26, letterSpacing: '0.03em', margin: '0 0 4px', color: TEXT }}>Boende i {ort.namn}</h2>
         <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, lineHeight: 1.55, color: 'rgba(240,236,228,0.65)', margin: 0 }}>
           {datum
-            ? `Sökningen gäller ${kortDatum(datum)}–${kortDatum(hemDatum)}, ${natter} ${natter === 1 ? 'natt' : 'nätter'}, ${antal} ${antal === 1 ? 'person' : 'personer'}. `
+            ? `Sökningen gäller ${kortDatum(datum)}–${kortDatum(hemDatum)}, ${natter} ${natter === 1 ? 'natt' : 'nätter'}, ${antal} ${antal === 1 ? 'person' : 'personer'}${barn ? `, varav ${barn} barn (Booking frågar efter barnens ålder)` : ''}. `
             : 'Välj datum ovanför, så söker Booking på just dina nätter. '}
           Har du redan bokat? Lägg till adressen ovanför, så går resan ända fram.
         </p>
@@ -1202,7 +1202,7 @@ function Tidslinje({ resa, antal, barn, ort, mal, fran, hemat, aktiv, setAktiv, 
 
       <ol className="resa-lista-steg">
         {rader.map((r) => r.paus ? (
-          <Pausrad key={r.key} r={r} ort={ort} antal={antal} />
+          <Pausrad key={r.key} r={r} ort={ort} antal={antal} barn={barn} />
         ) : r.vant ? (
           <li key={r.key} className="resa-rad vanta-rad">
             <span className="resa-klocka" />
@@ -1361,7 +1361,7 @@ function beskriv(e, ort, antal, barn = 0) {
 }
 
 const knappLiten = {
-  display: 'inline-block', fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600,
+  fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600,
   color: '#121110', background: ACCENT, borderRadius: 6, padding: '0 16px', textDecoration: 'none',
   minHeight: 44, display: 'inline-flex', alignItems: 'center', boxSizing: 'border-box',
 }
@@ -1372,7 +1372,7 @@ function arLunch(ms) {
   return t >= 11 && t < 14
 }
 
-function Pausrad({ r, ort, antal }) {
+function Pausrad({ r, ort, antal, barn = 0 }) {
   const { p, start, laddar } = r
   const incheckning = datumFor(start)
   const fortsatt = start + (p.langdMin || 0) * 60000
@@ -1397,7 +1397,7 @@ function Pausrad({ r, ort, antal }) {
             <Partnerlank
               partner="booking"
               sid={`resa-natt-${ort.slug}`}
-              sok={{ destination: p.ort, checkin: incheckning, checkout: plusDagar(incheckning, 1), vuxna: antal }}
+              sok={{ destination: p.ort, checkin: incheckning, checkout: plusDagar(incheckning, 1), vuxna: antal - barn, barn }}
               style={knappLiten}
               markningStyle={{ marginBottom: 6 }}
             >

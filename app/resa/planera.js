@@ -246,9 +246,10 @@ export function bilMedPauser(e, val = BILVAL) {
       return { ...p, startMs, langdMin: p.onskadMin }
     }
     const sent = v.maxDag > 0 && (timme >= 20 || timme < 5)
-    // Nästa paus skulle komma efter dagens längsta körning: sov här.
-    const dags = maxDag > 0 && p.efterMin - senasteNatt + v.pausVar > maxDag
-    if ((dags || sent) && kvar > 180) return natt(p, startMs, timme)
+    // Resten av vägen ryms inte i dagens längsta körning (en timmes
+    // marginal), och nästa paus skulle komma efter den: sov här.
+    const dags = maxDag > 0 && e.min - senasteNatt > maxDag + 60 && p.efterMin - senasteNatt + v.pausVar > maxDag
+    if (dags || (sent && kvar > 180)) return natt(p, startMs, timme)
     const langdMin = timme >= 11 && timme < 14 ? lunch : kort
     tillagt += langdMin
     return { ...p, startMs, langdMin }
@@ -366,7 +367,6 @@ export async function planeraFlyg(lib, hem, mal, ort, startMs, datum, { hemat = 
   }
 }
 
-/** Hela flygresan för ett valt flyg: vägen dit, flygplatsen, flyget och transfern. */
 /**
  * Kollektivt till eller från en flygplats, med tåget först: från Malmö
  * föreslog Google buss 35 till Kastrup fast Öresundståget går direkt.
@@ -385,6 +385,7 @@ async function kollektivtFlygplats(lib, fran, till, nar) {
   return ok && langd(spar) <= langd(alla) + 45 * 60000 ? spar : alla
 }
 
+/** Hela flygresan för ett valt flyg: vägen dit, flygplatsen, flyget och transfern. */
 export async function byggFlygresa(lib, hem, mal, f, bilDit, bilFran, { hemat = false, vidare = 'auto', kollTid = null, taxiExtra = 0 } = {}) {
   // Läsaren kan säga att vägen mellan flygplatsen och orten tar längre tid
   // än Googles bilväg, till exempel med delad transferbuss.

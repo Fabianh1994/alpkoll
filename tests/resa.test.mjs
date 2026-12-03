@@ -52,6 +52,11 @@ test('natten läggs på kvällen efter en hel dags körning, inte vid lunch', ()
   assert.ok(timme >= 16, `natten klockan ${timme}`)
 })
 
+test('en körning som är mer än en timme över dagens gräns får en natt', () => {
+  assert.equal(natter(bilMedPauser(bilvag(760))), 1)
+  assert.equal(natter(bilMedPauser(bilvag(700))), 0)
+})
+
 test('"hela vägen" ger ingen natt under 16 timmar', () => {
   const r = bilMedPauser(bilvag(900), { ...BILVAL, maxDag: 0 })
   assert.equal(natter(r), 0)

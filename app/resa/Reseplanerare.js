@@ -755,6 +755,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
               v={svarVecka}
               rad={rad}
               harBil={harBil}
+              unga={unga}
               valt={svarSatt}
               onValj={valjRad}
               antal={antal}
@@ -2495,7 +2496,9 @@ export const CSS = VALJ_CSS + `
 .resa-kryss { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; font-family: var(--font-body); font-size: 15px; color: #f0ece4; }
 .resa-kryss label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .resa-kryss input { width: 22px; height: 22px; accent-color: #D4A574; flex-shrink: 0; }
-.resa-senior { display: flex; align-items: center; gap: 8px; color: rgba(240,236,228,0.8); }
+.resa-senior { display: flex; align-items: center; gap: 8px; color: #f0ece4; font-weight: 600; }
+/* Uppmaningen att skriva adressen behövs inte när resan redan är sökt. */
+main:has(.resa-sokrad) .resa-ingress { display: none; }
 .resa-detaljknapp { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 12px; margin: 22px 0 0; padding: 14px 2px; min-height: 52px; background: none; border: 0; border-top: 1px solid rgba(240,236,228,0.12); border-bottom: 1px solid rgba(240,236,228,0.12); color: #f0ece4; font-family: var(--font-body); font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; }
 .resa-detaljknapp span:last-child { color: #D4A574; font-size: 22px; line-height: 1; }
 .resa-detaljknapp:focus-visible { outline: 2px solid #D4A574; outline-offset: 2px; }

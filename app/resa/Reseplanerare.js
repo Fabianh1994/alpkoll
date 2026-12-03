@@ -611,6 +611,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
                 disabled={soker || !!andrar}
                 onChange={(t) => {
                   setHemTid(t)
+                  skrivParam('hemtid', t === '10:00' ? null : t)
                   delete sparade.current.hem
                   delete sparade.current.hemFor
                   sok(null, 'hem', t)
@@ -624,6 +625,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
             if (hemat) {
               // Kvällstågen hem går efter klockan 16.
               setHemTid('16:00')
+              skrivParam('hemtid', '16:00')
               delete sparade.current.hem
               delete sparade.current.hemFor
               lankSatt.current = 'tag'
@@ -1014,7 +1016,7 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
               </div>
             ))}
             <dt style={{ fontWeight: 600, color: TEXT, borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 8 }}>
-              {bil ? `${k.bilar > 1 ? `${k.bilar} bilar` : 'Bilen'}, enkel väg` : k.spann.length ? (resa.satt === 'flyg' && !k.ofullstandig ? 'Flyg och bagage' : 'Med fast pris') : k.ovrigt.length ? 'Summa med pris här' : 'Totalt'}
+              {bil ? `${k.bilar > 1 ? `${k.bilar} bilar` : 'Bilen'}, enkel väg` : k.spann.length ? (resa.satt === 'flyg' && !k.ofullstandig && k.rader.every((x) => /^(Flyget|Skidbagage)/.test(x.namn)) ? 'Flyg och bagage' : 'Med fast pris') : k.ovrigt.length ? 'Summa med pris här' : 'Totalt'}
             </dt>
             <dd style={{ margin: 0, fontWeight: 600, color: ACCENT, textAlign: 'right', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 8, ...tal }}>
               {heltal(Math.round(k.summa))} kr
@@ -1108,7 +1110,7 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
           // Bilen kör samma väg åt båda hållen. Annars räknas resan åt andra
           // hållet som den är när den är uträknad, och som samma resa en gång
           // till tills dess.
-          const andraK = !bil && andraHallet && !andraHallet.saknas
+          const andraK = andraHallet && !andraHallet.saknas
             ? kostnad(andraHallet, { vuxna, barn, land, slug, egnaSkidor, hemat: !hemat }, { forbrukning, literpris, bilar }, kurser)
             : null
           const andraOk = andraK && !andraK.ofullstandig && andraK.summa + andraK.spannHog > 0

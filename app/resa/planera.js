@@ -252,7 +252,8 @@ export function bilMedPauser(e, val = BILVAL) {
       tillagt += p.onskadMin
       return { ...p, startMs, langdMin: p.onskadMin }
     }
-    const sent = v.maxDag > 0 && (timme >= 20 || timme < 5)
+    // Sent på kvällen sovs det, om inte resten ryms i dagens valda körning.
+    const sent = v.maxDag > 0 && (timme >= 20 || timme < 5) && p.efterMin - senasteNatt + kvar > maxDag
     if (p.nattPunkt || (sent && kvar > 180)) return natt(p, startMs, timme)
     const langdMin = timme >= 11 && timme < 14 ? lunch : kort
     tillagt += langdMin

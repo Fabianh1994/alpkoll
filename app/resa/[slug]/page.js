@@ -3,11 +3,12 @@ import { notFound } from 'next/navigation'
 import SiteHeader from '../../SiteHeader'
 import SiteFooter from '../../SiteFooter'
 import Reseplanerare from '../Reseplanerare'
-import Partnerlank from '../../Partnerlank'
 import { getResort, getResortSlugs } from '../../../lib/resorts'
 import { bookingSok } from '../../../lib/booking'
 import { SITE_URL } from '../../../lib/lang'
 import { hamtaKurser } from '../../../lib/valuta'
+import { harPris, VERIFIERADE } from '../../../lib/liftkortspriser'
+import { kronorTal } from '../../../lib/pris'
 
 // Resan dörr till dörr till en ort: din adress in, bil, tåg och flyg ut,
 // ritat på kartan längs de riktiga vägarna. Planeraren själv är en
@@ -46,9 +47,13 @@ export default async function ResaSida({ params }) {
     lat: Number(r.latitude),
     lng: Number(r.longitude),
     portkod: r.nearest_airport_code || null,
+    land: r.country || null,
   }
   const boende = bookingSok(r)
   const kurser = await hamtaKurser()
+  // Veckokortet, bara där vi kan stå för priset (lib/liftkortspriser.js).
+  const veckokort = harPris(r) ? kronorTal(r.lift_pass_week_eur, r.lift_pass_currency || 'EUR', kurser) : null
+  if (veckokort) ort.liftkort = { kr: veckokort, sasong: VERIFIERADE[r.slug].sasong }
 
   return (
     <div style={{ background: '#121110', minHeight: '100vh', color: '#f0ece4' }}>
@@ -64,25 +69,10 @@ export default async function ResaSida({ params }) {
           Skriv var du bor, så visas resan dörr till dörr med bil, tåg och flyg, sida vid sida och ritad på kartan.
         </p>
 
-        <Reseplanerare ort={ort} kurser={kurser} />
+        <Reseplanerare ort={ort} kurser={kurser} boende={boende} />
 
-        {boende && (
-          <section style={{ marginTop: 34, background: '#1c1a17', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 14, padding: 'clamp(18px, 3vw, 26px)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-            <div>
-              <h2 style={{ fontFamily: 'var(--font-heading)', fontWeight: 400, fontSize: 26, letterSpacing: '0.03em', margin: '0 0 4px' }}>Boende i {r.name}</h2>
-              <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.6)', margin: 0 }}>
-                Har du redan bokat? Lägg till adressen ovanför, så går resan ända fram.
-              </p>
-            </div>
-            <div>
-              <Partnerlank sid={`resa-boende-${r.slug}`} sok={{ destination: boende }} style={{ display: 'inline-block', fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 600, color: '#121110', background: '#D4A574', borderRadius: 8, padding: '12px 18px', textDecoration: 'none' }}>
-                Sök boende på Booking ›
-              </Partnerlank>
-            </div>
-          </section>
-        )}
 
-        <p style={{ fontFamily: 'var(--font-body)', fontSize: 12, lineHeight: 1.7, color: 'rgba(240,236,228,0.4)', margin: '28px 0 0', maxWidth: 760 }}>
+        <p style={{ fontFamily: 'var(--font-body)', fontSize: 13.5, lineHeight: 1.7, color: 'rgba(240,236,228,0.55)', margin: '28px 0 0', maxWidth: 760 }}>
           Vägar, tåg och bussar: Google Maps. Flyg: Ignav (live) och Aviasales via Travelpayouts.
           {' '}<Link href={`/resort/${r.slug}`} style={{ color: 'rgba(240,236,228,0.6)' }}>Mer om {r.name}</Link>
         </p>

@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { bibliotek, KARTSTIL } from './google'
+import { bibliotek, KARTSTIL, KARTGRANS } from './google'
 import { planeraBil, planeraTag, planeraFlyg } from './planera'
 import { AdressFalt, Ikon, CSS } from './Reseplanerare'
 import { Kalender, Zoom, datumSpann, Valjare, fokuseraValjare } from './Kontroller'
@@ -22,6 +22,7 @@ import { nastaLordag, plusDagar, svenskTid, langd, heltal, dag as visaDag } from
 import { avstandKm } from '../../lib/resa/flygplatser'
 import { giltigtDatum, snabbastSatt, kanTas } from '../../lib/resa/val'
 import { kostnad } from '../../lib/resa/kostnad'
+import { nattag } from '../../lib/resa/nattag'
 import { land as landNamn } from '../../lib/countries'
 
 const GULD = '#D4A574'
@@ -41,10 +42,19 @@ const idagSv = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/
 // I länken står bara orten och läget med två decimaler (ungefär en
 // kilometer), inte gatan och numret, så att en delad länk eller sidans
 // statistik inte pekar ut ett hus. Restiden blir i stort sett densamma.
+//
+// Orten är den del av adressen som hade postnummer ("753 21 Uppsala"),
+// annars den sista delen före landet. "Uppsala Centralstation, Olof Palmes
+// plats, Uppsala" blev tidigare "Olof Palmes plats", som finns i flera städer.
+const LANDNAMN = /^(sverige|sweden|schweden|norge|norway|norwegen|danmark|denmark|dänemark|finland|suomi|finnland|tyskland|germany|deutschland|österrike|austria|österreich|schweiz|switzerland|frankrike|france|frankreich|italien|italy)$/i
 export function ortFor(h) {
   if (!h || h.namn === 'Din position') return h?.namn || 'Din adress'
-  const delar = String(h.adress || '').split(',').map((d) => d.trim().replace(/^\d{3}\s?\d{2}\s*/, '')).filter(Boolean)
-  return delar.length >= 3 ? delar[delar.length - 2] : delar.length === 2 ? delar[0] : h.namn
+  const delar = String(h.adress || '').split(',').map((d) => d.trim()).filter(Boolean)
+  const medPostnummer = delar.find((d) => /^\d{3}\s?\d{2}\s+\S/.test(d) || /^\d{4}\s+\S/.test(d))
+  if (medPostnummer) return medPostnummer.replace(/^\d{3}\s?\d{2}\s+|^\d{4}\s+/, '')
+  const utanLand = delar.filter((d) => !LANDNAMN.test(d))
+  if (utanLand.length >= 2) return utanLand[utanLand.length - 1]
+  return utanLand[0] || h.namn
 }
 const franParam = (h) => `${h.lat.toFixed(2)},${h.lng.toFixed(2)},${ortFor(h)}`
 const nyckelFor = (slug, hem, dit) => hem ? `${slug}|${hem.lat.toFixed(4)},${hem.lng.toFixed(4)}|${dit}` : null
@@ -95,10 +105,14 @@ export default function Kartsida({ orter, kurser }) {
   const [googleFel, setGoogleFel] = useState(null)
   const [hem, setHem] = useState(null)
   const [dit, setDit] = useState(() => nastaLordag())
+  // Resan räknas först när läsaren valt datum själv (eller länken har ett),
+  // så att ingen får restider för en dag hen aldrig valt.
+  const [datumValt, setDatumValt] = useState(false)
   const [hemDag, setHemDag] = useState(null)
   const [antal, setAntal] = useState(2)
   const [filter, setFilter] = useState(ALLA)
-  const [vald, setVald] = useState(() => (orter.find((o) => o.slug === 'mayrhofen') || orter[0]).slug)
+  // Ingen ort är förvald: läsaren väljer på kartan, i listan eller via länken.
+  const [vald, setVald] = useState(null)
   const [fasta, setFasta] = useState([])
   const [kalender, setKalender] = useState(false)
   // Bottenpanelen på mobilen: låg (mest karta), mitten eller hög (mest resa).
@@ -145,7 +159,7 @@ export default function Kartsida({ orter, kurser }) {
       const idag = idagSv()
       const d = q.get('dag')
       const lankDag = giltigtDatum(d) && d >= idag ? d : null
-      if (lankDag) setDit(lankDag)
+      if (lankDag) { setDit(lankDag); setDatumValt(true) }
       if (lankDag && giltigtDatum(q.get('hem'))) setHemDag(q.get('hem'))
       const [lat, lng, ...namn] = (q.get('fran') || '').split(',')
       const p = { lat: Number(lat), lng: Number(lng), namn: namn.join(',') || 'Din adress' }
@@ -163,15 +177,15 @@ export default function Kartsida({ orter, kurser }) {
   useEffect(() => {
     if (!last) return
     const q = new URLSearchParams()
-    q.set('ort', vald)
+    if (vald) q.set('ort', vald)
     if (fasta.length) q.set('jamfor', fasta.join(','))
     if (filter !== ALLA) q.set('land', filter)
     if (hem) q.set('fran', franParam(hem))
-    q.set('dag', dit)
-    if (hemDag) q.set('hem', hemresa)
+    if (datumValt) q.set('dag', dit)
+    if (datumValt && hemDag) q.set('hem', hemresa)
     if (antal !== 2) q.set('antal', String(antal))
     window.history.replaceState(null, '', `${window.location.pathname}?${q}`)
-  }, [last, vald, fasta, filter, hem, dit, hemDag, hemresa, antal])
+  }, [last, vald, fasta, filter, hem, dit, datumValt, hemDag, hemresa, antal])
 
   // ── Räkna resan för vald och jämförda orter ──────────────────────────
   const paborjade = useRef(new Set())
@@ -184,11 +198,11 @@ export default function Kartsida({ orter, kurser }) {
     setForsok((x) => x + 1)
   }
   useEffect(() => {
-    if (!hem || !lib) return
+    if (!hem || !lib || !datumValt) return
     // En och en halv sekunds paus: den som bläddrar med ‹ › räknar bara orten den stannar vid.
     const t = setTimeout(() => {
       const startMs = svenskTid(dit, AVRESA)
-      for (const slug of [...new Set([vald, ...fasta])]) {
+      for (const slug of [...new Set([vald, ...fasta].filter(Boolean))]) {
         const n = nyckelFor(slug, hem, dit)
         if (paborjade.current.has(n)) continue
         paborjade.current.add(n)
@@ -199,12 +213,12 @@ export default function Kartsida({ orter, kurser }) {
         const fel = (s) => () => klar(s)({ satt: s, saknas: 'Något gick fel när resan räknades ut.', fel: true })
         setSvar((f) => ({ ...f, [n]: f[n] || {} }))
         planeraBil(lib, hem, mal, startMs).then(klar('bil'), fel('bil'))
-        planeraTag(lib, hem, mal, startMs).then(klar('tag'), fel('tag'))
+        planeraTag(lib, hem, mal, startMs, { slug }).then(klar('tag'), fel('tag'))
         planeraFlyg(lib, hem, mal, o, startMs, dit).then(klar('flyg'), fel('flyg'))
       }
     }, 1500)
     return () => clearTimeout(t)
-  }, [hem, lib, dit, vald, fasta, perSlug, forsok])
+  }, [hem, lib, dit, datumValt, vald, fasta, perSlug, forsok])
 
   const resorFor = useCallback((slug) => svar[nyckelFor(slug, hem, dit)] || null, [svar, hem, dit])
   const snabbastFor = useCallback((slug) => {
@@ -234,6 +248,9 @@ export default function Kartsida({ orter, kurser }) {
     const g = lib.google
     const m = new lib.maps.Map(ruta.current, {
       center: { lat: 55, lng: 12 }, zoom: 4, styles: KARTSTIL, backgroundColor: '#121110',
+      // Utan gräns kunde kartan visa rutor norr om världskartans kant, där
+      // Google skriver "Vi har tyvärr inga bilder här".
+      restriction: { latLngBounds: KARTGRANS, strictBounds: true },
       disableDefaultUI: true, zoomControl: false, gestureHandling: 'greedy', clickableIcons: false,
     })
     karta.current = m
@@ -366,26 +383,46 @@ export default function Kartsida({ orter, kurser }) {
   const fast = fasta.includes(vald)
   const vaxla = () => setFasta((f) => (fast ? f.filter((s) => s !== vald) : [...f, vald].slice(-MAX_JAMFOR)))
   const bladdra = (steg) => {
-    const lista = synliga.some((o) => o.slug === vald) ? synliga : orter
-    const i = lista.findIndex((o) => o.slug === vald)
+    const lista = synliga.length && (synliga.some((o) => o.slug === vald) || !vald) ? synliga : orter
+    if (!lista.length) return
+    const i = Math.max(lista.findIndex((o) => o.slug === vald), steg > 0 ? -1 : 0)
     setVald(lista[(i + steg + lista.length) % lista.length].slug)
+  }
+  // Kalendern får plats: panelen fälls upp på mobilen och rullar bara
+  // själv, så att sidan under inte flyttas.
+  useEffect(() => {
+    if (!kalender) return
+    const t = setTimeout(() => {
+      const el = panel.current?.querySelector('[role="dialog"]')
+      if (!el || !panel.current) return
+      const p = panel.current.getBoundingClientRect()
+      const r = el.getBoundingClientRect()
+      if (r.bottom > p.bottom || r.top < p.top) panel.current.scrollBy({ top: r.top - p.top - 70, behavior: 'smooth' })
+    }, 320)
+    return () => clearTimeout(t)
+  }, [kalender])
+  const oppnaKalender = () => {
+    setKalender(true)
+    if (window.matchMedia('(max-width: 899px)').matches) setLage('hog')
   }
   const datumKnapp = useRef(null)
   const stangKalender = useCallback(() => { setKalender(false); datumKnapp.current?.focus() }, [])
   const byttFilter = (k) => {
     setFilter(k)
     const forsta = orter.filter((o) => passar(k, o))
-    if (!forsta.some((o) => o.slug === vald) && forsta.length) {
+    if (vald && !forsta.some((o) => o.slug === vald) && forsta.length) {
       setVald(hem ? forsta.reduce((a, b) => (avstandKm(hem, a) <= avstandKm(hem, b) ? a : b)).slug : forsta[0].slug)
     }
   }
 
-  const helaResan = (slug) => {
+  const helaResan = (slug, nattagQ = false) => {
     const q = new URLSearchParams()
     if (hem) q.set('fran', franParam(hem))
-    q.set('dag', dit)
-    if (hemDag) q.set('hem', hemresa)
+    if (datumValt) q.set('dag', dit)
+    if (datumValt && hemDag) q.set('hem', hemresa)
     if (antal !== 2) q.set('antal', String(antal))
+    // Nattåget: tåg som färdsätt och avresa på kvällen.
+    if (nattagQ) { q.set('satt', 'tag'); q.set('tid', '21:30') }
     return `/resa/${slug}?${q}`
   }
 
@@ -398,17 +435,23 @@ export default function Kartsida({ orter, kurser }) {
         label="Från"
         placeholder="Din adress eller ort"
         varde={hem}
-        onVal={(p) => { setHem(p); if (p) setAndrar(false) }}
+        onVal={(p) => {
+          setHem(p)
+          // Utan datum öppnas kalendern direkt, så att nästa steg syns.
+          if (p && !datumValt) oppnaKalender()
+          else if (p) setAndrar(false)
+        }}
         lib={lib}
         laddaLib={starta}
         position
+        rullaUpp={false}
       />
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 96px', gap: 10 }}>
         <div className="resa-falt">
           <span className="kf-etikett" id="kf-datum-etikett">Datum</span>
-          <button type="button" ref={datumKnapp} className="resa-input resa-datumknapp" aria-labelledby="kf-datum-etikett kf-datum-text" aria-haspopup="dialog" aria-expanded={kalender} onClick={() => setKalender((k) => !k)}>
+          <button type="button" ref={datumKnapp} className="resa-input resa-datumknapp" aria-labelledby="kf-datum-etikett kf-datum-text" aria-haspopup="dialog" aria-expanded={kalender} onClick={() => (kalender ? setKalender(false) : oppnaKalender())}>
             <span style={{ color: GULD, display: 'grid' }}><Kalenderikon /></span>
-            <span id="kf-datum-text">{datumSpann(dit, hemresa)}</span>
+            <span id="kf-datum-text" style={datumValt ? undefined : { color: GULD }}>{datumValt ? datumSpann(dit, hemresa) : 'Välj datum'}</span>
           </button>
         </div>
         <div className="resa-falt">
@@ -421,8 +464,9 @@ export default function Kartsida({ orter, kurser }) {
           dit={dit}
           hem={hemresa}
           min={idagSv()}
-          onKlar={(a, b) => { setDit(a); setHemDag(b); stangKalender() }}
+          onKlar={(a, b) => { setDit(a); setHemDag(b); if (!datumValt) setAndrar(true); setDatumValt(true); stangKalender() }}
           onAvbryt={stangKalender}
+          rulla={false}
         />
       )}
     </div>
@@ -437,8 +481,8 @@ export default function Kartsida({ orter, kurser }) {
     let under = ''
     if (r && !r.saknas) {
       if (s === 'bil') {
-        const k = kostnad(r, { vuxna: antal }, null, kurser)
-        under = `${r.pauser?.some((p) => p.natt) ? 'en natt på vägen, ' : ''}bränsle och vägavgifter cirka ${heltal(Math.round(k.perPerson / 10) * 10)} kr per person`
+        const k = kostnad(r, { vuxna: antal, land: ort.land }, null, kurser)
+        under = `${r.pauser?.some((p) => p.natt) ? 'en natt på vägen, ' : ''}${k.rader.length > 1 ? 'bränsle och avgifter' : 'bränsle'} cirka ${heltal(Math.round(k.perPerson / 10) * 10)} kr per person enkel väg${k.bilar > 1 ? ` med ${k.bilar} bilar` : ''}`
       } else if (s === 'tag') {
         under = `${r.byten ? `${r.byten} ${r.byten === 1 ? 'byte' : 'byten'}` : 'utan byte'}, priset står hos tåg- och bussbolagen`
       } else {
@@ -458,7 +502,7 @@ export default function Kartsida({ orter, kurser }) {
             {SATTNAMN[s]}
             {basta && <span className="resa-bricka">Först framme</span>}
           </span>
-          <span style={{ display: 'block', fontSize: 13, lineHeight: 1.4, color: DOV }}>
+          <span style={{ display: 'block', fontSize: 14, lineHeight: 1.4, color: DOV }}>
             {r === undefined ? 'Räknar …' : r.saknas ? r.saknas : under}
             {r?.fel && <> <button type="button" className="kf-textknapp" onClick={forsokIgen}>Försök igen</button></>}
           </span>
@@ -470,7 +514,7 @@ export default function Kartsida({ orter, kurser }) {
     )
   }
 
-  const uppLast = !hem || !lib ? '' : !resor || SATT.some((k) => resor[k] === undefined) ? `Räknar resan till ${ort?.namn}.` : snabbast && kanTas(resor[snabbast]) ? `${ort?.namn}: ${SATTNAMN[snabbast].toLowerCase()} är först framme, ${restid(resor[snabbast].min)}.` : `${ort?.namn}: restiderna är klara.`
+  const uppLast = !hem || !lib || !ort || !datumValt ? '' : !resor || SATT.some((k) => resor[k] === undefined) ? `Räknar resan till ${ort?.namn}.` : snabbast && kanTas(resor[snabbast]) ? `${ort?.namn}: ${SATTNAMN[snabbast].toLowerCase()} är först framme, ${restid(resor[snabbast].min)}.` : `${ort?.namn}: restiderna är klara.`
 
   const OrtKort = ort && (
     <section aria-labelledby="kf-ortnamn">
@@ -486,13 +530,23 @@ export default function Kartsida({ orter, kurser }) {
       </div>
 
       <span aria-live="polite" className="kf-dold">{uppLast}</span>
-      {hem ? (
+      {hem && !datumValt ? (
+        <p style={{ margin: '8px 0 4px', color: DOV, fontSize: 14, lineHeight: 1.55 }}>
+          Välj datum ovanför, så räknas resan hit med bil, tåg och flyg.
+        </p>
+      ) : hem ? (
         <>
           {/* Var och när står på en rad under ortnamnet; Ändra öppnar formuläret. */}
           <button type="button" className="kf-datumrad kf-textrad" onClick={() => { setAndrar(true); setLage('hog'); if (panel.current) panel.current.scrollTop = 0 }} aria-label={`Ändra resan: från ${hem.namn}, avresa ${visaDag(svenskTid(dit, AVRESA))} klockan 07.00, ${antal} ${antal === 1 ? 'resenär' : 'resenärer'}`}>
             <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Från {hem.namn} · {visaDag(svenskTid(dit, AVRESA))} kl. 07.00 · {antal} {antal === 1 ? 'resenär' : 'resenärer'}</span>
             <span style={{ color: GULD, flexShrink: 0 }}>Ändra</span>
           </button>
+          {nattag(ort.slug, hem, dit) && (
+            <p style={{ margin: '6px 0 2px', color: DOV, fontSize: 14, lineHeight: 1.5 }}>
+              Nattåg finns också: du åker på kvällen och vaknar i {ort.namn}.{' '}
+              <Link href={helaResan(ort.slug, true)} style={{ color: GULD, textDecoration: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}>Visa resan med nattåget ›</Link>
+            </p>
+          )}
           {lib ? SATT.map((s) => rad(s)) : (
             <button type="button" className="resa-knapp" style={{ width: '100%', margin: '8px 0' }} onClick={() => starta().catch(() => {})} disabled={laddar}>
               {laddar ? 'Laddar …' : 'Räkna resan hit'}
@@ -518,7 +572,7 @@ export default function Kartsida({ orter, kurser }) {
   const Jamfor = fasta.length > 0 && (
     <section aria-labelledby="kf-jamfor" style={{ marginTop: 22 }}>
       <h3 id="kf-jamfor" className="kf-etikett" style={{ margin: '0 0 8px', fontWeight: 600 }}>Jämför ({fasta.length} av {MAX_JAMFOR})</h3>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5, fontVariantNumeric: 'tabular-nums', tableLayout: 'fixed' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14.5, fontVariantNumeric: 'tabular-nums', tableLayout: 'fixed' }}>
         <thead>
           <tr>
             <td style={{ width: 70 }} />
@@ -553,9 +607,9 @@ export default function Kartsida({ orter, kurser }) {
           })}
         </tbody>
       </table>
-      {!hem && <p style={{ margin: '8px 0 0', fontSize: 12.5, color: DOV }}>Restiderna visas när du skrivit din adress.</p>}
+      {!hem && <p style={{ margin: '8px 0 0', fontSize: 14, color: DOV }}>Restiderna visas när du skrivit din adress.</p>}
       {hem && fasta.some((s) => SATT.some((k) => { const r = resorFor(s)?.[k]; return r && !r.saknas && !kanTas(r) })) && (
-        <p style={{ margin: '8px 0 0', fontSize: 12.5, color: DOV }}>* Flyget går en annan dag eller kräver att du åker före 07.00.</p>
+        <p style={{ margin: '8px 0 0', fontSize: 14, color: DOV }}>* Flyget går en annan dag eller kräver att du åker före 07.00.</p>
       )}
     </section>
   )
@@ -566,7 +620,7 @@ export default function Kartsida({ orter, kurser }) {
       <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
         {synliga.map((o) => (
           <li key={o.slug}>
-            <button type="button" onClick={() => setVald(o.slug)} aria-current={o.slug === vald ? 'true' : undefined} className="kf-listrad" style={{ color: o.slug === vald ? GULD : TEXT }}>
+            <button type="button" onClick={() => { setVald(o.slug); if (panel.current) panel.current.scrollTo({ top: 0, behavior: 'smooth' }) }} aria-current={o.slug === vald ? 'true' : undefined} className="kf-listrad" style={{ color: o.slug === vald ? GULD : TEXT }}>
               <span>{o.namn}{fasta.includes(o.slug) && <span style={{ color: GULD }}> ·  jämförs</span>}</span>
               <span style={{ color: DOV }}>{hem ? `${heltal(Math.round(o.km / 10) * 10)} km` : landNamn(o.land)}</span>
             </button>
@@ -607,10 +661,17 @@ export default function Kartsida({ orter, kurser }) {
         </button>
         <h1 className="kf-rubrik">Resan till skidorten</h1>
         <p className="kf-ingress">Välj ort på kartan, skriv var du bor och jämför bil, tåg och flyg till upp till tre orter.</p>
-        {hem && !andrar ? null : Formular}
-        {hem && andrar && !kalender && <button type="button" className="resa-lank" onClick={() => setAndrar(false)}>Klar ›</button>}
-        {(!hem || andrar) && <div style={{ height: 22 }} />}
-        {OrtKort}
+        {hem && datumValt && !andrar ? null : Formular}
+        {hem && datumValt && andrar && !kalender && <button type="button" className="resa-lank" onClick={() => setAndrar(false)}>Klar ›</button>}
+        {(!hem || !datumValt || andrar) && <div style={{ height: 22 }} />}
+        {OrtKort || (
+          <section aria-labelledby="kf-ingen-ort">
+            <h2 id="kf-ingen-ort" style={{ fontFamily: 'var(--font-heading)', fontWeight: 400, fontSize: 26, lineHeight: 1.1, margin: 0, letterSpacing: '0.02em' }}>Välj skidort</h2>
+            <p style={{ margin: '6px 0 0', color: DOV, fontSize: 14, lineHeight: 1.55 }}>
+              Tryck på en ort på kartan eller i listan nedanför{hem ? ', närmast dig först' : ''}.
+            </p>
+          </section>
+        )}
         {Jamfor}
         {Lista}
         <p style={{ margin: '22px 0 0', fontSize: 11.5, lineHeight: 1.6, color: 'rgba(240,236,228,0.4)' }}>
@@ -627,7 +688,7 @@ export default function Kartsida({ orter, kurser }) {
                 Kartan kommer från Google, som kan sätta kakor när den laddas. Valet sparas i den här webbläsaren, så att kartan visas direkt nästa gång.
               </p>
               <button type="button" className="resa-knapp" onClick={() => starta().catch(() => {})} disabled={laddar}>{laddar ? 'Laddar kartan …' : 'Visa kartan'}</button>
-              {googleFel && <p role="alert" style={{ margin: '12px 0 0', fontSize: 13, color: '#e8a0a0' }}>{googleFel}</p>}
+              {googleFel && <p role="alert" style={{ margin: '12px 0 0', fontSize: 14, color: '#e8a0a0' }}>{googleFel}</p>}
             </div>
           </div>
         )}

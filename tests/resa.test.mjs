@@ -3,10 +3,11 @@
 // Kör: npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bilMedPauser, planeraTag, bilEtapp, bastaPlats, BILVAL } from '../app/resa/planera.js'
+import { bilMedPauser, planeraTag, planeraSalentag, bilEtapp, bastaPlats, BILVAL } from '../app/resa/planera.js'
 import { kostnad } from '../lib/resa/kostnad.js'
 import { svenskTid } from '../lib/resa/resvag.js'
 import { giltigtDatum, rimligt, medResenarer, kanTas, snabbastSatt } from '../lib/resa/val.js'
+import { bookingUrl } from '../lib/booking.js'
 
 const MIN = 60000
 // En rak väg söderut med en punkt per minut, så att pauserna hamnar jämnt.
@@ -41,6 +42,20 @@ test('lång bilresa delas i lika långa dagar med en natt', () => {
   assert.equal(natter(r), 1)
   const natt = r.pauser.find((p) => p.natt)
   assert.ok(Math.abs(natt.efterMin - 600) <= 150, `natten efter ${natt.efterMin} min`)
+})
+
+test('natten läggs på kvällen efter en hel dags körning, inte vid lunch', () => {
+  // Umeå–Hemsedal: drygt 13 timmar bakom ratten, avresa 07.00.
+  const r = bilMedPauser(bilvag(800))
+  const natt = r.pauser.find((p) => p.natt)
+  assert.ok(natt, 'en natt')
+  const timme = Number(new Intl.DateTimeFormat('sv-SE', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Stockholm' }).format(new Date(natt.startMs)))
+  assert.ok(timme >= 16, `natten klockan ${timme}`)
+})
+
+test('en körning som är mer än en timme över dagens gräns får en natt', () => {
+  assert.equal(natter(bilMedPauser(bilvag(760))), 1)
+  assert.equal(natter(bilMedPauser(bilvag(700))), 0)
 })
 
 test('"hela vägen" ger ingen natt under 16 timmar', () => {
@@ -177,6 +192,19 @@ test('flygresan tar upp parkeringen vid flygplatsen hemma', () => {
   assert.equal(k.rader.find((x) => /^Flyget/.test(x.namn)).kr, 2000)
 })
 
+test('delad transfer räknas med bolagets pris per person, inte som egen taxi', () => {
+  const t = kl('07:00')
+  const resa = {
+    satt: 'flyg', hemat: false, flyget: { pris: 1000 }, flyg: { till: { kod: 'SCR' } }, vidare: { valt: 'taxi', taxiExtra: 30 },
+    etapper: [{ typ: 'bil', start: t, slut: t + 40 * MIN }, { typ: 'flyg', till: { kod: 'SCR' }, start: t + 2 * 3600000, slut: t + 4 * 3600000 }, { typ: 'transfer', start: t + 5 * 3600000, slut: t + 6 * 3600000 }],
+  }
+  const k = kostnad(resa, { vuxna: 2, slug: 'trysil' }, {}, null)
+  assert.ok(!k.rader.some((x) => /taxi/i.test(x.namn)))
+  assert.equal(k.spann.find((x) => /Delad transfer/.test(x.namn))?.lag, 750)
+  const egen = kostnad({ ...resa, vidare: { valt: 'taxi', taxiExtra: 0 } }, { vuxna: 2, slug: 'trysil' }, {}, null)
+  assert.equal(egen.rader.find((x) => /taxi/i.test(x.namn))?.kr, 2310)
+})
+
 test('datum: bara riktiga datum med rimligt år', () => {
   assert.equal(giltigtDatum('2027-02-20'), true)
   assert.equal(giltigtDatum('2028-02-29'), true)
@@ -213,6 +241,7 @@ test('Aviasales-länken får rätt antal vuxna', () => {
   // Okänd form lämnas orörd.
   assert.equal(medResenarer('https://www.aviasales.com/?origin=ARN', 2), 'https://www.aviasales.com/?origin=ARN')
   assert.equal(medResenarer(null, 2), null)
+  assert.equal(medResenarer('https://www.aviasales.com/search/ARN2002INN1', 4, 2), 'https://www.aviasales.com/search/ARN2002INN22')
 })
 
 test('Först framme bara bland resor man hinner', () => {
@@ -231,4 +260,112 @@ test('nästa lördag räknas på svenskt datum, även strax efter midnatt', asyn
   // Torsdag 26 nov 00:40 i Sverige = onsdag 23:40 UTC
   assert.equal(nastaLordag(new Date('2026-11-25T23:40:00Z')), '2026-11-28')
   assert.equal(nastaLordag(new Date('2026-11-28T10:00:00Z')), '2026-12-05')
+})
+
+test('transferpriset räknas om från dollar och saknas där vi inte har det', async () => {
+  const { transferPris } = await import('../lib/resa/transferpris.js')
+  const tp = transferPris('st-anton', 'INN', { SEK: 11.2, USD: 1.09 })
+  assert.equal(tp.usd, 204)
+  assert.equal(tp.kr, 2100)
+  assert.ok(tp.url.startsWith('https://kiwitaxi.com/'))
+  assert.equal(transferPris('st-anton', 'INN', { SEK: 11.2 }).kr, null)
+  assert.equal(transferPris('val-thorens', 'GVA', { SEK: 11.2, USD: 1.09 }), null)
+  // Sälen Buss egna pris i kronor, för upp till tre i bilen.
+  assert.deepEqual([transferPris('trysil', 'SCR', null).kr, transferPris('trysil', 'SCR', null).platser], [2310, 3])
+})
+
+test('tåg till Åre får ett ungefärligt spann, inte en summa', async () => {
+  const { kostnad } = await import('../lib/resa/kostnad.js')
+  const sthlm = [{ typ: 'tag', fran: { lat: 59.33, lng: 18.06 }, till: { lat: 63.4, lng: 13.08 } }]
+  const k = kostnad({ satt: 'tag', etapper: sthlm }, { vuxna: 2, slug: 'are' }, {}, null)
+  assert.equal(k.summa, 0)
+  assert.equal(k.spannLag, 300)
+  assert.equal(k.spannHog, 2600)
+  assert.equal(k.ovrigt.length, 0)
+  const okand = kostnad({ satt: 'tag', etapper: sthlm }, { vuxna: 2, slug: 'levi' }, {}, null)
+  assert.equal(okand.spann.length, 0)
+  assert.equal(okand.ovrigt.length, 1)
+  // Från Malmö gäller inte Stockholmspriset.
+  const malmo = [{ typ: 'tag', fran: { lat: 55.6, lng: 13.0 }, till: { lat: 63.4, lng: 13.08 } }]
+  assert.equal(kostnad({ satt: 'tag', etapper: malmo }, { vuxna: 2, slug: 'are' }, {}, null).spann.length, 0)
+  // Hemresan slutar i Stockholm och får samma spann.
+  const hem = [{ typ: 'tag', fran: { lat: 63.4, lng: 13.08 }, till: { lat: 59.86, lng: 17.64 } }]
+  assert.equal(kostnad({ satt: 'tag', etapper: hem }, { vuxna: 2, slug: 'are', hemat: true }, {}, null).spannLag, 300)
+})
+
+test('Booking får barnens ålder bara när alla barn har en', () => {
+  const booking = (u) => { const x = new URL(u); return x.hostname.includes('booking') ? x : new URL(x.searchParams.get('url')) }
+  assert.deepEqual(booking(bookingUrl('Sälen', { vuxna: 2, barn: 2, alder: [6, 9] })).searchParams.getAll('age'), ['6', '9'])
+  assert.deepEqual(booking(bookingUrl('Sälen', { vuxna: 2, barn: 2, alder: [6] })).searchParams.getAll('age'), [])
+})
+
+test('elva timmar om dagen ger elva timmars körning, inte nio', () => {
+  const r = bilMedPauser(bilvag(861), { ...BILVAL, maxDag: 660, pausVar: 180 })
+  const n = r.pauser.find((p) => p.natt)
+  assert.equal(n.efterMin, 660)
+  assert.equal(natter(r), 1)
+})
+
+test('barnens liftkort: gratis för de minsta, okänt pris ger null', async () => {
+  const { barnensLiftkort } = await import('../lib/resa/aldersliftkort.js')
+  const sek = (b) => b
+  assert.deepEqual(barnensLiftkort('branas', [5, 9], sek).kr, 2080)
+  assert.equal(barnensLiftkort('branas', [5, 9], sek).gratis, 1)
+  assert.equal(barnensLiftkort('salen', [9], sek), null)
+  assert.equal(barnensLiftkort('salen', [4], sek).kr, 0)
+  // Sexåringen gratis, niåringens pris står bara hos SkiStar.
+  const delvis = barnensLiftkort('salen', [6, 9], sek)
+  assert.equal(delvis.kr, 0)
+  assert.equal(delvis.gratis, 1)
+  assert.deepEqual(delvis.okanda, [9])
+})
+
+test('kvällsnatten märks så att planeraren kan förklara den', () => {
+  const r = bilMedPauser(bilvag(870, svenskTid('2027-02-27', '10:00')), { ...BILVAL, maxDag: 840 })
+  const n = r.pauser.filter((p) => p.natt)
+  assert.equal(n.length, 1)
+  assert.equal(n[0].kvall, true)
+  // 15 timmar från klockan 12 ryms inte i en dag ens med tidigare start.
+  const lang = bilMedPauser(bilvag(900, svenskTid('2027-02-27', '12:00')), { ...BILVAL, maxDag: 660 })
+  assert.ok(lang.pauser.filter((p) => p.natt).every((p) => !p.kvall))
+})
+
+test('en sen natt flyttar nästa dags gräns, ingen natt direkt efter frukost', () => {
+  const r = bilMedPauser(bilvag(1500, svenskTid('2027-02-20', '10:00')), { ...BILVAL, maxDag: 660, pausVar: 150 })
+  assert.deepEqual(r.pauser.filter((p) => p.natt).map((p) => p.efterMin), [600, 1260])
+})
+
+test('Snälltåget till Sälen blir en egen resa de lördagar det går', async () => {
+  const sthlm = { lat: 59.33, lng: 18.058 }
+  const salen = { lat: 61.159, lng: 13.262 }
+  const dit = await planeraSalentag({}, sthlm, salen, '2027-02-06')
+  assert.equal(dit.satt, 'tag')
+  assert.equal(dit.snalltaget, true)
+  assert.deepEqual(dit.etapper.map((e) => e.typ), ['tag', 'buss'])
+  assert.equal(dit.start, svenskTid('2027-02-06', '10:55'))
+  assert.equal(dit.slut, svenskTid('2027-02-06', '16:55'))
+  const hem = await planeraSalentag({}, sthlm, salen, '2027-02-13', true)
+  assert.deepEqual(hem.etapper.map((e) => e.typ), ['buss', 'tag'])
+  assert.equal(hem.slut, svenskTid('2027-02-13', '18:30'))
+  // Söndag: inget tåg.
+  assert.equal(await planeraSalentag({}, sthlm, salen, '2027-02-07'), null)
+})
+
+test('Booking: flera rum för stora sällskap och lägst pris först', () => {
+  const u = (o) => new URL(new URL(bookingUrl('Sälen', o)).searchParams.get('url') || bookingUrl('Sälen', o)).searchParams
+  assert.equal(u({ vuxna: 8, barn: 0 }).get('no_rooms'), '1')
+  assert.equal(u({ vuxna: 8, barn: 0, rum: 4 }).get('no_rooms'), '4')
+  assert.equal(u({ vuxna: 2, barn: 3, rum: 4 }).get('no_rooms'), '2')
+  assert.equal(u({ vuxna: 2, ordning: 'pris' }).get('order'), 'price')
+  assert.equal(u({ vuxna: 2 }).get('order'), null)
+})
+
+test('Snälltåget: kort promenad till stugan, längre bit slutar vid hållplatsen', async () => {
+  const sthlm = { lat: 59.33, lng: 18.058 }
+  const nara = await planeraSalentag({}, sthlm, { namn: 'Stugan', lat: 61.1593, lng: 13.280 }, '2027-02-06')
+  assert.equal(nara.etapper.at(-1).typ, 'gang')
+  assert.ok(nara.slut > svenskTid('2027-02-06', '16:50'))
+  const langt = await planeraSalentag({}, sthlm, { namn: 'Stugan', lat: 61.25, lng: 13.40 }, '2027-02-06')
+  assert.equal(langt.etapper.at(-1).typ, 'buss')
+  assert.ok(langt.kvarKm > 2 && langt.sistaHallplats)
 })

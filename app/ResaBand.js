@@ -88,7 +88,6 @@ export default function ResaBand({ antal }) {
         <div className="resaband-bild"><Etapper /></div>
       </div>
       <style>{`
-        #reseplanerare { scroll-margin-top: 80px; }
         .resaband { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 24px; max-width: 1320px; margin: 0 auto; padding: 26px clamp(20px, 3vw, 40px); background: #1c1a17; border: 1px solid rgba(212,165,116,0.35); border-radius: 12px; transition: border-color .2s; }
         .resaband:hover { border-color: rgba(212,165,116,0.7); }
         .resa-strackt::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }

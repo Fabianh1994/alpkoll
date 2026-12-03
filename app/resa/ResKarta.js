@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { Zoom } from './Kontroller'
-import { KARTSTIL } from './google'
+import { KARTSTIL, KARTGRANS } from './google'
 import { FARG } from '../../lib/resa/resvag'
 
 // Kartan med hela resan. Varje etapp ritas i sin färg längs den riktiga
@@ -30,6 +30,9 @@ export default function ResKarta({ lib, resa, hem, mal, stopp, aktiv, onValjEtap
       zoom: 5,
       styles: KARTSTIL,
       backgroundColor: '#121110',
+      // Utan gräns kunde kartan visa rutor norr om världskartans kant, där
+      // Google skriver "Vi har tyvärr inga bilder här".
+      restriction: { latLngBounds: KARTGRANS, strictBounds: true },
       disableDefaultUI: true,
       zoomControl: false,
       gestureHandling: 'cooperative',
@@ -54,6 +57,16 @@ export default function ResKarta({ lib, resa, hem, mal, stopp, aktiv, onValjEtap
       const markerad = aktiv == null || aktiv === i
       const opacitet = markerad ? 1 : 0.35
       e.path.forEach((p) => granser.extend(p))
+
+      if (e.rakLinje) {
+        // Spåret är inte känt, bara stationerna: streckad rak linje.
+        const rak = lagg(new g.maps.Polyline({
+          map: m, path: e.path, strokeOpacity: 0, zIndex: 2,
+          icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: opacitet, strokeColor: farg, scale: 3 }, offset: '0', repeat: '12px' }],
+        }))
+        if (onValjEtapp) rak.addListener('click', () => onValjEtapp(i))
+        return
+      }
 
       if (e.typ === 'flyg') {
         // Streckad båge, med ett plan mitt på.

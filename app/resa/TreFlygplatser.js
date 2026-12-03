@@ -43,7 +43,7 @@ export default async function TreFlygplatser({ slug, ortnamn }) {
                   {FLYGPLATSER[kod].namn}
                   <span style={{ fontWeight: 400, color: 'rgba(255,255,255,0.55)' }}> · {langd(min)} med bil till {ortnamn}, {heltal(km)} km</span>
                 </div>
-                {flyg && <div style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(255,255,255,0.5)', marginTop: 2 }}>{flyg}</div>}
+                {flyg && <div style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(255,255,255,0.5)', marginTop: 2 }}>{flyg}</div>}
               </div>
             </li>
           )

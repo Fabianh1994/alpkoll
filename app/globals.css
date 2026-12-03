@@ -18,6 +18,12 @@
   --color-foreground: var(--foreground);
 }
 
+/* Sidhuvudet ligger fast överst (SiteHeader.js, ca 80 px högt). Ankarlänkar
+   och scrollIntoView stannar under det, så att rubriken inte hamnar bakom. */
+html {
+  scroll-padding-top: 96px;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);

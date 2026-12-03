@@ -246,7 +246,7 @@ export default async function VarBo({ slug }) {
         {o.omraden.map((a) => {
           const bild = omradesbild(a)
           return (
-            <section key={a.namn} id={ankare(a.namn)} style={{ scrollMarginTop: 90, ...kort, overflow: 'hidden', marginBottom: 14 }}>
+            <section key={a.namn} id={ankare(a.namn)} style={{ ...kort, overflow: 'hidden', marginBottom: 14 }}>
               {bild && (
                 <div className="vb-omradesbild" style={{ position: 'relative', height: 230 }}>
                   <Image src={bild.url} alt={bild.alt} fill sizes="(max-width: 900px) 100vw, 860px" style={{ objectFit: 'cover' }} />

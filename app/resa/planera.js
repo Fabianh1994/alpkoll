@@ -6,8 +6,9 @@
 // direkt, så att kartan och tidslinjen inte behöver veta något om Google.
 
 import {
-  FLYGPLATS_FORE, EFTER_LANDNING, fordon, resa, pauspunkter, svenskTid, datumFor,
+  FLYGPLATS_FORE, EFTER_LANDNING, fordon, resa, pauspunkter, punktVid, svenskTid, datumFor,
 } from '../../lib/resa/resvag'
+import { salentaget, MORA, MORA_FRAMME, MORA_AVGANG, KALLA as SNALLTAGET } from '../../lib/resa/salentaget'
 import { FLYGPLATSER, avreseFor, ankomstFor, avstandKm, flygplats } from '../../lib/resa/flygplatser'
 
 const punkt = (p) => ({ lat: typeof p.lat === 'function' ? p.lat() : p.lat, lng: typeof p.lng === 'function' ? p.lng() : p.lng })
@@ -44,7 +45,7 @@ export async function bilEtapp(lib, fran, till, startMs, { typ = 'bil', via = []
     : null
   return {
     typ,
-    fran: { namn: fran.namn, lat: fran.lat, lng: fran.lng },
+    fran: { namn: fran.namn, lat: fran.lat, lng: fran.lng, kod: fran.kod },
     till: { namn: till.namn, lat: till.lat, lng: till.lng, kod: till.kod },
     start: startMs,
     slut: startMs + min * 60000,
@@ -95,8 +96,11 @@ export async function kollektivEtapper(lib, fran, till, { startMs, ankomstMs, la
     if (t) {
       const linje = t.transitLine || {}
       const bolag = linje.agencies?.[0] || {}
+      const vt = String(linje.vehicle?.vehicleType || '').toUpperCase()
       rad.push({
         typ: fordon(linje.vehicle?.vehicleType),
+        // Lokaltrafik på spår heter något eget, så att den inte läses som tåg.
+        slag: /TRAM|LIGHT_RAIL/.test(vt) ? 'sparvagn' : /SUBWAY|METRO/.test(vt) ? 'tunnelbana' : null,
         fran: { namn: t.departureStop?.name, ...pos(t.departureStop, path[0]) },
         till: { namn: t.arrivalStop?.name, ...pos(t.arrivalStop, path[path.length - 1]) },
         start: t.departureTime?.getTime(),
@@ -205,17 +209,15 @@ export function bilMedPauser(e, val = BILVAL) {
   // Pauserna räknas in i ankomsten: lunch mellan 11 och 14, annars en kort
   // paus. Varje paus skjuter de följande lika mycket.
   //
-  // Mer körning än en dags del delas i lika långa dagar, så att ingen dag
-  // blir mycket längre än den andra. Natten läggs vid pausen närmast
-  // dagens del, och efter klockan 20 med mer än tre timmar kvar föreslås
-  // natten ändå. Med mindre kvar kör de flesta hela vägen fram. Väljer
-  // läsaren att köra hela vägen blir det ingen natt alls.
-  // "Hela vägen" betyder ingen natt, men över 16 timmar bakom ratten
-  // läggs en natt in ändå.
+  // Natten läggs efter en hel dags körning: vid sista pausen innan dagens
+  // körning går över valt max, eller efter klockan 20 med mer än tre
+  // timmar kvar. Med mindre kvar kör de flesta hela vägen fram. Tidigare
+  // delades resan i lika långa dagar, och då hamnade natten mitt på dagen
+  // (Umeå–Hemsedal fick "övernatta ca 12.15"). Väljer läsaren att köra hela
+  // vägen blir det ingen natt, men över 16 timmar bakom ratten läggs en natt
+  // in ändå.
   const maxDag = v.maxDag || (e.min > 960 ? 960 : 0)
-  const dagar = maxDag ? Math.max(1, Math.ceil(e.min / maxDag)) : 1
-  let perDag = e.min / dagar
-  let nastaNatt = perDag
+  let senasteNatt = 0
 
   // Läsarens egna stopp ersätter de automatiska pauserna nära dem.
   let punkter = pauspunkter(e.path, e.min, v.pausVar)
@@ -235,13 +237,17 @@ export function bilMedPauser(e, val = BILVAL) {
     const morgon = svenskTid(datumFor(startMs + (timme >= 5 ? 86400000 : 0)), '08:00')
     const langdMin = Math.max(0, Math.round((morgon - startMs) / 60000))
     tillagt += langdMin
-    // Resten av vägen delas om i lika långa dagar från natten.
-    const kvar = e.min - p.efterMin
-    if (maxDag) perDag = kvar / Math.max(1, Math.ceil(kvar / maxDag))
-    nastaNatt = p.efterMin + perDag
+    senasteNatt = p.efterMin
     return { ...p, startMs, langdMin, natt: true }
   }
-  const pauser = punkter.map((p) => {
+  // Räcker inte pausintervallet fram till dagens längsta körning läggs en
+  // egen nattpunkt där körningen tar slut, räknat från den senaste natten,
+  // så att 11 timmar blir 11 och inte 9 (pauser var tredje timme).
+  // Vanliga pauser strax efter en sådan natt hoppas över.
+  const pauser = []
+  const egenNatt = egna.some((x) => x.onskadMin === 0)
+  let hoppaTill = -1
+  const stanna = (p) => {
     const startMs = e.start + (p.efterMin + tillagt) * 60000
     const timme = timmeFor(startMs)
     const kvar = e.min - p.efterMin
@@ -250,13 +256,38 @@ export function bilMedPauser(e, val = BILVAL) {
       tillagt += p.onskadMin
       return { ...p, startMs, langdMin: p.onskadMin }
     }
-    const sent = v.maxDag > 0 && (timme >= 20 || timme < 5)
-    const dags = maxDag > 0 && p.efterMin >= nastaNatt - 75
-    if ((dags || sent) && kvar > 180) return natt(p, startMs, timme)
+    // Sent på kvällen sovs det, om inte resten ryms i dagens valda körning.
+    const sent = v.maxDag > 0 && (timme >= 20 || timme < 5) && p.efterMin - senasteNatt + kvar > maxDag
+    if (p.nattPunkt) return natt(p, startMs, timme)
+    // `kvall` när resten hade rymts i en dag med tidigare start, så att
+    // planeraren kan föreslå det.
+    if (sent && kvar > 180) {
+      const ryms = e.min - senasteNatt <= maxDag + 60
+      return { ...natt(p, startMs, timme), ...(ryms ? { kvall: true } : {}) }
+    }
     const langdMin = timme >= 11 && timme < 14 ? lunch : kort
     tillagt += langdMin
     return { ...p, startMs, langdMin }
-  })
+  }
+  for (let i = 0; i < punkter.length; i++) {
+    const p = punkter[i]
+    if (!p.egen && p.efterMin <= hoppaTill) continue
+    const nasta = punkter[i + 1]?.efterMin ?? e.min
+    const behoverNatt = maxDag > 0 && !egenNatt && e.min - senasteNatt > maxDag + 60
+    // Resten av dagen ryms inte till nästa paus: sov här om dagens körning
+    // nästan är slut, annars där den tar slut.
+    if (behoverNatt && !p.egen && nasta - senasteNatt > maxDag) {
+      if (p.efterMin - senasteNatt >= maxDag - 45) { pauser.push(stanna({ ...p, nattPunkt: true })); continue }
+      pauser.push(stanna(p))
+      const np = punktVid(e.path, e.min, senasteNatt + maxDag)
+      if (np && np.efterMin < nasta) {
+        pauser.push(stanna({ ...np, nattPunkt: true }))
+        hoppaTill = np.efterMin + 60
+      }
+      continue
+    }
+    pauser.push(stanna(p))
+  }
   return resa('bil', [{ ...e, slut: e.slut + tillagt * 60000 }], { km: e.km, pauser, pausMin: tillagt, korMin: e.min, bilvag: e, bilval: v })
 }
 
@@ -273,7 +304,75 @@ const gangMin = (et) => et.filter((e) => e.typ === 'gang').reduce((s, e) => s + 
  *
  * Med `ankomstMs` söks en resa som är framme senast då (tidigare avgång).
  */
-export async function planeraTag(lib, hem, mal, startMs, { ankomstMs } = {}) {
+export async function planeraTag(lib, hem, mal, startMs, { ankomstMs, slug = null, hemat = false } = {}) {
+  const google = await googleTag(lib, hem, mal, startMs, { ankomstMs })
+  if (!slug || ankomstMs) return google
+  const snall = await planeraSalentag(lib, hemat ? mal : hem, hemat ? hem : mal, datumFor(startMs), hemat).catch(() => null)
+  if (!snall) return google
+  // Snälltåget visas först när Google inte hittar någon väg, eller när det
+  // inte går före läsarens tid och är framme tidigare, eller ungefär lika
+  // tidigt utan att resan blir längre. Annars ligger det som alternativ.
+  const kvart = 15 * 60000
+  const iTid = snall.start >= startMs - 2 * kvart
+  // Slutar resan vid en hållplats en bit från stugan räknas vägen dit med,
+  // ungefär som en bilresa, så att jämförelsen med Googles väg blir rättvis.
+  const kvar = (snall.kvarKm || 0) * 1.5 * 60000
+  const vinner = google.saknas || (iTid && (snall.slut + kvar < google.slut - kvart
+    || (snall.slut + kvar <= google.slut + 2 * kvart && snall.min + kvar / 60000 <= google.min + 30)))
+  return vinner ? { ...snall, alternativ: google.saknas ? null : google } : { ...google, alternativ: snall }
+}
+
+/**
+ * Snälltågets lördagståg och transferbussen till Sälen som en egen resa,
+ * eftersom Google inte känner till bussen. null de dagar tåget inte går
+ * förbi läsaren. `hem` är läsarens adress och `mal` stugan, åt båda hållen.
+ */
+export async function planeraSalentag(lib, hem, mal, datum, hemat = false) {
+  const t = salentaget('salen', hem, mal, datum, { hemat })
+  if (!t?.kor) return null
+  const tid = (hhmm) => svenskTid(datum, hhmm.replace('.', ':'))
+  const station = { namn: t.station, ...t.plats }
+  const torg = { namn: t.torg.namn, lat: t.torg.lat, lng: t.torg.lng }
+  const bussvag = await bilEtapp(lib, hemat ? torg : MORA, hemat ? MORA : torg, 0).catch(() => null)
+  const tagEtapp = {
+    typ: 'tag', bolag: 'Snälltåget', linje: null, linjenamn: null, tagnummer: null,
+    riktning: hemat ? t.station : 'Mora', hallplatser: null, lank: SNALLTAGET, farg: null,
+    fran: hemat ? { ...MORA } : station, till: hemat ? station : { ...MORA },
+    start: hemat ? tid(MORA_AVGANG) : tid(t.tid), slut: hemat ? tid(t.tid) : tid(MORA_FRAMME),
+    path: hemat ? [MORA, station] : [station, MORA], rakLinje: true,
+  }
+  const bussEtapp = {
+    typ: 'buss', bolag: 'Snälltågets transferbuss', linje: null, linjenamn: null, tagnummer: null,
+    riktning: hemat ? 'Mora' : 'Sälen', hallplatser: null, lank: null, farg: null,
+    fran: hemat ? torg : { ...MORA }, till: hemat ? { ...MORA } : torg,
+    start: hemat ? tid(t.torg.tid) : tid(t.buss.mora), slut: hemat ? tid(t.buss.mora) : tid(t.torg.tid),
+    path: bussvag?.path?.length ? bussvag.path : (hemat ? [torg, MORA] : [MORA, torg]),
+  }
+  // Mellan hållplatsen och stugan: en kort bit går man, en längre får
+  // läsaren ordna själv, och resan slutar då vid hållplatsen.
+  const kvarKm = mal ? avstandKm(torg, mal) : 0
+  const lang = hemat ? [bussEtapp, tagEtapp] : [tagEtapp, bussEtapp]
+  if (kvarKm > 0.3 && kvarKm <= 2) {
+    const min = Math.round(kvarKm * 13)
+    const gang = hemat
+      ? { typ: 'gang', min, meter: Math.round(kvarKm * 1000), fran: { namn: mal.namn, lat: mal.lat, lng: mal.lng }, till: torg, start: bussEtapp.start - (min + 10) * 60000, slut: bussEtapp.start - 10 * 60000, path: [mal, torg] }
+      : { typ: 'gang', min, meter: Math.round(kvarKm * 1000), fran: torg, till: { namn: mal.namn, lat: mal.lat, lng: mal.lng }, start: bussEtapp.slut, slut: bussEtapp.slut + min * 60000, path: [torg, mal] }
+    if (hemat) lang.unshift(gang)
+    else lang.push(gang)
+  }
+  const extra = { snalltaget: true, ...(kvarKm > 2 ? { sistaHallplats: torg.namn, kvarKm: Math.round(kvarKm) } : {}) }
+  // Vägen mellan läsarens adress och stationen, med Googles kollektivtrafik.
+  // Bor läsaren vid stationen, eller hittar Google ingen väg, börjar resan där.
+  if (avstandKm(hem, station) > 0.4) {
+    const ansl = hemat
+      ? await kollektivEtapper(lib, station, hem, { startMs: tagEtapp.slut + 5 * 60000 }).catch(() => null)
+      : await kollektivEtapper(lib, hem, station, { ankomstMs: tagEtapp.start - 10 * 60000 }).catch(() => null)
+    if (ansl?.length) return resa('tag', hemat ? [...lang, ...ansl] : [...ansl, ...lang], extra)
+  }
+  return resa('tag', lang, extra)
+}
+
+async function googleTag(lib, hem, mal, startMs, { ankomstMs } = {}) {
   const nar = ankomstMs ? { ankomstMs } : { startMs }
   const [spar, alla] = await Promise.all([
     kollektivEtapper(lib, hem, mal, { ...nar, lagen: SPAR }).catch(() => null),
@@ -350,16 +449,48 @@ export async function planeraFlyg(lib, hem, mal, ort, startMs, datum, { hemat = 
     // Flyg på den valda dagen går före flyg från dagarna runt omkring.
     .sort((a, b) => !!a.narliggande - !!b.narliggande || a.framme - b.framme || (a.pris ?? 1e9) - (b.pris ?? 1e9))
 
-  const valt = urval[0]
+  // Det första flyget som är framme är inte alltid värt priset. Pris och
+  // tid vägs mot varandra: varje timme senare räknas som 500 kr per person,
+  // och att vara framme mellan 23 och 06 som 1 500 kr till. Stockholm–
+  // St. Anton gav 17 304 kr för att vara hemma 20.10 när 2 206 kr var
+  // hemma 00.07. Läsaren ser alla i listan "Flyg samma dag".
+  const forst = urval[0]
+  const timme = (ms) => Number(new Intl.DateTimeFormat('sv-SE', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Stockholm' }).format(new Date(ms)))
+  const poang = (k) => k.pris + ((k.framme - forst.framme) / 3600000) * 500 + (timme(k.framme) >= 23 || timme(k.framme) < 6 ? 1500 : 0)
+  const billigare = Number.isFinite(forst.pris)
+    ? urval.filter((k) => k !== forst && !k.narliggande === !forst.narliggande && Number.isFinite(k.pris) && k.pris < forst.pris && poang(k) < poang(forst))
+      .sort((a, b) => poang(a) - poang(b))[0]
+    : null
+  const valt = billigare || forst
   const resan = await byggFlygresa(lib, hem, mal, valt, bilDit[valt.fran], bilFran[valt.till], { hemat })
   return {
     ...resan,
     tidigare: !hinns.length,
     valdStart: startMs,
-    alternativ: urval.slice(0, 6),
+    alternativ: valt === forst ? urval.slice(0, 6) : [valt, ...urval.filter((k) => k !== valt)].slice(0, 6),
+    // Vilka flygplatser som söktes och varför just det här flyget valdes.
+    sokt: { fran, till, skal: billigare ? 'billigare' : 'forst', senareMin: billigare ? Math.round((billigare.framme - forst.framme) / 60000) : 0, sparar: billigare ? Math.round(forst.pris - billigare.pris) : 0 },
     bilDit,
     bilFran,
   }
+}
+
+/**
+ * Kollektivt till eller från en flygplats, med tåget först: från Malmö
+ * föreslog Google buss 35 till Kastrup fast Öresundståget går direkt.
+ * Spårresan väljs om den inte tar mer än 30 minuter längre.
+ */
+async function kollektivtFlygplats(lib, fran, till, nar) {
+  const [spar, alla] = await Promise.all([
+    kollektivEtapper(lib, fran, till, { ...nar, lagen: SPAR }).catch(() => null),
+    kollektivEtapper(lib, fran, till, nar).catch(() => null),
+  ])
+  if (!spar?.length || gangMin(spar) > 25) return alla
+  if (!alla?.length) return spar
+  const langd = (et) => et.at(-1).slut - et[0].start
+  // Bakåt (ankomst satt) jämförs avgången, framåt ankomsten.
+  const ok = nar.ankomstMs ? spar[0].start >= alla[0].start - 30 * 60000 : spar.at(-1).slut <= alla.at(-1).slut + 30 * 60000
+  return ok && langd(spar) <= langd(alla) + 45 * 60000 ? spar : alla
 }
 
 /** Hela flygresan för ett valt flyg: vägen dit, flygplatsen, flyget och transfern. */
@@ -378,12 +509,13 @@ export async function byggFlygresa(lib, hem, mal, f, bilDit, bilFran, { hemat = 
 
   // Till flygplatsen: kollektivt om det inte tar mycket längre än bilen.
   // Hemåt kan läsaren välja en tidigare avgång från orten (kollTid).
-  const kollektivtDit = await kollektivEtapper(lib, hem, { namn: fran.namn, ...fran }, { ankomstMs: hemat && kollTid ? Math.min(kollTid, vidFlygplats) : vidFlygplats }).catch(() => null)
+  const kollektivtDit = await kollektivtFlygplats(lib, hem, { namn: fran.namn, ...fran }, { ankomstMs: hemat && kollTid ? Math.min(kollTid, vidFlygplats) : vidFlygplats }).catch(() => null)
   const kollMin = kollektivtDit?.length ? (kollektivtDit.at(-1).slut - kollektivtDit[0].start) / 60000 : Infinity
   // Hemåt är det här vägen från orten, och där får läsaren välja själv.
   const ditKoll = hemat && vidare !== 'auto'
     ? vidare === 'kollektivt' && !!kollektivtDit?.length
-    : kollMin <= bilDit.min * 1.5 + 20
+    // Hemåt är det vägen från orten: samma tumregel som från flygplatsen dit.
+    : kollMin <= (hemat ? bilDit.min * 1.8 + 30 : bilDit.min * 1.5 + 20)
   const ditEtapper = ditKoll
     ? kollektivtDit
     : [{ ...bilDit, start: vidFlygplats - bilDit.min * 60000, slut: vidFlygplats, extra: hemat ? taxiExtra : 0 }]
@@ -410,8 +542,11 @@ export async function byggFlygresa(lib, hem, mal, f, bilDit, bilFran, { hemat = 
       { lat: till.lat, lng: till.lng },
     ],
   }
+  // Kommer tåget eller bussen fram tidigare än vi räknar med blir det
+  // väntan; då säger namnet det, så att tiden inte ser ut som incheckning.
+  const vantar = vidFlygplats - ditEtapper.at(-1).slut > 10 * 60000
   const incheckning = {
-    typ: 'vanta', namn: 'Incheckning och säkerhetskontroll',
+    typ: 'vanta', namn: vantar ? 'Väntan, incheckning och säkerhetskontroll' : 'Incheckning och säkerhetskontroll',
     start: ditEtapper.at(-1).slut, slut: avgang, path: [],
     fran: flygEtapp.fran, till: flygEtapp.fran,
   }
@@ -425,12 +560,21 @@ export async function byggFlygresa(lib, hem, mal, f, bilDit, bilFran, { hemat = 
   // mycket längre än bilen, annars transfer med bilvägen som karta.
   const efter = bagage.slut
   // Dit kan läsaren välja en senare avgång från flygplatsen (kollTid).
-  const kollektivtFran = await kollektivEtapper(lib, { namn: till.namn, ...till }, mal, { startMs: !hemat && kollTid ? Math.max(kollTid, efter) : efter }).catch(() => null)
+  const kollektivtFran = await kollektivtFlygplats(lib, { namn: till.namn, ...till }, mal, { startMs: !hemat && kollTid ? Math.max(kollTid, efter) : efter }).catch(() => null)
   const kollFranSlut = kollektivtFran?.at(-1)?.slut ?? Infinity
   const franKoll = !hemat && vidare !== 'auto'
     ? vidare === 'kollektivt' && !!kollektivtFran?.length
     : kollFranSlut - efter <= (bilFran.min * 1.8 + 30) * 60000
-  if (!hemat && franKoll) bagage.namn = `Bagage och vidare till ${kollektivtFran.find((e) => e.typ !== 'gang')?.typ === 'buss' ? 'bussen' : 'tåget'}`
+  if (franKoll) {
+    const fordon = kollektivtFran.find((e) => e.typ !== 'gang')?.typ === 'buss' ? 'bussen' : 'tåget'
+    // Går tåget eller bussen en stund efter bagaget blir väntan ett eget
+    // ord, så att inga minuter i tidslinjen står oförklarade.
+    const vantarHar = kollektivtFran[0].start - bagage.slut > 5 * 60000
+    if (vantarHar) bagage.slut = kollektivtFran[0].start
+    bagage.namn = hemat
+      ? `Bagage${vantarHar ? ' och väntan' : ''} och vidare hem med ${fordon}`
+      : `Bagage${vantarHar ? ', väntan' : ''} och vidare till ${fordon}`
+  }
   const franEtapper = franKoll
     ? kollektivtFran
     : [{ ...bilFran, typ: hemat ? 'bil' : 'transfer', start: efter, slut: efter + bilFran.min * 60000, extra: hemat ? 0 : taxiExtra }]

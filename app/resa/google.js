@@ -9,6 +9,9 @@
 
 let laddning = null
 
+/** Det kartorna får visa: Norden och Alperna med marginal. */
+export const KARTGRANS = { north: 78, south: 30, west: -25, east: 45 }
+
 export const harNyckel = () => Boolean(process.env.NEXT_PUBLIC_GOOGLE_MAPS_NYCKEL)
 
 export function laddaGoogle() {

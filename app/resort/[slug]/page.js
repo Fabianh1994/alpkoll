@@ -819,7 +819,7 @@ export default async function ResortPage({ params }) {
               {/* Resan hit räknas live från läsarens adress: bil, tåg och
                   flyg dörr till dörr på kartan. De fasta restiderna ovan står
                   kvar som ett snabbt hum. */}
-              <div id="resan-hit" style={{ scrollMarginTop: 90 }}>
+              <div id="resan-hit">
                 <h3 style={{ fontFamily: 'var(--font-heading)', fontWeight: 400, fontSize: 26, letterSpacing: '0.03em', color: '#f0ece4', margin: '26px 0 6px' }}>Resan hit från din dörr</h3>
                 <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(255,255,255,0.55)', lineHeight: 1.6, margin: '0 0 14px' }}>
                   Skriv var du bor, så visas resan med bil, tåg och flyg på kartan.

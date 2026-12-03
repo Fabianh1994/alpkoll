@@ -415,12 +415,14 @@ export default function Kartsida({ orter, kurser }) {
     }
   }
 
-  const helaResan = (slug) => {
+  const helaResan = (slug, nattagQ = false) => {
     const q = new URLSearchParams()
     if (hem) q.set('fran', franParam(hem))
     if (datumValt) q.set('dag', dit)
     if (datumValt && hemDag) q.set('hem', hemresa)
     if (antal !== 2) q.set('antal', String(antal))
+    // Nattåget: tåg som färdsätt och avresa på kvällen.
+    if (nattagQ) { q.set('satt', 'tag'); q.set('tid', '21:30') }
     return `/resa/${slug}?${q}`
   }
 
@@ -500,7 +502,7 @@ export default function Kartsida({ orter, kurser }) {
             {SATTNAMN[s]}
             {basta && <span className="resa-bricka">Först framme</span>}
           </span>
-          <span style={{ display: 'block', fontSize: 13, lineHeight: 1.4, color: DOV }}>
+          <span style={{ display: 'block', fontSize: 14, lineHeight: 1.4, color: DOV }}>
             {r === undefined ? 'Räknar …' : r.saknas ? r.saknas : under}
             {r?.fel && <> <button type="button" className="kf-textknapp" onClick={forsokIgen}>Försök igen</button></>}
           </span>
@@ -541,7 +543,8 @@ export default function Kartsida({ orter, kurser }) {
           </button>
           {nattag(ort.slug, hem, dit) && (
             <p style={{ margin: '6px 0 2px', color: DOV, fontSize: 14, lineHeight: 1.5 }}>
-              Nattåg finns också: du åker på kvällen och vaknar i {ort.namn}. Det visas under Visa hela resan.
+              Nattåg finns också: du åker på kvällen och vaknar i {ort.namn}.{' '}
+              <Link href={helaResan(ort.slug, true)} style={{ color: GULD, textDecoration: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}>Visa resan med nattåget ›</Link>
             </p>
           )}
           {lib ? SATT.map((s) => rad(s)) : (
@@ -569,7 +572,7 @@ export default function Kartsida({ orter, kurser }) {
   const Jamfor = fasta.length > 0 && (
     <section aria-labelledby="kf-jamfor" style={{ marginTop: 22 }}>
       <h3 id="kf-jamfor" className="kf-etikett" style={{ margin: '0 0 8px', fontWeight: 600 }}>Jämför ({fasta.length} av {MAX_JAMFOR})</h3>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5, fontVariantNumeric: 'tabular-nums', tableLayout: 'fixed' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14.5, fontVariantNumeric: 'tabular-nums', tableLayout: 'fixed' }}>
         <thead>
           <tr>
             <td style={{ width: 70 }} />
@@ -604,9 +607,9 @@ export default function Kartsida({ orter, kurser }) {
           })}
         </tbody>
       </table>
-      {!hem && <p style={{ margin: '8px 0 0', fontSize: 12.5, color: DOV }}>Restiderna visas när du skrivit din adress.</p>}
+      {!hem && <p style={{ margin: '8px 0 0', fontSize: 14, color: DOV }}>Restiderna visas när du skrivit din adress.</p>}
       {hem && fasta.some((s) => SATT.some((k) => { const r = resorFor(s)?.[k]; return r && !r.saknas && !kanTas(r) })) && (
-        <p style={{ margin: '8px 0 0', fontSize: 12.5, color: DOV }}>* Flyget går en annan dag eller kräver att du åker före 07.00.</p>
+        <p style={{ margin: '8px 0 0', fontSize: 14, color: DOV }}>* Flyget går en annan dag eller kräver att du åker före 07.00.</p>
       )}
     </section>
   )
@@ -685,7 +688,7 @@ export default function Kartsida({ orter, kurser }) {
                 Kartan kommer från Google, som kan sätta kakor när den laddas. Valet sparas i den här webbläsaren, så att kartan visas direkt nästa gång.
               </p>
               <button type="button" className="resa-knapp" onClick={() => starta().catch(() => {})} disabled={laddar}>{laddar ? 'Laddar kartan …' : 'Visa kartan'}</button>
-              {googleFel && <p role="alert" style={{ margin: '12px 0 0', fontSize: 13, color: '#e8a0a0' }}>{googleFel}</p>}
+              {googleFel && <p role="alert" style={{ margin: '12px 0 0', fontSize: 14, color: '#e8a0a0' }}>{googleFel}</p>}
             </div>
           </div>
         )}

@@ -152,11 +152,11 @@ export function Kalender({ dit, hem, min, onKlar, onAvbryt, rulla = true }) {
           }),
         ])}
       </div>
-      <p style={{ margin: '8px 0 0', fontSize: 13.5, color: DOV }}>
+      <p style={{ margin: '8px 0 0', fontSize: 14.5, color: DOV }}>
         Sportlov? <a href="/sportlov" target="_blank" rel="noopener" style={{ color: GULD, textDecoration: 'none' }}>Se vilken vecka din kommun har ›</a>
       </p>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 10 }}>
-        <span style={{ fontSize: 13.5, color: DOV }}>{b ? `${natter} ${natter === 1 ? 'natt' : 'nätter'}` : 'Välj dagen du åker hem'}</span>
+        <span style={{ fontSize: 14.5, color: DOV }}>{b ? `${natter} ${natter === 1 ? 'natt' : 'nätter'}` : 'Välj dagen du åker hem'}</span>
         <span style={{ display: 'flex', gap: 6 }}>
           <button type="button" onClick={onAvbryt} style={{ height: 44, padding: '0 16px', borderRadius: 8, border: '1px solid rgba(240,236,228,0.16)', background: 'none', color: TEXT, cursor: 'pointer', fontFamily: 'inherit' }}>Avbryt</button>
           <button type="button" onClick={() => onKlar(a, b)} disabled={!b} style={{ height: 44, padding: '0 22px', borderRadius: 8, border: 0, background: b ? GULD : 'rgba(212,165,116,0.3)', color: '#121110', fontWeight: 600, cursor: b ? 'pointer' : 'default', fontFamily: 'inherit' }}>Klar</button>

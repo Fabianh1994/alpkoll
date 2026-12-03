@@ -737,7 +737,10 @@ function resTid(r, namn, orter = []) {
   const natt = r.pauser?.filter((p) => p.natt) || []
   const nattText = natt.length ? `, ${natt.length === 1 ? 'en natt' : `${natt.length} nätter`} på vägen${orter.length ? ` (${orter.join(', ')})` : ''}` : ''
   const fram = dagarSenare(r.start, r.slut) ? `${dag(r.slut).replace(/ \d+ \S+$/, '')} ${klocka(r.slut)}` : klocka(r.slut)
-  return `${namn}: ${SATTNAMN[r.satt] || r.satt}, ${dag(r.start)} ${klocka(r.start)}, ${namn === 'Hem' ? 'hemma' : 'framme'} ${fram}${nattText}.`
+  // Ett tåg som går på kvällen och är framme nästa dag är nattåget.
+  const kvall = Number(new Intl.DateTimeFormat('sv-SE', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Stockholm' }).format(new Date(r.start))) >= 20
+  const satt = r.satt === 'tag' && kvall && dagarSenare(r.start, r.slut) ? 'nattåg' : SATTNAMN[r.satt] || r.satt
+  return `${namn}: ${satt}, ${dag(r.start)} ${klocka(r.start)}, ${namn === 'Hem' ? 'hemma' : 'framme'} ${fram}${nattText}.`
 }
 
 /** En post under Ingår inte, skriven så att dit och hem blir samma rad. */
@@ -1128,6 +1131,10 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
           const bk = barn && alder ? barnensLiftkort(slug, alder, (b, v) => kronorTal(b, v, kurser)) : null
           const barnKort = bk ? Math.round((bk.kr * dagar) / 6) : null
           const kort = vuxenKort + (barnKort || 0)
+          // Barn vars pris bara står hos orten (SkiStar sätter det per datum).
+          const okanda = bk?.okanda?.length ? bk.okanda : null
+          const okandaText = okanda ? `${okanda.length === 1 ? 'barnet' : 'barnen'} som är ${okanda.join(' och ')} år` : ''
+          const gratisAr = regler?.gratis && alder ? alder.filter((x) => x < regler.gratis) : []
           const seniorKr = regler?.senior?.pris ? kronorTal(regler.senior.pris, regler.valuta, kurser) : null
           const tio = (x) => heltal(Math.round(x / 10) * 10)
           const ca = (x, y, del = 1) => (Math.round(x / del / 10) === Math.round(y / del / 10) ? `ca ${tio(x / del)}` : `${tio(x / del)}–${tio(y / del)}`)
@@ -1143,18 +1150,27 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
                 <dd style={{ margin: 0, ...tal }}>{dagar < 6 ? 'ca ' : ''}{tio(vuxenKort)} kr</dd>
                 {barnKort != null && (
                   <>
-                    <dt style={{ color: 'rgba(240,236,228,0.8)' }}>Liftkort för {barn === 1 ? 'barnet' : 'barnen'} ({alder.join(' och ')} år){bk.gratis ? `, ${bk.gratis === barn ? 'gratis' : `${bk.gratis} gratis`}` : ''}</dt>
+                    <dt style={{ color: 'rgba(240,236,228,0.8)' }}>Liftkort för {barn === 1 ? 'barnet' : 'barnen'} ({alder.join(' och ')} år){gratisAr.length ? `, ${gratisAr.length === barn ? 'gratis' : `${gratisAr.join(' och ')} år gratis`}` : ''}</dt>
                     <dd style={{ margin: 0, ...tal }}>{barnKort ? `ca ${tio(barnKort)} kr` : '0 kr'}</dd>
+                    {okanda && (
+                      <>
+                        <dt style={{ color: 'rgba(240,236,228,0.8)', paddingLeft: 12 }}>
+                          Liftkort för {okandaText}: pris hos orten{' '}
+                          <Partnerlank partner="direkt" sok={{ url: regler.kalla }} markning={null} style={{ color: ACCENT, textDecoration: 'none', fontWeight: 600, whiteSpace: 'nowrap', display: 'inline-block', padding: '4px 0' }}>Se priset ›</Partnerlank>
+                        </dt>
+                        <dd style={{ margin: 0, ...tal, color: dov }}>ingår inte</dd>
+                      </>
+                    )}
                   </>
                 )}
-                <dt style={{ fontWeight: 600, color: TEXT }}>{resan ? 'Summa' : 'Summa utan resan'}</dt>
+                <dt style={{ fontWeight: 600, color: TEXT }}>{resan ? 'Summa' : 'Summa utan resan'}{okanda ? `, utan liftkort för ${okandaText}` : ''}</dt>
                 <dd style={{ margin: 0, fontWeight: 600, color: TEXT, ...tal }}>{ca(lag + kort, hog + kort)} kr</dd>
               </dl>
               <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: dov, margin: '6px 0 0', lineHeight: 1.5 }}>
                 {barn && barnKort == null
                   ? `Barnens liftkort ingår inte${!alder ? ': välj barnens ålder ovanför, så räknas de in där priset är känt' : regler?.gratis ? `: barn under ${regler.gratis} år åker gratis, äldre barn har ett lägre pris hos orten` : ': de är billigare och står hos orten'}. `
-                  : antal > 1 && resan ? `${ca(lag + kort, hog + kort, antal).replace(/^ca /, 'Ca ')} kr per person. ` : ''}
-                {barnKort != null && 'Barnens liftkort är ortens barnpris. '}
+                  : antal > 1 && resan && !okanda ? `${ca(lag + kort, hog + kort, antal).replace(/^ca /, 'Ca ')} kr per person. ` : ''}
+                {barnKort != null && (okanda ? `Liftkortet för ${okandaText} ingår inte, eftersom orten inte visar ett fast veckopris. ` : 'Barnens liftkort är ortens barnpris. ')}
                 {k.spann.length > 0 && 'Tåg och buss är ungefärliga spann. '}
                 {dagar < 6 ? `Liftkortet är räknat som ${dagar === 1 ? 'en sjättedel' : `${dagar} sjättedelar`} av ortens veckopris; kort för färre dagar kostar oftast lite mer per dag. ` : 'Liftkortet är ortens pris för en vecka i huvudsäsong. '}
                 {regler?.senior?.ingen ? 'Orten har inget seniorpris. ' : seniorKr ? `Seniorer från ${regler.senior.fran} år betalar ca ${tio(seniorKr)} kr för sex dagar. ` : regler?.senior ? `Seniorer från ${regler.senior.fran} år har ett lägre pris hos orten. ` : 'Seniorer kan ha ett annat pris. '}
@@ -1169,7 +1185,7 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
                   `Liftkort ${dagar === 6 ? 'sex dagar' : `${dagar} ${dagar === 1 ? 'dag' : 'dagar'}`} ca ${tio(kort)} kr${barnKort ? `, varav barnen ${tio(barnKort)} kr` : ''}${vuxna > 1 ? ` (${tio(vuxenKort / vuxna)} kr per vuxen)` : ''}.`,
                   !resan ? `Totalt ca ${tio(kort)} kr, utan resan och boendet.`
                     : !barn && antal > 1 ? `Totalt ${ca(lag + kort, hog + kort, antal)} kr per person, utan boende.` : `Totalt ${ca(lag + kort, hog + kort)} kr, utan boende.`,
-                  barn && barnKort == null ? 'Barnens liftkort ingår inte.' : '',
+                  barn && barnKort == null ? 'Barnens liftkort ingår inte.' : okanda ? `Liftkortet för ${okandaText} ingår inte (pris hos orten).` : '',
                   tillkommer.length ? `Tillkommer: ${tillkommer.join(', ')}.` : '',
                 ].filter(Boolean).join('\n')} />
               )}
@@ -1267,8 +1283,11 @@ function Spara({ resa, andra = null, hemat = false, hem, stuga, fran, till, ort,
   }
 
   const lage = resa.satt === 'tag' ? 'transit' : 'driving'
-  // Läsarens egna stopp följer med som delmål på bilresan, i samma ordning.
-  const via = resa.satt === 'bil' ? resa.bilval?.egnaStopp || [] : []
+  // Läsarens egna stopp och nätterna på vägen följer med som delmål på
+  // bilresan, i tidsordning. Google tar högst nio delmål i en länk.
+  const via = resa.satt === 'bil'
+    ? (resa.pauser || []).filter((p) => (p.egen || p.natt) && Number.isFinite(p.lat) && Number.isFinite(p.lng)).slice(0, 9)
+    : []
   const maps = `https://www.google.com/maps/dir/?api=1&origin=${fran.lat},${fran.lng}&destination=${till.lat},${till.lng}&travelmode=${lage}${via.length ? `&waypoints=${via.map((v) => `${v.lat},${v.lng}`).join('%7C')}` : ''}`
 
   return (
@@ -1646,7 +1665,7 @@ function Tidslinje({ resa, kurser, antal, barn, ort, mal, fran, hemat, aktiv, se
       )}
 
       <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.68)', lineHeight: 1.6, margin: '22px 0 0' }}>
-        {resa.satt === 'bil' && `Körtiden är Googles för normal trafik${resa.pausMin ? `, och ${resa.pauser?.some((p) => p.natt) ? 'pauserna och natten' : 'pauserna'} lägger till ${langd(resa.pausMin)}` : ''}. Vinterväglag och köer gör resan längre. `}
+        {resa.satt === 'bil' && `Körtiden är Googles för normal trafik${resa.pausMin ? `, och ${resa.pauser?.some((p) => p.natt) ? 'pauserna och natten' : 'pauserna'} lägger till ${langd(resa.pausMin)}` : ''}. Vinterväglag och köer gör resan längre. ${!resa.pauser?.some((p) => p.natt) && (resa.etapper.find((e) => e.typ === 'bil')?.min || 0) > 480 ? 'Vill ni ta det lugnare går det att välja 8 timmars körning per dag bland pausvalen ovanför, så läggs en natt in på vägen. ' : ''}`}
         {resa.satt === 'flyg' && `Vi räknar med att du är på flygplatsen ${langd(FLYGPLATS_FORE)} före avgång. ${resa.flyget?.live ? 'Flygen och priserna är hämtade live för dagen och sparas i högst tre timmar; priset kan ha ändrats när du bokar.' : 'Flygen kommer från Aviasales sökningar de senaste dygnen; priset gäller när det syntes och kan ha ändrats.'} `}
         {resa.satt === 'tag' && 'Vi letar först efter en resa med bara tåg. Buss tas med när tåget inte går hela vägen, kräver lång promenad eller kommer fram mer än tre timmar senare. '}
         {resa.etapper.some((e) => ['tag', 'buss', 'annat'].includes(e.typ)) && 'Tåg- och busstiderna är Googles tidtabeller. Kontrollera tiden hos bolaget innan du bokar.'}

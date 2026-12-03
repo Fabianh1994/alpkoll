@@ -298,6 +298,11 @@ test('barnens liftkort: gratis för de minsta, okänt pris ger null', async () =
   assert.equal(barnensLiftkort('branas', [5, 9], sek).gratis, 1)
   assert.equal(barnensLiftkort('salen', [9], sek), null)
   assert.equal(barnensLiftkort('salen', [4], sek).kr, 0)
+  // Sexåringen gratis, niåringens pris står bara hos SkiStar.
+  const delvis = barnensLiftkort('salen', [6, 9], sek)
+  assert.equal(delvis.kr, 0)
+  assert.equal(delvis.gratis, 1)
+  assert.deepEqual(delvis.okanda, [9])
 })
 
 test('en sen natt flyttar nästa dags gräns, ingen natt direkt efter frukost', () => {

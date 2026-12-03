@@ -206,8 +206,8 @@ export async function planeraBil(lib, hem, mal, startMs, val = BILVAL) {
 export function bilMedPauser(e, val = BILVAL) {
   const v = { ...BILVAL, ...val }
   const [kort, lunch] = PAUSLANGD[v.pauslangd] || PAUSLANGD.vanlig
-  // Pauserna räknas in i ankomsten: lunch mellan 11 och 14, annars en kort
-  // paus. Varje paus skjuter de följande lika mycket.
+  // Pauserna räknas in i ankomsten: lunch mellan 11 och 14, middag mellan
+  // 17 och 20, annars en kort paus. Varje paus skjuter de följande lika mycket.
   //
   // Natten läggs efter en hel dags körning: vid sista pausen innan dagens
   // körning går över valt max, eller efter klockan 20 med mer än tre
@@ -218,6 +218,7 @@ export function bilMedPauser(e, val = BILVAL) {
   // in ändå.
   const maxDag = v.maxDag || (e.min > 960 ? 960 : 0)
   let senasteNatt = 0
+  let middagDag = null
 
   // Läsarens egna stopp ersätter de automatiska pauserna nära dem.
   let punkter = pauspunkter(e.path, e.min, v.pausVar)
@@ -265,9 +266,15 @@ export function bilMedPauser(e, val = BILVAL) {
       const ryms = e.min - senasteNatt <= maxDag + 60
       return { ...natt(p, startMs, timme), ...(ryms ? { kvall: true } : {}) }
     }
-    const langdMin = timme >= 11 && timme < 14 ? lunch : kort
+    // Lunch mellan 11 och 14, middag en gång per kväll mellan 17 och 20.
+    // Båda är lika långa; på långa bildagar äter man två gånger.
+    const dagen = datumFor(startMs)
+    const maltid = timme >= 11 && timme < 14 ? 'lunch'
+      : timme >= 17 && timme < 20 && middagDag !== dagen && kvar > 60 ? 'middag' : null
+    if (maltid === 'middag') middagDag = dagen
+    const langdMin = maltid ? lunch : kort
     tillagt += langdMin
-    return { ...p, startMs, langdMin }
+    return { ...p, startMs, langdMin, ...(maltid ? { maltid } : {}) }
   }
   for (let i = 0; i < punkter.length; i++) {
     const p = punkter[i]

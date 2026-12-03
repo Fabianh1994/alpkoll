@@ -37,6 +37,16 @@ test('lunch mellan 11 och 14 blir längre än en kort paus', () => {
   assert.equal(r.pauser[0].langdMin, 20)
 })
 
+test('middag en gång på kvällen, lika lång som lunchen', () => {
+  // Hela vägen utan natt, avresa 07.00: fjärde pausen hamnar vid halv sju.
+  const r = bilMedPauser(bilvag(800), { ...BILVAL, maxDag: 0 })
+  const middag = r.pauser.filter((p) => p.maltid === 'middag')
+  assert.equal(middag.length, 1)
+  assert.equal(middag[0].efterMin, 600)
+  assert.equal(middag[0].langdMin, 45)
+  assert.equal(r.pauser.filter((p) => p.maltid === 'lunch').length, 1)
+})
+
 test('lång bilresa delas i lika långa dagar med en natt', () => {
   const r = bilMedPauser(bilvag(1200))
   assert.equal(natter(r), 1)

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Image from 'next/image'
 import Partnerlank from '../Partnerlank'
 import { klocka, dag, langd, heltal, dagarSenare, svenskTid } from '../../lib/resa/resvag'
 import { flygplats } from '../../lib/resa/flygplatser'
@@ -33,6 +34,8 @@ const knapp = (fylld) => ({
   background: fylld ? ACCENT : 'transparent', color: fylld ? '#121110' : TEXT,
   border: fylld ? '1px solid transparent' : '1px solid rgba(212,165,116,0.5)',
 })
+
+const kreditStil = { position: 'absolute', right: 8, bottom: 6, maxWidth: '70%', textAlign: 'right', fontFamily: 'var(--font-body)', fontSize: 11, color: 'rgba(255,255,255,0.75)', textDecoration: 'none', textShadow: '0 1px 4px rgba(0,0,0,0.8)' }
 
 /** Belopp med hårt mellanslag, så att "11 700 kr" inte bryts mitt i. */
 const kr = (lag, hog, del = 1) => `${ca(lag, hog, del)} kr`.replace(/ /g, NB)
@@ -153,7 +156,17 @@ export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, 
     <section aria-label="Vårt råd" className="svaret" style={{ marginTop: 18 }}>
       {/* På datorn står bokningslistan bredvid svaret, så att båda syns utan att man scrollar. */}
       <style>{`@media (min-width: 1000px) { .svaret { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: start } .svaret > .svaret-lista { margin-top: 0 !important } }`}</style>
-      <div style={{ background: KORT, border: '1px solid rgba(255,255,255,0.07)', borderRadius: 14, padding: 'clamp(18px, 3vw, 26px)' }}>
+      <div style={{ background: KORT, border: '1px solid rgba(255,255,255,0.07)', borderRadius: 14, padding: 'clamp(18px, 3vw, 26px)', overflow: 'hidden' }}>
+        {ort.bild && (
+          <div style={{ position: 'relative', height: 'clamp(140px, 22vw, 200px)', margin: 'calc(-1 * clamp(18px, 3vw, 26px)) calc(-1 * clamp(18px, 3vw, 26px)) 18px' }}>
+            <Image src={ort.bild.url} alt={ort.bild.alt} fill sizes="(min-width: 1000px) 640px, 100vw" style={{ objectFit: 'cover', objectPosition: 'center 35%' }} />
+            {ort.bild.kredit && (
+              ort.bild.kalla
+                ? <a href={ort.bild.kalla} target="_blank" rel="noopener noreferrer" style={kreditStil}>{ort.bild.kredit}</a>
+                : <span style={kreditStil}>{ort.bild.kredit}</span>
+            )}
+          </div>
+        )}
         <p style={etikett}>{valdtAnnat ? `Med ${NAMN[valt]}` : 'Så skulle vi åka'}</p>
         <h2 style={{ fontFamily: 'var(--font-heading)', fontWeight: 400, fontSize: 'clamp(30px, 7vw, 44px)', letterSpacing: '0.03em', lineHeight: 1.05, color: TEXT, margin: '6px 0 0' }}>
           Framme i {ort.namn} {framSammaDag ? 'samma dag' : vardag(dit.slut, ortZon)} kl.{NB}{klocka(dit.slut)}

@@ -9,6 +9,9 @@ import { SITE_URL } from '../../../lib/lang'
 import { hamtaKurser } from '../../../lib/valuta'
 import { harPris, VERIFIERADE } from '../../../lib/liftkortspriser'
 import { kronorTal } from '../../../lib/pris'
+import { getOrtbilder } from '../../../lib/ortbilder'
+import { kreditering } from '../../../lib/kreditering'
+import { farOptimeras } from '../../../lib/images'
 
 // Resan dörr till dörr till en ort: din adress in, bil, tåg och flyg ut,
 // ritat på kartan längs de riktiga vägarna. Planeraren själv är en
@@ -50,6 +53,11 @@ export default async function ResaSida({ params }) {
     land: r.country || null,
   }
   const boende = bookingSok(r)
+  // Ortens hjältebild överst i svaret, bara när den har licens och fotograf
+  // (samma villkor som på ortsidan) och får optimeras av next/image.
+  const bilder = await getOrtbilder(r.slug)
+  const hjalte = bilder[0]?.position === 0 && bilder[0].url === r.image_url ? bilder[0] : null
+  if (hjalte && farOptimeras(hjalte.url)) ort.bild = { url: hjalte.url, alt: hjalte.alt || r.name, kredit: kreditering(hjalte), kalla: hjalte.source_page || null }
   const kurser = await hamtaKurser()
   // Veckokortet, bara där vi kan stå för priset (lib/liftkortspriser.js).
   const veckokort = harPris(r) ? kronorTal(r.lift_pass_week_eur, r.lift_pass_currency || 'EUR', kurser) : null

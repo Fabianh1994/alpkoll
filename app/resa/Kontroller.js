@@ -3,7 +3,7 @@
 // stället för Googles vita och en svensk datumväljare i stället för
 // webbläsarens. Används av reseplaneraren och kartsidan.
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 const GULD = '#D4A574'
 const TEXT = '#f0ece4'
@@ -135,3 +135,190 @@ export function Kalender({ dit, hem, min, onKlar, onAvbryt }) {
     </div>
   )
 }
+
+/**
+ * En lista i Alpkolls stil i stället för webbläsarens <select> och
+ * tidsväljare (Fabian 2026-12-03: Windows visade en blå klockruta och en vit
+ * lista med fel typsnitt). Byggd som en "select-only combobox" enligt WAI-ARIA:
+ * fokus stannar på knappen, pilar/Home/End/PageUp/PageDown flyttar, Enter
+ * eller mellanslag väljer, Escape stänger, och skriver man "07" hoppar den
+ * till 07.00, som en vanlig lista.
+ */
+export function Valjare({ value, alternativ, onChange, etikett, etikettId, className = '', disabled = false, ikon = null }) {
+  const id = useId()
+  const [oppen, setOppen] = useState(false)
+  // Listan öppnas uppåt när det inte får plats under knappen, t.ex. längst ner i kartpanelen.
+  const [lage, setLage] = useState({ upp: false, max: 264 })
+  const valtIndex = alternativ.findIndex((a) => a.value === value)
+  const [aktiv, setAktiv] = useState(Math.max(0, valtIndex))
+  const knapp = useRef(null)
+  const lista = useRef(null)
+  const ruta = useRef(null)
+  const centrera = useRef(false)
+  const sokord = useRef({ text: '', tid: 0 })
+
+  if (process.env.NODE_ENV !== 'production' && !etikett && !etikettId) console.warn('Valjare saknar etikett eller etikettId')
+
+  useEffect(() => {
+    if (!oppen) return
+    const ute = (e) => { if (!ruta.current?.contains(e.target)) setOppen(false) }
+    const stang = () => setOppen(false)
+    document.addEventListener('pointerdown', ute)
+    window.addEventListener('resize', stang)
+    return () => { document.removeEventListener('pointerdown', ute); window.removeEventListener('resize', stang) }
+  }, [oppen])
+
+  useEffect(() => {
+    if (!oppen) return
+    const el = lista.current?.querySelector(`[data-i="${aktiv}"]`)
+    if (el) el.scrollIntoView({ block: centrera.current ? 'center' : 'nearest' })
+    centrera.current = false
+  }, [oppen, aktiv])
+
+  const oppna = (start = Math.max(0, valtIndex)) => {
+    const r = knapp.current?.getBoundingClientRect()
+    if (r) {
+      // Räkna med den närmaste rutan som klipper innehållet (kartpanelen på
+      // mobilen), annars med det synliga fönstret minus menyerna.
+      const hojd = window.visualViewport?.height || window.innerHeight
+      const nedreMeny = [...document.querySelectorAll('nav')].find((n) => getComputedStyle(n).position === 'fixed' && n.getBoundingClientRect().top > hojd / 2)
+      let topp = 76
+      let botten = nedreMeny ? nedreMeny.getBoundingClientRect().top : hojd
+      for (let el = knapp.current.parentElement; el && el !== document.body; el = el.parentElement) {
+        if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(el).overflowY)) {
+          const b = el.getBoundingClientRect()
+          topp = Math.max(topp, b.top + 8)
+          botten = Math.min(botten, b.bottom - 8)
+          break
+        }
+      }
+      const under = botten - r.bottom - 8
+      const over = r.top - topp - 8
+      const upp = under < 220 && over > under
+      setLage({ upp, max: Math.max(120, Math.min(264, upp ? over : under)) })
+    }
+    centrera.current = true
+    setAktiv(start)
+    setOppen(true)
+  }
+  const valj = (i) => { const a = alternativ[i]; if (a && a.value !== value) onChange(a.value); setOppen(false); knapp.current?.focus() }
+
+  const hoppaTill = (tecken, fran) => {
+    const nu = Date.now()
+    const s = sokord.current
+    s.text = nu - s.tid > 600 ? tecken : s.text + tecken
+    s.tid = nu
+    const borjar = (n) => alternativ[n].label.toLowerCase().startsWith(s.text)
+    // Flera tecken ("07") söker från början; ett tecken går vidare till nästa träff.
+    const fore = s.text.length > 1 ? -1 : fran
+    const i = alternativ.findIndex((_, n) => n > fore && borjar(n))
+    return i >= 0 ? i : alternativ.findIndex((_, n) => borjar(n))
+  }
+
+  const tangent = (e) => {
+    if (disabled) return
+    const sist = alternativ.length - 1
+    const nu = oppen ? aktiv : Math.max(0, valtIndex)
+    const flytta = (i) => { e.preventDefault(); if (oppen) setAktiv(i); else oppna(i) }
+    if (e.key === 'ArrowDown') { if (e.altKey && !oppen) { e.preventDefault(); oppna() } else flytta(oppen ? Math.min(sist, nu + 1) : nu) }
+    else if (e.key === 'ArrowUp') { if (e.altKey && oppen) { e.preventDefault(); valj(aktiv) } else flytta(oppen ? Math.max(0, nu - 1) : nu) }
+    else if (e.key === 'Home') flytta(0)
+    else if (e.key === 'End') flytta(sist)
+    else if (e.key === 'PageDown') flytta(Math.min(sist, nu + 4))
+    else if (e.key === 'PageUp') flytta(Math.max(0, nu - 4))
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (oppen) valj(aktiv); else oppna() }
+    else if (e.key === 'Escape') { if (oppen) { e.preventDefault(); setOppen(false) } }
+    else if (e.key === 'Tab') { if (oppen) { valj(aktiv) } }
+    else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const i = hoppaTill(e.key.toLowerCase(), nu)
+      if (i >= 0) flytta(i)
+    }
+  }
+
+  const vald = alternativ[valtIndex]
+  return (
+    <div className="valj-ruta" ref={ruta}>
+      <button
+        type="button"
+        id={`${id}-knapp`}
+        ref={knapp}
+        role="combobox"
+        className={`resa-input valj-knapp ${className}`}
+        disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={oppen}
+        aria-controls={`${id}-lista`}
+        aria-activedescendant={oppen ? `${id}-${aktiv}` : undefined}
+        aria-label={etikett ? `${etikett}: ${vald?.label ?? ''}` : undefined}
+        aria-labelledby={etikett ? undefined : `${etikettId} ${id}-text`}
+        onClick={() => (oppen ? setOppen(false) : oppna())}
+        onKeyDown={tangent}
+      >
+        {ikon && <span className="valj-ikon" aria-hidden="true">{ikon}</span>}
+        <span id={`${id}-text`} className="valj-text">{vald?.label ?? 'Välj'}</span>
+        <svg className="valj-pil" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+      </button>
+      <ul
+        ref={lista}
+        id={`${id}-lista`}
+        role="listbox"
+        tabIndex={-1}
+        hidden={!oppen}
+        className={`valj-lista${lage.upp ? ' upp' : ''}`}
+        style={{ maxHeight: lage.max }}
+        aria-label={etikett}
+        aria-labelledby={etikett ? undefined : etikettId}
+      >
+        {oppen && alternativ.map((a, i) => (
+          <li
+            key={String(a.value)}
+            id={`${id}-${i}`}
+            data-i={i}
+            role="option"
+            aria-selected={i === valtIndex}
+            className={`valj-rad${i === aktiv ? ' aktiv' : ''}${i === valtIndex ? ' vald' : ''}`}
+            onPointerMove={(e) => { if (e.pointerType === 'mouse' && aktiv !== i) setAktiv(i) }}
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => valj(i)}
+          >
+            {a.label}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** Gör så att ett klick på en etikett (span) fokuserar väljaren under den, som <label> gör. */
+export function fokuseraValjare(e) {
+  e.currentTarget.parentElement?.querySelector('.valj-knapp')?.focus()
+}
+
+/** Klockslag var kvart, "07.00", för Valjare. */
+export const KVARTAR = Array.from({ length: 96 }, (_, i) => {
+  const t = `${String(Math.floor(i / 4)).padStart(2, '0')}:${String((i % 4) * 15).padStart(2, '0')}`
+  return { value: t, label: t.replace(':', '.') }
+})
+
+export const VALJ_CSS = `
+.valj-ruta { position: relative; min-width: 0; }
+.valj-knapp { display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; }
+.valj-knapp:disabled { cursor: default; opacity: .55; }
+.valj-knapp[aria-expanded="true"] { border-color: ${GULD}; }
+.valj-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.valj-ikon { display: grid; color: ${GULD}; }
+.valj-pil { flex: none; color: ${DOV}; transition: transform .15s; }
+.valj-knapp[aria-expanded="true"] .valj-pil { transform: rotate(180deg); color: ${GULD}; }
+.valj-lista {
+  position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; min-width: 100%; max-height: 264px; overflow-y: auto;
+  margin: 0; padding: 6px; list-style: none; box-sizing: border-box; outline: none;
+  background: #1c1a17; border: 1px solid rgba(212,165,116,0.35); border-radius: 10px; box-shadow: 0 14px 34px rgba(0,0,0,0.5);
+  font-family: var(--font-body); font-size: 15px; color: ${TEXT};
+}
+.valj-lista[hidden] { display: none; }
+.valj-lista.upp { top: auto; bottom: calc(100% + 6px); }
+.valj-rad { padding: 10px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap; min-height: 22px; }
+.valj-rad.aktiv { background: rgba(212,165,116,0.16); outline: 2px solid transparent; }
+@media (forced-colors: active) { .valj-rad.aktiv { outline-color: Highlight; } .valj-rad.vald { text-decoration: underline; } }
+.valj-rad.vald { color: ${GULD}; font-weight: 600; }
+`

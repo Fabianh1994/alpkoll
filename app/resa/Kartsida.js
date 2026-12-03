@@ -17,7 +17,7 @@ import Link from 'next/link'
 import { bibliotek, KARTSTIL } from './google'
 import { planeraBil, planeraTag, planeraFlyg } from './planera'
 import { AdressFalt, Ikon, CSS } from './Reseplanerare'
-import { Kalender, Zoom, datumSpann } from './Kontroller'
+import { Kalender, Zoom, datumSpann, Valjare, fokuseraValjare } from './Kontroller'
 import { nastaLordag, plusDagar, svenskTid, langd, heltal, dag as visaDag } from '../../lib/resa/resvag'
 import { avstandKm } from '../../lib/resa/flygplatser'
 import { giltigtDatum, snabbastSatt, kanTas } from '../../lib/resa/val'
@@ -411,12 +411,10 @@ export default function Kartsida({ orter, kurser }) {
             <span id="kf-datum-text">{datumSpann(dit, hemresa)}</span>
           </button>
         </div>
-        <label className="resa-falt">
-          <span className="kf-etikett">Resenärer</span>
-          <select value={antal} onChange={(e) => setAntal(Number(e.target.value))} className="resa-input">
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <option key={n} value={n}>{n}</option>)}
-          </select>
-        </label>
+        <div className="resa-falt">
+          <span className="kf-etikett" id="kf-antal-etikett" onClick={fokuseraValjare}>Resenärer</span>
+          <Valjare etikettId="kf-antal-etikett" value={antal} onChange={setAntal} alternativ={[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ value: n, label: String(n) }))} />
+        </div>
       </div>
       {kalender && (
         <Kalender

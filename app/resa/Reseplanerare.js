@@ -5,7 +5,7 @@ import { bibliotek, harNyckel } from './google'
 import { planeraBil, planeraTag, planeraFlyg, byggFlygresa, stoppLangsVagen, bilMedPauser, bastaPlats, BILVAL, MAX_STOPP } from './planera'
 import ResKarta from './ResKarta'
 import Partnerlank from '../Partnerlank'
-import { Kalender, datumSpann } from './Kontroller'
+import { Kalender, datumSpann, Valjare, KVARTAR, VALJ_CSS, fokuseraValjare } from './Kontroller'
 import { giltigtDatum, rimligt, medResenarer, kanTas, snabbastSatt } from '../../lib/resa/val'
 import {
   FARG, TYPNAMN, FLYGPLATS_FORE, klocka, dag, dagarSenare, langd, heltal, nastaLordag, svenskTid, plusDagar, datumFor,
@@ -27,6 +27,7 @@ const KORT = '#1c1a17'
 const SATT = ['bil', 'tag', 'flyg']
 // Ett färdsättskort går att välja när resan är klar och finns.
 const kanValjas = (r) => r !== undefined && !r?.saknas
+const RESENARER = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ value: n, label: `${n} ${n === 1 ? 'person' : 'personer'}` }))
 const HEMTIDER = ['06:00', '07:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00']
 const SATTNAMN = { bil: 'Bil', tag: 'Tåg och buss', flyg: 'Flyg' }
 
@@ -388,21 +389,25 @@ export default function Reseplanerare({ ort, kurser }) {
               />
             </div>
           )}
-          <label className="resa-falt">
-            <span style={etikett}>Åk tidigast</span>
-            <input type="time" lang="sv" value={tid} step={900} onChange={(e) => /^\d{2}:\d{2}$/.test(e.target.value) && setTid(e.target.value)} className="resa-input" />
-          </label>
+          <div className="resa-falt">
+            <span style={etikett} id="resa-tid-etikett" onClick={fokuseraValjare}>Åk tidigast</span>
+            <Valjare
+              etikettId="resa-tid-etikett"
+              value={tid}
+              alternativ={KVARTAR.some((k) => k.value === tid) ? KVARTAR : [...KVARTAR, { value: tid, label: tid.replace(':', '.') }].sort((a, b) => a.value.localeCompare(b.value))}
+              onChange={setTid}
+              ikon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>}
+            />
+          </div>
           {hemDatumVal && hemDatumVal <= datum && (
             <p role="status" style={{ gridColumn: '1 / -1', order: 9, fontFamily: 'var(--font-body)', fontSize: 12.5, color: 'rgba(240,236,228,0.55)', margin: 0 }}>
               Hemresan måste vara efter avresan, så vi räknar med {dag(svenskTid(hemDatum, '10:00'))}.
             </p>
           )}
-          <label className="resa-falt">
-            <span style={etikett}>Resenärer</span>
-            <select value={antal} onChange={(e) => setAntal(Number(e.target.value))} className="resa-input">
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <option key={n} value={n}>{n} {n === 1 ? 'person' : 'personer'}</option>)}
-            </select>
-          </label>
+          <div className="resa-falt">
+            <span style={etikett} id="resa-antal-etikett" onClick={fokuseraValjare}>Resenärer</span>
+            <Valjare etikettId="resa-antal-etikett" value={antal} alternativ={RESENARER} onChange={setAntal} />
+          </div>
           <button type="submit" disabled={!hem || soker} className="resa-knapp">
             {soker ? 'Räknar ut resan …' : 'Visa resan'}
           </button>
@@ -438,21 +443,18 @@ export default function Reseplanerare({ ort, kurser }) {
           {hemat && (
             <p style={{ fontFamily: 'var(--font-body)', fontSize: 12.5, color: 'rgba(240,236,228,0.5)', margin: '10px 0 0' }}>
               Hemresan räknas från klockan{' '}
-              <select
-                aria-label="Hemresan börjar"
-                className="resa-input resa-valj"
-                style={{ display: 'inline-block', width: 'auto', padding: '4px 8px', fontSize: 12.5 }}
+              <Valjare
+                etikett="Hemresan börjar"
+                className="valj-liten"
                 value={hemTid}
+                alternativ={HEMTIDER.map((t) => ({ value: t, label: t.replace(':', '.') }))}
                 disabled={soker || !!andrar}
-                onChange={(ev) => {
-                  const t = ev.target.value
+                onChange={(t) => {
                   setHemTid(t)
                   delete sparade.current.hem
                   sok(null, 'hem', t)
                 }}
-              >
-                {HEMTIDER.map((t) => <option key={t} value={t}>{t.replace(':', '.')}</option>)}
-              </select>
+              />
               {hemTid === '10:00' && ', när de flesta boenden checkar ut.'}
             </p>
           )}
@@ -1290,6 +1292,7 @@ const KRYSS = ['M18 6 6 18', 'm6 6 12 12']
 const PLUS = ['M12 5v14', 'M5 12h14']
 
 const STOPPTIDER = [[30, '30 min'], [60, '1 tim'], [120, '2 tim'], [180, '3 tim'], [0, 'Övernatta']]
+const STOPPVAL = STOPPTIDER.map(([value, label]) => ({ value, label }))
 
 /** Läsarens egna val för bilresan: egna stopp, pauserna och dagarna. */
 function BilVal({ val, onVal, egnaStopp = [], onEgnaStopp, fran, till, andrar, fel, lib, laddaLib }) {
@@ -1349,9 +1352,7 @@ function BilVal({ val, onVal, egnaStopp = [], onEgnaStopp, fran, till, andrar, f
                       <span className="resa-dold">Stopp {i + 1}: </span>{x.namn}
                     </span>
                     <span className="resa-egen-val">
-                      <select className="resa-input resa-valj" value={x.min} disabled={andrar} onChange={(e) => nyTid(i, Number(e.target.value))} aria-label={`Hur länge du stannar i ${x.namn}`}>
-                        {STOPPTIDER.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-                      </select>
+                      <Valjare className="resa-valj" value={x.min} alternativ={STOPPVAL} disabled={andrar} onChange={(v) => nyTid(i, v)} etikett={`Hur länge du stannar i ${x.namn}`} />
                       <button type="button" className="resa-ikonknapp" disabled={andrar || i === 0} onClick={() => flytta(i, -1)} aria-label={`Flytta ${x.namn} till stopp ${i}`}><LinjeIkon d={UPP} /></button>
                       <button type="button" className="resa-ikonknapp" disabled={andrar || i === egnaStopp.length - 1} onClick={() => flytta(i, 1)} aria-label={`Flytta ${x.namn} till stopp ${i + 2}`}><LinjeIkon d={NER} /></button>
                       <button type="button" className="resa-ikonknapp" disabled={andrar} onClick={() => taBort(i)} aria-label={`Ta bort ${x.namn}`}><LinjeIkon d={KRYSS} /></button>
@@ -1363,20 +1364,22 @@ function BilVal({ val, onVal, egnaStopp = [], onEgnaStopp, fran, till, andrar, f
             {egnaStopp.length < MAX_STOPP ? (
               <div style={{ display: 'grid', gap: 8 }}>
                 <div className="resa-flytta" style={{ marginTop: 0 }}>
-                  <label className="resa-stoppval">
-                    Stanna
-                    <select className="resa-input resa-valj" value={stoppMin} disabled={andrar} onChange={(e) => setStoppMin(Number(e.target.value))}>
-                      {STOPPTIDER.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-                    </select>
-                  </label>
+                  <div className="resa-stoppval">
+                    <span aria-hidden="true" onClick={fokuseraValjare}>Stanna</span>
+                    <Valjare className="resa-valj" value={stoppMin} alternativ={STOPPVAL} disabled={andrar} onChange={setStoppMin} etikett="Stanna" />
+                  </div>
                   {egnaStopp.length > 0 && (
-                    <label className="resa-stoppval">
-                      Lägg som
-                      <select className="resa-input resa-valj" value={placering} disabled={andrar} onChange={(e) => setPlacering(e.target.value)}>
-                        <option value="bast">där det passar bäst</option>
-                        {Array.from({ length: egnaStopp.length + 1 }, (_, i) => <option key={i} value={i}>stopp {i + 1}</option>)}
-                      </select>
-                    </label>
+                    <div className="resa-stoppval">
+                      <span aria-hidden="true" onClick={fokuseraValjare}>Lägg som</span>
+                      <Valjare
+                        className="resa-valj"
+                        value={String(placering)}
+                        alternativ={[{ value: 'bast', label: 'där det passar bäst' }, ...Array.from({ length: egnaStopp.length + 1 }, (_, i) => ({ value: String(i), label: `stopp ${i + 1}` }))]}
+                        disabled={andrar}
+                        onChange={setPlacering}
+                        etikett="Lägg som"
+                      />
+                    </div>
                   )}
                 </div>
                 <AdressFalt
@@ -1458,15 +1461,22 @@ function VidareVal({ v, ort, hemat, onValj, andrar, fel }) {
             <span style={{ marginLeft: 'auto', textAlign: 'right', whiteSpace: 'nowrap' }}>{tid(v.taxi)}</span>
           </button>
           {v.valt === 'taxi' && (
-            <label className="resa-flytta" style={{ marginTop: 6, fontFamily: 'var(--font-body)', fontSize: 12.5, color: 'rgba(240,236,228,0.6)' }}>
-              Restid
-              <select className="resa-input resa-valj" value={v.taxiExtra || 0} disabled={andrar} onChange={(e) => onValj('taxi', { taxiExtra: Number(e.target.value) })}>
-                <option value={0}>{langd(v.taxi.min - (v.taxiExtra || 0))}, egen taxi (Googles körtid)</option>
-                <option value={30}>Räkna med ca {langd(v.taxi.min - (v.taxiExtra || 0) + 30)}, delad transfer</option>
-                <option value={60}>Räkna med ca {langd(v.taxi.min - (v.taxiExtra || 0) + 60)}, delad transfer med många stopp</option>
-                <option value={90}>Räkna med ca {langd(v.taxi.min - (v.taxiExtra || 0) + 90)}, med god marginal</option>
-              </select>
-            </label>
+            <div className="resa-flytta" style={{ marginTop: 6, fontFamily: 'var(--font-body)', fontSize: 12.5, color: 'rgba(240,236,228,0.6)' }}>
+              <span aria-hidden="true" onClick={fokuseraValjare}>Restid</span>
+              <Valjare
+                className="resa-valj"
+                etikett="Restid"
+                value={v.taxiExtra || 0}
+                disabled={andrar}
+                onChange={(x) => onValj('taxi', { taxiExtra: x })}
+                alternativ={[
+                  { value: 0, label: `${langd(v.taxi.min - (v.taxiExtra || 0))}, egen taxi (Googles körtid)` },
+                  { value: 30, label: `Räkna med ca ${langd(v.taxi.min - (v.taxiExtra || 0) + 30)}, delad transfer` },
+                  { value: 60, label: `Räkna med ca ${langd(v.taxi.min - (v.taxiExtra || 0) + 60)}, delad transfer med många stopp` },
+                  { value: 90, label: `Räkna med ca ${langd(v.taxi.min - (v.taxiExtra || 0) + 90)}, med god marginal` },
+                ]}
+              />
+            </div>
           )}
         </li>
       </ul>
@@ -1505,7 +1515,7 @@ function AndraFlyg({ alternativ, valt, onValj, andrar }) {
   )
 }
 
-export const CSS = `
+export const CSS = VALJ_CSS + `
 .resa-kalrad { grid-column: 1 / -1; }
 .resa-datumknapp { display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .resa-falt-rad { display: grid; grid-template-columns: 1fr; gap: 14px; }
@@ -1522,7 +1532,6 @@ export const CSS = `
 }
 .resa-input:focus { border-color: #D4A574; }
 .resa-litet { width: 72px; padding: 7px 8px; font-size: 14px; }
-select.resa-input { appearance: none; cursor: pointer; }
 .resa-input::placeholder { color: rgba(240,236,228,0.35); }
 .resa-knapp {
   background: #D4A574; color: #121110; border: 0; border-radius: 8px; padding: 14px 20px;
@@ -1612,6 +1621,8 @@ select.resa-input { appearance: none; cursor: pointer; }
 .resa-flytta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
 .resa-andrar { font-family: var(--font-body); font-size: 12.5px; color: rgba(240,236,228,0.5); }
 .resa-sparknapp:disabled { opacity: .5; cursor: default; }
+.valj-knapp.valj-liten { display: inline-flex; width: auto; min-height: 0; padding: 4px 8px; font-size: 12.5px; gap: 6px; }
+.resa-flytta .valj-ruta, .resa-stoppval .valj-ruta, .resa-egen-val .valj-ruta, p .valj-ruta { display: inline-block; vertical-align: middle; }
 .resa-valj { width: auto; max-width: 100%; min-width: 0; min-height: 40px; text-overflow: ellipsis; padding: 8px 10px; font-size: 16px; }
 .resa-valrad { display: grid; gap: 8px; }
 .resa-chips { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -257,3 +257,15 @@ test('transferpriset räknas om från dollar och saknas där vi inte har det', a
   assert.equal(transferPris('st-anton', 'INN', { SEK: 11.2 }).kr, null)
   assert.equal(transferPris('salen', 'SCR', { SEK: 11.2, USD: 1.09 }), null)
 })
+
+test('tåg till Åre får ett ungefärligt spann, inte en summa', async () => {
+  const { kostnad } = await import('../lib/resa/kostnad.js')
+  const k = kostnad({ satt: 'tag', etapper: [] }, { vuxna: 2, slug: 'are' }, {}, null)
+  assert.equal(k.summa, 0)
+  assert.equal(k.spannLag, 300)
+  assert.equal(k.spannHog, 2600)
+  assert.equal(k.ovrigt.length, 0)
+  const okand = kostnad({ satt: 'tag', etapper: [] }, { vuxna: 2, slug: 'idre-fjall' }, {}, null)
+  assert.equal(okand.spann.length, 0)
+  assert.equal(okand.ovrigt.length, 1)
+})

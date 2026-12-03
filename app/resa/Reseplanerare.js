@@ -12,6 +12,7 @@ import {
 } from '../../lib/resa/resvag'
 import { FLYGPLATSER, flygplats } from '../../lib/resa/flygplatser'
 import { transferPris } from '../../lib/resa/transferpris'
+import { KOLLAT } from '../../lib/resa/kollektivpris'
 import { kostnad, bilarFor, STANDARD_FORBRUKNING, STANDARD_LITERPRIS } from '../../lib/resa/kostnad'
 import { nattag } from '../../lib/resa/nattag'
 import { salentaget, KALLA as SALENTAGET_KALLA, SKIDOR as SALENTAGET_SKIDOR, MORA_FRAMME, MORA_AVGANG } from '../../lib/resa/salentaget'
@@ -441,8 +442,10 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
   // att öppna vart och ett. Samma räkning som kostnadsrutan.
   const kortPris = (r) => {
     if (!r || r.saknas || r.min == null) return null
-    if (r.satt === 'tag') return 'pris hos bolagen'
     const k = kostnad(r, { vuxna: antal - barn, barn, land: ort.land, slug: ort.slug, egnaSkidor }, bilTal(bilInst, antal), kurser)
+    const tio = (x) => heltal(Math.round(x / k.antal / 10) * 10)
+    if (k.spann.length) return k.spannLag === k.spannHog ? `ca ${tio(k.summa + k.spannLag)} kr/person` : `ca ${tio(k.summa + k.spannLag)}–${tio(k.summa + k.spannHog)} kr/person`
+    if (r.satt === 'tag') return 'pris hos bolagen'
     return k.summa ? `ca ${heltal(Math.round(k.perPerson / 10) * 10)} kr/person${r.satt === 'bil' ? ', bränsle' : ''}` : null
   }
 
@@ -963,9 +966,28 @@ function Kostnad({ resa, antal, barn = 0, kurser, hemat, land, slug, liftkort, r
               : `${heltal(Math.round(k.perPerson))} kr per person, enkel väg`}
           </p>
         )}
-        {k.ovrigt.length > 0 && (
+        {k.spann.length > 0 && (
           <div style={{ marginTop: k.rader.length ? 14 : 0 }}>
-            <h4 style={{ ...etikett, margin: '0 0 6px' }}>{k.rader.length ? 'Ingår inte i summan' : 'Priset står hos bolagen'}</h4>
+            <h4 style={{ ...etikett, margin: '0 0 6px' }}>Ungefär, enligt bolagens priser {manad(KOLLAT)}</h4>
+            <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: '1fr auto', gap: '6px 14px', ...radStil }}>
+              {k.spann.map((x) => (
+                <div key={x.namn} style={{ display: 'contents' }}>
+                  <dt style={{ color: 'rgba(240,236,228,0.8)' }}>
+                    {x.namn}{k.antal > 1 ? `, ${k.antal} personer` : ''}
+                    <span style={{ display: 'block', fontSize: 13.5, color: dov, lineHeight: 1.5 }}>
+                      {x.not}.{' '}
+                      <Partnerlank partner="direkt" sok={{ url: x.kalla }} markning={null} style={{ color: ACCENT, textDecoration: 'none', whiteSpace: 'nowrap' }}>Källa och dagens pris ›</Partnerlank>
+                    </span>
+                  </dt>
+                  <dd style={{ margin: 0, color: TEXT, textAlign: 'right', ...tal }}>{x.lag === x.hog ? `ca ${heltal(x.lag)}` : `${heltal(x.lag)}–${heltal(x.hog)}`} kr</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+        {k.ovrigt.length > 0 && (
+          <div style={{ marginTop: k.rader.length || k.spann.length ? 14 : 0 }}>
+            <h4 style={{ ...etikett, margin: '0 0 6px' }}>{k.rader.length || k.spann.length ? 'Ingår inte' : 'Priset står hos bolagen'}</h4>
             <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 5 }}>
               {k.ovrigt.map((t) => (
                 <li key={t} style={{ ...radStil, fontSize: 14, color: 'rgba(240,236,228,0.75)', lineHeight: 1.5, display: 'flex', gap: 8 }}>
@@ -1003,32 +1025,39 @@ function Kostnad({ resa, antal, barn = 0, kurser, hemat, land, slug, liftkort, r
             ? kostnad(andraHallet, { vuxna, barn, land, slug, egnaSkidor }, { forbrukning, literpris, bilar }, kurser).summa
             : 0
           const andra = bil ? k.summa : andraSumma > 0 ? andraSumma : null
-          const resan = k.summa > 0 ? Math.round(k.summa) + Math.round(andra ?? k.summa) : 0
+          const bas = k.summa > 0 ? Math.round(k.summa) + Math.round(andra ?? k.summa) : 0
+          // Spannen för tåg och buss är lika åt båda hållen.
+          const lag = bas + 2 * k.spannLag
+          const hog = bas + 2 * k.spannHog
+          const resan = hog > 0
           const kort = Math.round(liftkort.kr * vuxna)
+          const tio = (x) => heltal(Math.round(x / 10) * 10)
+          const ca = (x, y, del = 1) => (Math.round(x / del / 10) === Math.round(y / del / 10) ? `ca ${tio(x / del)}` : `${tio(x / del)}–${tio(y / del)}`)
           return (
             <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,0.07)' }}>
               <h4 style={{ ...etikett, margin: '0 0 6px' }}>Veckan för er, utan boende</h4>
               <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: '1fr auto', gap: '6px 14px', ...radStil }}>
-                <dt style={{ color: 'rgba(240,236,228,0.8)' }}>Resan dit och hem{!resan || andra != null ? '' : hemat ? ' (utresan räknad som hemresan)' : ' (hemresan räknad som utresan tills du öppnar Hem)'}</dt>
-                <dd style={{ margin: 0, ...tal }}>{resan ? `${heltal(resan)} kr` : 'pris hos bolagen'}</dd>
+                <dt style={{ color: 'rgba(240,236,228,0.8)' }}>Resan dit och hem{!bas || andra != null ? '' : hemat ? ' (utresan räknad som hemresan)' : ' (hemresan räknad som utresan tills du öppnar Hem)'}</dt>
+                <dd style={{ margin: 0, ...tal }}>{resan ? `${ca(lag, hog)} kr` : 'pris hos bolagen'}</dd>
                 <dt style={{ color: 'rgba(240,236,228,0.8)' }}>Liftkort sex dagar, {vuxna} {vuxna === 1 ? 'vuxen' : 'vuxna'} (säsongen {liftkort.sasong})</dt>
-                <dd style={{ margin: 0, ...tal }}>{heltal(Math.round(kort / 10) * 10)} kr</dd>
+                <dd style={{ margin: 0, ...tal }}>{tio(kort)} kr</dd>
                 <dt style={{ fontWeight: 600, color: TEXT }}>{resan ? 'Summa' : 'Summa utan resan'}</dt>
-                <dd style={{ margin: 0, fontWeight: 600, color: TEXT, ...tal }}>{heltal(Math.round((resan + kort) / 10) * 10)} kr</dd>
+                <dd style={{ margin: 0, fontWeight: 600, color: TEXT, ...tal }}>{ca(lag + kort, hog + kort)} kr</dd>
               </dl>
               <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: dov, margin: '6px 0 0', lineHeight: 1.5 }}>
                 {barn
                   ? `Barnens liftkort ingår inte: de är billigare och står hos orten. `
-                  : antal > 1 && resan ? `Ca ${heltal(Math.round((resan + kort) / antal / 10) * 10)} kr per person. ` : ''}
+                  : antal > 1 && resan ? `${ca(lag + kort, hog + kort, antal).replace(/^ca /, 'Ca ')} kr per person. ` : ''}
+                {k.spann.length > 0 && 'Tåg och buss är ungefärliga spann. '}
                 Liftkortet är ortens pris för en vecka i huvudsäsong; andra veckor och seniorer kan ha ett annat pris. Boende, skidhyra och det som står under Ingår inte tillkommer.
               </p>
               {rubrik && (
                 <Kopiera text={[
                   `${rubrik}, ${antal} ${antal === 1 ? 'person' : 'personer'}${bil && k.bilar > 1 ? `, ${k.bilar} bilar` : ''}:`,
-                  resan ? `Resan dit och hem ca ${heltal(Math.round(resan / 10) * 10)} kr${antal > 1 ? ` (ca ${heltal(Math.round(resan / antal / 10) * 10)} kr per person)` : ''}.` : 'Resan: pris hos bolagen.',
-                  `Liftkort ca ${heltal(Math.round(kort / 10) * 10)} kr${vuxna > 1 ? ` (${heltal(Math.round(liftkort.kr / 10) * 10)} kr per vuxen)` : ''}.`,
-                  !resan ? `Totalt ca ${heltal(Math.round(kort / 10) * 10)} kr, utan resan och boendet.`
-                    : !barn && antal > 1 ? `Totalt ca ${heltal(Math.round((resan + kort) / antal / 10) * 10)} kr per person, utan boende.` : `Totalt ca ${heltal(Math.round((resan + kort) / 10) * 10)} kr, utan boende.`,
+                  resan ? `Resan dit och hem ${ca(lag, hog)} kr${antal > 1 ? ` (${ca(lag, hog, antal)} kr per person)` : ''}.` : 'Resan: pris hos bolagen.',
+                  `Liftkort ca ${tio(kort)} kr${vuxna > 1 ? ` (${tio(liftkort.kr)} kr per vuxen)` : ''}.`,
+                  !resan ? `Totalt ca ${tio(kort)} kr, utan resan och boendet.`
+                    : !barn && antal > 1 ? `Totalt ${ca(lag + kort, hog + kort, antal)} kr per person, utan boende.` : `Totalt ${ca(lag + kort, hog + kort)} kr, utan boende.`,
                   barn ? 'Barnens liftkort ingår inte.' : '',
                 ].filter(Boolean).join('\n')} />
               )}

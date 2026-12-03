@@ -222,6 +222,7 @@ test('Aviasales-länken får rätt antal vuxna', () => {
   // Okänd form lämnas orörd.
   assert.equal(medResenarer('https://www.aviasales.com/?origin=ARN', 2), 'https://www.aviasales.com/?origin=ARN')
   assert.equal(medResenarer(null, 2), null)
+  assert.equal(medResenarer('https://www.aviasales.com/search/ARN2002INN1', 4, 2), 'https://www.aviasales.com/search/ARN2002INN22')
 })
 
 test('Först framme bara bland resor man hinner', () => {

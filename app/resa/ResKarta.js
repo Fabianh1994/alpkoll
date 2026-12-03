@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { Zoom } from './Kontroller'
-import { KARTSTIL } from './google'
+import { KARTSTIL, KARTGRANS } from './google'
 import { FARG } from '../../lib/resa/resvag'
 
 // Kartan med hela resan. Varje etapp ritas i sin färg längs den riktiga
@@ -30,6 +30,9 @@ export default function ResKarta({ lib, resa, hem, mal, stopp, aktiv, onValjEtap
       zoom: 5,
       styles: KARTSTIL,
       backgroundColor: '#121110',
+      // Utan gräns kunde kartan visa rutor norr om världskartans kant, där
+      // Google skriver "Vi har tyvärr inga bilder här".
+      restriction: { latLngBounds: KARTGRANS, strictBounds: true },
       disableDefaultUI: true,
       zoomControl: false,
       gestureHandling: 'cooperative',

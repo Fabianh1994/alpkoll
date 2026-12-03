@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { bibliotek, KARTSTIL } from './google'
+import { bibliotek, KARTSTIL, KARTGRANS } from './google'
 import { planeraBil, planeraTag, planeraFlyg } from './planera'
 import { AdressFalt, Ikon, CSS } from './Reseplanerare'
 import { Kalender, Zoom, datumSpann, Valjare, fokuseraValjare } from './Kontroller'
@@ -45,7 +45,7 @@ const idagSv = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/
 // Orten är den del av adressen som hade postnummer ("753 21 Uppsala"),
 // annars den sista delen före landet. "Uppsala Centralstation, Olof Palmes
 // plats, Uppsala" blev tidigare "Olof Palmes plats", som finns i flera städer.
-const LANDNAMN = /^(sverige|sweden|norge|norway|danmark|denmark|finland|suomi|tyskland|germany|österrike|austria|schweiz|switzerland|frankrike|france|italien|italy)$/i
+const LANDNAMN = /^(sverige|sweden|schweden|norge|norway|norwegen|danmark|denmark|dänemark|finland|suomi|finnland|tyskland|germany|deutschland|österrike|austria|österreich|schweiz|switzerland|frankrike|france|frankreich|italien|italy)$/i
 export function ortFor(h) {
   if (!h || h.namn === 'Din position') return h?.namn || 'Din adress'
   const delar = String(h.adress || '').split(',').map((d) => d.trim()).filter(Boolean)
@@ -247,6 +247,9 @@ export default function Kartsida({ orter, kurser }) {
     const g = lib.google
     const m = new lib.maps.Map(ruta.current, {
       center: { lat: 55, lng: 12 }, zoom: 4, styles: KARTSTIL, backgroundColor: '#121110',
+      // Utan gräns kunde kartan visa rutor norr om världskartans kant, där
+      // Google skriver "Vi har tyvärr inga bilder här".
+      restriction: { latLngBounds: KARTGRANS, strictBounds: true },
       disableDefaultUI: true, zoomControl: false, gestureHandling: 'greedy', clickableIcons: false,
     })
     karta.current = m
@@ -383,6 +386,23 @@ export default function Kartsida({ orter, kurser }) {
     const i = Math.max(lista.findIndex((o) => o.slug === vald), steg > 0 ? -1 : 0)
     setVald(lista[(i + steg + lista.length) % lista.length].slug)
   }
+  // Kalendern får plats: panelen fälls upp på mobilen och rullar bara
+  // själv, så att sidan under inte flyttas.
+  useEffect(() => {
+    if (!kalender) return
+    const t = setTimeout(() => {
+      const el = panel.current?.querySelector('[role="dialog"]')
+      if (!el || !panel.current) return
+      const p = panel.current.getBoundingClientRect()
+      const r = el.getBoundingClientRect()
+      if (r.bottom > p.bottom || r.top < p.top) panel.current.scrollBy({ top: r.top - p.top - 70, behavior: 'smooth' })
+    }, 320)
+    return () => clearTimeout(t)
+  }, [kalender])
+  const oppnaKalender = () => {
+    setKalender(true)
+    if (window.matchMedia('(max-width: 899px)').matches) setLage('hog')
+  }
   const datumKnapp = useRef(null)
   const stangKalender = useCallback(() => { setKalender(false); datumKnapp.current?.focus() }, [])
   const byttFilter = (k) => {
@@ -414,17 +434,18 @@ export default function Kartsida({ orter, kurser }) {
         onVal={(p) => {
           setHem(p)
           // Utan datum öppnas kalendern direkt, så att nästa steg syns.
-          if (p && !datumValt) setKalender(true)
+          if (p && !datumValt) oppnaKalender()
           else if (p) setAndrar(false)
         }}
         lib={lib}
         laddaLib={starta}
         position
+        rullaUpp={false}
       />
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 96px', gap: 10 }}>
         <div className="resa-falt">
           <span className="kf-etikett" id="kf-datum-etikett">Datum</span>
-          <button type="button" ref={datumKnapp} className="resa-input resa-datumknapp" aria-labelledby="kf-datum-etikett kf-datum-text" aria-haspopup="dialog" aria-expanded={kalender} onClick={() => setKalender((k) => !k)}>
+          <button type="button" ref={datumKnapp} className="resa-input resa-datumknapp" aria-labelledby="kf-datum-etikett kf-datum-text" aria-haspopup="dialog" aria-expanded={kalender} onClick={() => (kalender ? setKalender(false) : oppnaKalender())}>
             <span style={{ color: GULD, display: 'grid' }}><Kalenderikon /></span>
             <span id="kf-datum-text" style={datumValt ? undefined : { color: GULD }}>{datumValt ? datumSpann(dit, hemresa) : 'Välj datum'}</span>
           </button>
@@ -441,6 +462,7 @@ export default function Kartsida({ orter, kurser }) {
           min={idagSv()}
           onKlar={(a, b) => { setDit(a); setHemDag(b); setDatumValt(true); stangKalender() }}
           onAvbryt={stangKalender}
+          rulla={false}
         />
       )}
     </div>

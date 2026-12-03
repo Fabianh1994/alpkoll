@@ -23,6 +23,26 @@ export function datumKort(d, medDag = true) {
 }
 
 /** "lör 20 – lör 27 feb" eller över månadsskifte "fre 26 feb – fre 5 mars". */
+/** ISO-veckans nummer för ett datum i UTC. */
+function veckonummer(t) {
+  const d = new Date(t)
+  const tor = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 3 - ((d.getUTCDay() + 6) % 7)))
+  const forstaTor = new Date(Date.UTC(tor.getUTCFullYear(), 0, 4))
+  return 1 + Math.round(((tor - forstaTor) / 86400000 - 3 + ((forstaTor.getUTCDay() + 6) % 7)) / 7)
+}
+
+/** Månaden som rader med veckonummer: [{ nr, dagar: [null, null, 1, 2, …] }]. */
+function veckor(ar, man, tomma, antal) {
+  const celler = [...Array(tomma).fill(null), ...Array.from({ length: antal }, (_, i) => i + 1)]
+  while (celler.length % 7) celler.push(null)
+  const rader = []
+  for (let i = 0; i < celler.length; i += 7) {
+    const dagar = celler.slice(i, i + 7)
+    rader.push({ nr: veckonummer(Date.UTC(ar, man, dagar.find(Boolean))), dagar })
+  }
+  return rader
+}
+
 export function datumSpann(a, b) {
   if (!b) return datumKort(a)
   return manNr(a) === manNr(b) ? `${veckodag(a)} ${dagNr(a)} – ${datumKort(b)}` : `${datumKort(a)} – ${datumKort(b)}`
@@ -51,7 +71,7 @@ export function Zoom({ karta, style }) {
  * dagarna emellan markeras. Valet gäller först när läsaren trycker Klar;
  * Esc stänger utan att ändra något.
  */
-export function Kalender({ dit, hem, min, onKlar, onAvbryt }) {
+export function Kalender({ dit, hem, min, onKlar, onAvbryt, rulla = true }) {
   // Står sidan öppen över midnatt kan avresan ha passerat. Då börjar valet
   // på i dag och läsaren väljer hemresan på nytt, i stället för att resan
   // tyst blir kortare.
@@ -64,7 +84,9 @@ export function Kalender({ dit, hem, min, onKlar, onAvbryt }) {
   const ruta = useRef(null)
 
   useEffect(() => {
-    ruta.current?.querySelector('[data-dag][aria-pressed="true"]')?.focus()
+    // Hela kalendern ska synas, även ovanför bottenmenyn på mobilen.
+    if (rulla) ruta.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    ruta.current?.querySelector('[data-dag][aria-pressed="true"]')?.focus({ preventScroll: true })
     // Esc stänger bara när fokus är i kalendern (eller ingenstans), inte
     // när läsaren trycker Esc i ett annat fält.
     const esc = (e) => {
@@ -73,7 +95,7 @@ export function Kalender({ dit, hem, min, onKlar, onAvbryt }) {
     }
     window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)
-  }, [onAvbryt])
+  }, [onAvbryt, rulla])
 
   const forsta = new Date(Date.UTC(visa.y, visa.m, 1))
   const tomma = (forsta.getUTCDay() + 6) % 7
@@ -89,10 +111,10 @@ export function Kalender({ dit, hem, min, onKlar, onAvbryt }) {
       <path d={bak ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6'} />
     </svg>
   )
-  const runda = { width: 34, height: 34, display: 'grid', placeItems: 'center', borderRadius: 999, border: '1px solid rgba(240,236,228,0.16)', background: 'none', color: TEXT, cursor: 'pointer', padding: 0 }
+  const runda = { width: 44, height: 44, display: 'grid', placeItems: 'center', borderRadius: 999, border: '1px solid rgba(240,236,228,0.16)', background: 'none', color: TEXT, cursor: 'pointer', padding: 0 }
 
   return (
-    <div ref={ruta} role="dialog" aria-label="Välj datum för avresa och hemresa" style={{ background: '#151412', border: '1px solid rgba(240,236,228,0.14)', borderRadius: 16, padding: '14px 14px 12px', boxShadow: '0 12px 32px rgba(0,0,0,.55)', maxWidth: 380, fontFamily: 'var(--font-body)', color: TEXT }}>
+    <div ref={ruta} role="dialog" aria-label="Välj datum för avresa och hemresa" style={{ scrollMarginTop: 90, scrollMarginBottom: 96, background: '#151412', border: '1px solid rgba(240,236,228,0.14)', borderRadius: 16, padding: '14px 14px 12px', boxShadow: '0 12px 32px rgba(0,0,0,.55)', maxWidth: 380, fontFamily: 'var(--font-body)', color: TEXT }}>
       <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
         {[['dit', 'Avresa', a], ['hem', 'Hemresa', b]].map(([k, n, v]) => (
           <button key={k} type="button" onClick={() => setValjer(k)} aria-pressed={valjer === k}
@@ -107,24 +129,32 @@ export function Kalender({ dit, hem, min, onKlar, onAvbryt }) {
         <span aria-live="polite" style={{ fontSize: 15, fontWeight: 600 }}>{MANADER[visa.m].replace(/^./, (c) => c.toUpperCase())} {visa.y}</span>
         <button type="button" aria-label="Nästa månad" onClick={() => flytta(1)} style={runda}>{pil(false)}</button>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', rowGap: 2, textAlign: 'center' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '24px repeat(7, minmax(0, 1fr))', rowGap: 2, textAlign: 'center' }}>
+        <span aria-hidden="true" style={{ fontSize: 10.5, color: DOV, padding: '4px 0' }}>v.</span>
         {['M', 'T', 'O', 'T', 'F', 'L', 'S'].map((d, i) => <span key={i} aria-hidden="true" style={{ fontSize: 11, color: DOV, padding: '4px 0', letterSpacing: '0.06em' }}>{d}</span>)}
-        {Array.from({ length: tomma }, (_, i) => <span key={`t${i}`} />)}
-        {Array.from({ length: antal }, (_, i) => {
-          const d = iso(visa.y, visa.m, i + 1)
-          const ande = d === a || d === b
-          const mellan = b && d > a && d < b
-          const forbi = min && d < min
-          return (
-            <span key={d} style={{ display: 'grid', placeItems: 'center', background: mellan || (ande && b) ? 'rgba(212,165,116,0.14)' : 'none', borderRadius: b && d === a ? '999px 0 0 999px' : d === b ? '0 999px 999px 0' : 0 }}>
-              <button type="button" data-dag disabled={forbi} onClick={() => valj(d)} aria-pressed={ande} aria-label={`${datumKort(d)} ${visa.y}`}
-                style={{ width: '100%', maxWidth: 38, aspectRatio: '1', minWidth: 0, borderRadius: 999, border: 0, padding: 0, cursor: forbi ? 'default' : 'pointer', fontSize: 14, fontFamily: 'inherit', fontVariantNumeric: 'tabular-nums', background: ande ? GULD : 'none', color: ande ? '#121110' : forbi ? 'rgba(240,236,228,0.25)' : TEXT, fontWeight: ande ? 600 : 400 }}>
-                {i + 1}
-              </button>
-            </span>
-          )
-        })}
+        {veckor(visa.y, visa.m, tomma, antal).flatMap(({ nr, dagar }) => [
+          // Veckonumret står först på raden: sportlovet sägs i veckor.
+          <span key={`v${nr}-${dagar.find(Boolean)}`} aria-hidden="true" style={{ display: 'grid', placeItems: 'center', fontSize: 11, color: DOV, fontVariantNumeric: 'tabular-nums' }}>{nr}</span>,
+          ...dagar.map((dagNr, i) => {
+            if (!dagNr) return <span key={`t${nr}-${i}`} />
+            const d = iso(visa.y, visa.m, dagNr)
+            const ande = d === a || d === b
+            const mellan = b && d > a && d < b
+            const forbi = min && d < min
+            return (
+              <span key={d} style={{ display: 'grid', placeItems: 'center', background: mellan || (ande && b) ? 'rgba(212,165,116,0.14)' : 'none', borderRadius: b && d === a ? '999px 0 0 999px' : d === b ? '0 999px 999px 0' : 0 }}>
+                <button type="button" data-dag disabled={forbi} onClick={() => valj(d)} aria-pressed={ande} aria-label={`${datumKort(d)} ${visa.y}, vecka ${nr}`}
+                  style={{ width: '100%', maxWidth: 44, height: 44, minWidth: 0, borderRadius: 999, border: 0, padding: 0, cursor: forbi ? 'default' : 'pointer', fontSize: 14.5, fontFamily: 'inherit', fontVariantNumeric: 'tabular-nums', background: ande ? GULD : 'none', color: ande ? '#121110' : forbi ? 'rgba(240,236,228,0.3)' : TEXT, fontWeight: ande ? 600 : 400 }}>
+                  {dagNr}
+                </button>
+              </span>
+            )
+          }),
+        ])}
       </div>
+      <p style={{ margin: '8px 0 0', fontSize: 12.5, color: DOV }}>
+        Sportlov? <a href="/sportlov" target="_blank" rel="noopener" style={{ color: GULD, textDecoration: 'none' }}>Se vilken vecka din kommun har ›</a>
+      </p>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 10 }}>
         <span style={{ fontSize: 12.5, color: DOV }}>{b ? `${natter} ${natter === 1 ? 'natt' : 'nätter'}` : 'Välj dagen du åker hem'}</span>
         <span style={{ display: 'flex', gap: 6 }}>

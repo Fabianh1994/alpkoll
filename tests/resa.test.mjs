@@ -256,7 +256,9 @@ test('transferpriset räknas om från dollar och saknas där vi inte har det', a
   assert.equal(tp.kr, 2100)
   assert.ok(tp.url.startsWith('https://kiwitaxi.com/'))
   assert.equal(transferPris('st-anton', 'INN', { SEK: 11.2 }).kr, null)
-  assert.equal(transferPris('salen', 'SCR', { SEK: 11.2, USD: 1.09 }), null)
+  assert.equal(transferPris('val-thorens', 'GVA', { SEK: 11.2, USD: 1.09 }), null)
+  // Sälen Buss egna pris i kronor, för upp till tre i bilen.
+  assert.deepEqual([transferPris('trysil', 'SCR', null).kr, transferPris('trysil', 'SCR', null).platser], [2310, 3])
 })
 
 test('tåg till Åre får ett ungefärligt spann, inte en summa', async () => {
@@ -267,7 +269,7 @@ test('tåg till Åre får ett ungefärligt spann, inte en summa', async () => {
   assert.equal(k.spannLag, 300)
   assert.equal(k.spannHog, 2600)
   assert.equal(k.ovrigt.length, 0)
-  const okand = kostnad({ satt: 'tag', etapper: sthlm }, { vuxna: 2, slug: 'idre-fjall' }, {}, null)
+  const okand = kostnad({ satt: 'tag', etapper: sthlm }, { vuxna: 2, slug: 'levi' }, {}, null)
   assert.equal(okand.spann.length, 0)
   assert.equal(okand.ovrigt.length, 1)
   // Från Malmö gäller inte Stockholmspriset.

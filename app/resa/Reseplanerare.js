@@ -15,6 +15,7 @@ import { transferPris } from '../../lib/resa/transferpris'
 import { KOLLAT, FRAN_FLYGPLATSEN } from '../../lib/resa/kollektivpris'
 import { ALDERSLIFTKORT, barnensLiftkort } from '../../lib/resa/aldersliftkort'
 import { kronorTal } from '../../lib/pris'
+import { SKIDHYRA } from '../../lib/resa/skidhyra'
 import { kostnad, ditOchHem, bilarFor, STANDARD_FORBRUKNING, STANDARD_LITERPRIS } from '../../lib/resa/kostnad'
 import { nattag } from '../../lib/resa/nattag'
 import { salentaget, KALLA as SALENTAGET_KALLA, SKIDOR as SALENTAGET_SKIDOR, MORA_FRAMME, MORA_AVGANG } from '../../lib/resa/salentaget'
@@ -1208,10 +1209,10 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
             <Partnerlank partner="ttline" sid={`resa-farja-${slug}`} sok={{}} markningStyle={{ margin: '6px 0 2px' }} style={{ color: ACCENT, textDecoration: 'none', whiteSpace: 'nowrap' }}>Se färjorna hos TT-Line ›</Partnerlank>
           </div>
         )}
-        {resa.satt === 'flyg' && setEgnaSkidor && (
+        {(resa.satt === 'flyg' || SKIDHYRA[slug]) && setEgnaSkidor && (
           <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12, minHeight: 44, fontFamily: 'var(--font-body)', fontSize: 14.5, color: TEXT, cursor: 'pointer' }}>
             <input type="checkbox" checked={egnaSkidor} onChange={(e) => setEgnaSkidor(e.target.checked)} style={{ width: 24, height: 24, flexShrink: 0, accentColor: ACCENT }} />
-            Vi tar med egna skidor (skidväska på flyget)
+            {resa.satt === 'flyg' ? 'Vi tar med egna skidor (skidväska på flyget)' : 'Vi tar med egna skidor'}{SKIDHYRA[slug] ? '; annars räknas skidhyran in i veckan' : ''}
           </label>
         )}
         {bil && (
@@ -1244,7 +1245,10 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
           const vuxenKort = Math.round(((liftkort.kr * (vuxna - sen) + (seniorKr || 0) * sen) * dagar) / 6)
           const bk = barn && alder ? barnensLiftkort(slug, alder, (b, v) => kronorTal(b, v, kurser)) : null
           const barnKort = bk ? Math.round((bk.kr * dagar) / 6) : null
-          const kort = vuxenKort + (barnKort || 0)
+          // Hyr sällskapet skidor räknas de vuxnas hyra in där priset är känt.
+          const hyr = !egnaSkidor && SKIDHYRA[slug] ? SKIDHYRA[slug] : null
+          const hyra = hyr ? Math.round((hyr.kr * vuxna * dagar) / 6) : 0
+          const kort = vuxenKort + (barnKort || 0) + hyra
           // Barn vars pris bara står hos orten (SkiStar sätter det per datum).
           const okanda = bk?.okanda?.length ? bk.okanda : null
           const okandaText = okanda ? `${okanda.length === 1 ? 'barnet' : 'barnen'} som är ${okanda.join(' och ')} år` : ''
@@ -1281,6 +1285,12 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
                     )}
                   </>
                 )}
+                {hyr && (
+                  <>
+                    <dt style={{ color: 'rgba(240,236,228,0.8)' }}>Skidhyra {dagar === 6 ? 'sex dagar' : `${dagar} ${dagar === 1 ? 'dag' : 'dagar'}`}, {vuxna} {vuxna === 1 ? 'vuxen' : 'vuxna'}, från {heltal(hyr.kr)} kr per person hos {hyr.bolag}{' '}<Partnerlank partner="direkt" sid={`resa-skidhyra-${slug}`} sok={{ url: hyr.kalla }} markning={null} style={{ color: ACCENT, textDecoration: 'none', fontWeight: 600, whiteSpace: 'nowrap', display: 'inline-block', padding: '4px 0' }}>Källa ›</Partnerlank></dt>
+                    <dd style={{ margin: 0, ...tal }}>ca {tio(hyra)} kr</dd>
+                  </>
+                )}
                 <dt style={{ fontWeight: 600, color: TEXT }}>{resan ? 'Summa' : 'Summa utan resan'}{okanda ? `, utan liftkort för ${okandaText}` : ''}</dt>
                 <dd style={{ margin: 0, fontWeight: 600, color: TEXT, ...tal }}>{ca(lag + kort, hog + kort)} kr</dd>
                 {medTr && (
@@ -1304,7 +1314,7 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
                 {dagar < 6 ? `Liftkortet är räknat som ${dagar === 1 ? 'en sjättedel' : `${dagar} sjättedelar`} av ortens veckopris; kort för färre dagar kostar oftast lite mer per dag. ` : 'Liftkortet är ortens pris för en vecka i huvudsäsong. '}
                 {barn ? '' : regler?.senior?.ingen ? 'Orten har inget seniorpris. ' : seniorKr ? `Seniorer från ${regler.senior.fran} år betalar ca ${tio(seniorKr)} kr för sex dagar; välj nedanför hur många ni är. ` : regler?.senior ? `Seniorer från ${regler.senior.fran} år har ett lägre pris hos orten. ` : 'Seniorer kan ha ett annat pris. '}
                 {regler?.not ? `${regler.not} ` : ''}
-                Andra veckor kan ha ett annat pris. Boende och skidhyra tillkommer{tillkommer.length ? ', liksom det som står under Ingår inte' : ''}.
+                Andra veckor kan ha ett annat pris. {hyr ? `Skidhyran är bolagets lägsta onlinepris för enklaste paketet och blir dyrare i högsäsong${barn ? '; barnens hyra tillkommer' : ''}. Boende tillkommer` : 'Boende och skidhyra tillkommer'}{tillkommer.length ? ', liksom det som står under Ingår inte' : ''}.
               </p>
               {seniorKr && vuxna > 0 && !barn && (
                 <div style={{ fontFamily: 'var(--font-body)', fontSize: 15, color: dov, margin: '10px 0 0', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -1873,14 +1883,21 @@ function beskriv(e, ort, antal, barn = 0, kurser = null) {
           <div style={{ marginTop: 10 }}>
             <p style={{ fontFamily: 'var(--font-body)', fontSize: 14.5, color: 'rgba(240,236,228,0.66)', lineHeight: 1.55, margin: '0 0 8px' }}>
               {e.extra ? 'Delad transfer bokas i förväg och stannar ofta vid flera hotell, så tiden är en uppskattning. Egen taxi går fortare.' : (e.till?.kod ? 'Egen taxi till flygplatsen bokas i förväg till fast pris.' : 'Egen taxi från flygplatsen bokas i förväg till fast pris. Hyrbil går också.')}
-              {tp && ` Hos Kiwitaxi kostar egen taxi på den här sträckan från ${tp.kr ? `ca ${heltal(tp.kr)} kr` : `${tp.usd} dollar`} per bil (${tp.kr ? `${tp.usd} dollar, ` : ''}deras lägsta pris ${manad(tp.per)}, för upp till fyra med bagage). `}
+              {tp && tp.bolag !== 'Kiwitaxi' && ` Hos ${tp.bolag} kostar egen bil på den här sträckan från ${heltal(tp.kr)} kr för upp till ${tp.platser} personer. ${tp.delad}. `}
+              {tp && tp.bolag === 'Kiwitaxi' && ` Hos Kiwitaxi kostar egen taxi på den här sträckan från ${tp.kr ? `ca ${heltal(tp.kr)} kr` : `${tp.usd} dollar`} per bil (${tp.kr ? `${tp.usd} dollar, ` : ''}deras lägsta pris ${manad(tp.per)}, för upp till fyra med bagage). `}
               {tp && <Partnerlank partner="direkt" sok={{ url: tp.url }} markning={null} style={{ color: ACCENT, textDecoration: 'none', whiteSpace: 'nowrap', display: 'inline-block', padding: '12px 0', margin: '-12px 0' }}>Källa ›</Partnerlank>}
               {antal > 4 && ` Ni är ${antal}: en vanlig taxi tar fyra med skidor, så boka en minibuss (upp till åtta) eller ${Math.ceil(antal / 4)} bilar.`}
               {e.km > 150 && ' Över 15 mil blir taxi dyrt; hyrbil från flygplatsen är ofta billigare för ett sällskap.'}
             </p>
-            <Partnerlank partner="kiwitaxi" sid={`resa-transfer-${ort.slug}`} style={knappLiten} markningStyle={{ marginBottom: 6 }}>
-              Boka transfer hos Kiwitaxi ›
-            </Partnerlank>
+            {tp && tp.bolag !== 'Kiwitaxi' ? (
+              <Partnerlank partner="direkt" sid={`resa-transfer-${ort.slug}`} sok={{ url: tp.url }} markning={null} style={knappLiten}>
+                Boka hos {tp.bolag} ›
+              </Partnerlank>
+            ) : (
+              <Partnerlank partner="kiwitaxi" sid={`resa-transfer-${ort.slug}`} style={knappLiten} markningStyle={{ marginBottom: 6 }}>
+                Boka transfer hos Kiwitaxi ›
+              </Partnerlank>
+            )}
           </div>
         ),
       }

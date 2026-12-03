@@ -15,7 +15,7 @@ import { transferPris } from '../../lib/resa/transferpris'
 import { KOLLAT, FRAN_FLYGPLATSEN } from '../../lib/resa/kollektivpris'
 import { ALDERSLIFTKORT, barnensLiftkort } from '../../lib/resa/aldersliftkort'
 import { kronorTal } from '../../lib/pris'
-import { kostnad, bilarFor, STANDARD_FORBRUKNING, STANDARD_LITERPRIS } from '../../lib/resa/kostnad'
+import { kostnad, ditOchHem, bilarFor, STANDARD_FORBRUKNING, STANDARD_LITERPRIS } from '../../lib/resa/kostnad'
 import { nattag } from '../../lib/resa/nattag'
 import { salentaget, KALLA as SALENTAGET_KALLA, SKIDOR as SALENTAGET_SKIDOR, MORA_FRAMME, MORA_AVGANG } from '../../lib/resa/salentaget'
 
@@ -665,6 +665,8 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
             ))}
           </div>
 
+          <Jamforelse resor={resor} andra={andraHallet} hemat={hemat} antal={antal} barn={barn} land={ort.land} slug={ort.slug} egnaSkidor={egnaSkidor} bilInst={bilInst} kurser={kurser} />
+
           <Salentaget ort={ort} hem={sokt?.hem || hem} mal={sokt?.mal || mal} datum={hemat ? visHem : visDatum} hemat={hemat} utresa={visDatum} />
 
           <div className="resa-yta" id="resa-panel" role="tabpanel" aria-labelledby={`resa-flik-${riktning}${valt ? ` resa-satt-${valt}` : ''}`}>
@@ -810,6 +812,50 @@ function Boende({ ort, boende, alder = null, sen = null, framme: framDag, datum:
           </div>
         )}
       </div>
+    </section>
+  )
+}
+
+// ── Jämförelsen ─────────────────────────────────────────────────────────
+
+/**
+ * Bil, tåg och flyg sida vid sida: resan dit och hem för hela sällskapet,
+ * räknad på samma sätt som under Vad kostar resan, utan liftkort och boende.
+ */
+function Jamforelse({ resor, andra, hemat, antal, barn, land, slug, egnaSkidor, bilInst, kurser }) {
+  const vuxna = antal - barn
+  const bil = bilTal(bilInst, antal)
+  const rader = SATT.filter((s) => resor?.[s] && !resor[s].saknas && Number.isFinite(resor[s].start)).map((s) => {
+    const r = resor[s]
+    const a = andra(s)
+    const k = kostnad(r, { vuxna, barn, land, slug, egnaSkidor, hemat }, bil, kurser)
+    const ak = a && !a.saknas ? kostnad(a, { vuxna, barn, land, slug, egnaSkidor, hemat: !hemat }, bil, kurser) : null
+    const t = ditOchHem(k, ak, s === 'bil')
+    const tillkommer = new Set([...k.ovrigt, ...(ak?.ovrigt || [])].map(somTillkommer)).size
+    return { s, r, ...t, tillkommer }
+  })
+  if (rader.length < 2) return null
+  const tio = (x) => heltal(Math.round(x / 10) * 10)
+  const belopp = (x, y, del = 1) => (Math.round(x / del / 10) === Math.round(y / del / 10) ? `ca ${tio(x / del)} kr` : `${tio(x / del)}–${tio(y / del)} kr`)
+  return (
+    <section style={{ margin: '14px 0 0', padding: '12px 16px', background: '#1c1a17', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 10, fontFamily: 'var(--font-body)' }}>
+      <h3 style={{ ...etikett, margin: '0 0 8px' }}>Resan dit och hem för {antal === 1 ? 'dig' : `er ${antal}`}</h3>
+      <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '8px 14px', fontSize: 15, lineHeight: 1.4 }}>
+        {rader.map((x) => (
+          <div key={x.s} style={{ display: 'contents' }}>
+            <dt style={{ color: TEXT, fontWeight: 600 }}>{sattNamn(x.r)}</dt>
+            <dd style={{ margin: 0, color: 'rgba(240,236,228,0.85)', fontVariantNumeric: 'tabular-nums' }}>
+              {x.hog > 0 ? belopp(x.lag, x.hog) : 'pris hos bolagen'}
+              {x.hog > 0 && antal > 1 && <span style={{ color: 'rgba(240,236,228,0.66)' }}>{` (${belopp(x.lag, x.hog, antal)} per person)`}</span>}
+              {x.hog > 0 && x.tillkommer > 0 && <span style={{ color: 'rgba(240,236,228,0.66)' }}>{` + ${x.tillkommer === 1 ? 'en sak' : `${x.tillkommer} saker`} utan pris`}</span>}
+              {x.hog > 0 && x.gissadHem && <span style={{ color: 'rgba(240,236,228,0.66)' }}>{hemat ? ', utresan räknad som hemresan' : ', hemresan räknad som utresan'}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p style={{ margin: '8px 0 0', fontSize: 14, color: 'rgba(240,236,228,0.66)', lineHeight: 1.5 }}>
+        Utan liftkort och boende. Det som saknar pris står under Vad kostar resan för varje färdsätt.
+      </p>
     </section>
   )
 }
@@ -1134,16 +1180,7 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
           const andraK = andraHallet && !andraHallet.saknas
             ? kostnad(andraHallet, { vuxna, barn, land, slug, egnaSkidor, hemat: !hemat }, { forbrukning, literpris, bilar }, kurser)
             : null
-          const andraOk = andraK && !andraK.ofullstandig && andraK.summa + andraK.spannHog > 0
-          const saknas = k.ofullstandig || (andraK && andraK.ofullstandig)
-          // Bilen: vägen hem när den är uträknad, så att summan blir densamma
-          // under Dit och Hem; vinjetten räknas en gång.
-          const bas = k.summa > 0 ? Math.round(k.summa + (bil
-            ? (andraOk ? andraK.summa - Math.min(k.engang || 0, andraK.engang || 0) : k.summa - (k.engang || 0))
-            : andraOk ? andraK.summa : k.summa)) : 0
-          const lag = saknas ? 0 : bas + k.spannLag + (andraOk ? andraK.spannLag : k.spannLag)
-          const hog = saknas ? 0 : bas + k.spannHog + (andraOk ? andraK.spannHog : k.spannHog)
-          const gissadHem = !bil && !andraOk
+          const { lag, hog, andraOk, gissadHem } = ditOchHem(k, andraK, bil)
           const resan = hog > 0
           // Liftkort för resans skiddagar, högst sex; veckopriset delat per dag
           // när resan är kortare.

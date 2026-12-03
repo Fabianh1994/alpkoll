@@ -1886,7 +1886,7 @@ function beskriv(e, ort, antal, barn = 0, kurser = null) {
               {tp && tp.bolag !== 'Kiwitaxi' && ` Hos ${tp.bolag} kostar egen bil på den här sträckan från ${heltal(tp.kr)} kr för upp till ${tp.platser} personer. ${tp.delad}. `}
               {tp && tp.bolag === 'Kiwitaxi' && ` Hos Kiwitaxi kostar egen taxi på den här sträckan från ${tp.kr ? `ca ${heltal(tp.kr)} kr` : `${tp.usd} dollar`} per bil (${tp.kr ? `${tp.usd} dollar, ` : ''}deras lägsta pris ${manad(tp.per)}, för upp till fyra med bagage). `}
               {tp && <Partnerlank partner="direkt" sok={{ url: tp.url }} markning={null} style={{ color: ACCENT, textDecoration: 'none', whiteSpace: 'nowrap', display: 'inline-block', padding: '12px 0', margin: '-12px 0' }}>Källa ›</Partnerlank>}
-              {antal > 4 && ` Ni är ${antal}: en vanlig taxi tar fyra med skidor, så boka en minibuss (upp till åtta) eller ${Math.ceil(antal / 4)} bilar.`}
+              {tp && tp.bolag !== 'Kiwitaxi' ? (antal > tp.platser && ` Ni är ${antal}, så det blir ${Math.ceil(antal / tp.platser)} bilar, eller den gemensamma transferen.`) : antal > 4 && ` Ni är ${antal}: en vanlig taxi tar fyra med skidor, så boka en minibuss (upp till åtta) eller ${Math.ceil(antal / 4)} bilar.`}
               {e.km > 150 && ' Över 15 mil blir taxi dyrt; hyrbil från flygplatsen är ofta billigare för ett sällskap.'}
             </p>
             {tp && tp.bolag !== 'Kiwitaxi' ? (

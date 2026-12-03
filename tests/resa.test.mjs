@@ -192,6 +192,19 @@ test('flygresan tar upp parkeringen vid flygplatsen hemma', () => {
   assert.equal(k.rader.find((x) => /^Flyget/.test(x.namn)).kr, 2000)
 })
 
+test('delad transfer räknas med bolagets pris per person, inte som egen taxi', () => {
+  const t = kl('07:00')
+  const resa = {
+    satt: 'flyg', hemat: false, flyget: { pris: 1000 }, flyg: { till: { kod: 'SCR' } }, vidare: { valt: 'taxi', taxiExtra: 30 },
+    etapper: [{ typ: 'bil', start: t, slut: t + 40 * MIN }, { typ: 'flyg', till: { kod: 'SCR' }, start: t + 2 * 3600000, slut: t + 4 * 3600000 }, { typ: 'transfer', start: t + 5 * 3600000, slut: t + 6 * 3600000 }],
+  }
+  const k = kostnad(resa, { vuxna: 2, slug: 'trysil' }, {}, null)
+  assert.ok(!k.rader.some((x) => /taxi/i.test(x.namn)))
+  assert.equal(k.spann.find((x) => /Delad transfer/.test(x.namn))?.lag, 750)
+  const egen = kostnad({ ...resa, vidare: { valt: 'taxi', taxiExtra: 0 } }, { vuxna: 2, slug: 'trysil' }, {}, null)
+  assert.equal(egen.rader.find((x) => /taxi/i.test(x.namn))?.kr, 2310)
+})
+
 test('datum: bara riktiga datum med rimligt år', () => {
   assert.equal(giltigtDatum('2027-02-20'), true)
   assert.equal(giltigtDatum('2028-02-29'), true)

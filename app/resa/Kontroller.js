@@ -3,7 +3,7 @@
 // stället för Googles vita och en svensk datumväljare i stället för
 // webbläsarens. Används av reseplaneraren och kartsidan.
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 const GULD = '#D4A574'
 const TEXT = '#f0ece4'
@@ -135,3 +135,159 @@ export function Kalender({ dit, hem, min, onKlar, onAvbryt }) {
     </div>
   )
 }
+
+/**
+ * En lista i Alpkolls stil i stället för webbläsarens <select> och
+ * tidsväljare (Fabian 2026-12-03: Windows visade en blå klockruta och en vit
+ * lista med fel typsnitt). Fungerar med tangentbord som en vanlig lista:
+ * pilar, Home/End, Enter eller mellanslag väljer, Escape stänger, och en
+ * bokstav eller siffra hoppar till det första valet som börjar så.
+ */
+export function Valjare({ value, alternativ, onChange, etikett, etikettId, className = '', disabled = false, ikon = null }) {
+  const id = useId()
+  const [oppen, setOppen] = useState(false)
+  // Listan öppnas uppåt när det inte får plats under knappen, t.ex. längst ner i kartpanelen.
+  const [lage, setLage] = useState({ upp: false, max: 264 })
+  const valtIndex = Math.max(0, alternativ.findIndex((a) => a.value === value))
+  const [aktiv, setAktiv] = useState(valtIndex)
+  const knapp = useRef(null)
+  const lista = useRef(null)
+  const ruta = useRef(null)
+
+  useEffect(() => {
+    if (!oppen) return
+    const ute = (e) => { if (!ruta.current?.contains(e.target)) setOppen(false) }
+    document.addEventListener('pointerdown', ute)
+    return () => document.removeEventListener('pointerdown', ute)
+  }, [oppen])
+
+  useEffect(() => {
+    if (!oppen) return
+    lista.current?.focus()
+    const el = lista.current?.querySelector(`[data-i="${aktiv}"]`)
+    if (el) el.scrollIntoView({ block: 'nearest' })
+  }, [oppen, aktiv])
+
+  const oppna = () => {
+    const r = knapp.current?.getBoundingClientRect()
+    if (r) {
+      // Räkna med den närmaste rutan som klipper innehållet (kartpanelen på
+      // mobilen), annars med fönstret minus menyn överst och flikarna nederst.
+      let topp = 76
+      let botten = window.innerHeight - 76
+      for (let el = knapp.current.parentElement; el && el !== document.body; el = el.parentElement) {
+        const st = getComputedStyle(el)
+        if (/(auto|scroll|hidden|clip)/.test(st.overflowY)) {
+          const b = el.getBoundingClientRect()
+          topp = Math.max(topp, b.top + 8)
+          botten = Math.min(botten, b.bottom - 8)
+          break
+        }
+      }
+      const under = botten - r.bottom - 6
+      const over = r.top - topp - 6
+      const upp = under < 220 && over > under
+      setLage({ upp, max: Math.max(120, Math.min(264, upp ? over : under)) })
+    }
+    setAktiv(valtIndex)
+    setOppen(true)
+  }
+  const stang = (fokus = true) => { setOppen(false); if (fokus) knapp.current?.focus() }
+  const valj = (i) => { const a = alternativ[i]; if (a && a.value !== value) onChange(a.value); stang() }
+
+  const tangent = (e) => {
+    const sist = alternativ.length - 1
+    if (e.key === 'ArrowDown') { e.preventDefault(); setAktiv((i) => Math.min(sist, i + 1)) }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setAktiv((i) => Math.max(0, i - 1)) }
+    else if (e.key === 'Home') { e.preventDefault(); setAktiv(0) }
+    else if (e.key === 'End') { e.preventDefault(); setAktiv(sist) }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); valj(aktiv) }
+    else if (e.key === 'Escape') { e.preventDefault(); stang() }
+    else if (e.key === 'Tab') stang(false)
+    else if (e.key.length === 1) {
+      const k = e.key.toLowerCase()
+      const i = alternativ.findIndex((a, n) => n > aktiv && a.label.toLowerCase().startsWith(k))
+      const j = i >= 0 ? i : alternativ.findIndex((a) => a.label.toLowerCase().startsWith(k))
+      if (j >= 0) setAktiv(j)
+    }
+  }
+
+  const vald = alternativ[valtIndex]
+  return (
+    <div className="valj-ruta" ref={ruta}>
+      <button
+        type="button"
+        ref={knapp}
+        className={`resa-input valj-knapp ${className}`}
+        disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={oppen}
+        aria-controls={oppen ? `${id}-lista` : undefined}
+        aria-label={etikett ? `${etikett}: ${vald?.label ?? ''}` : undefined}
+        aria-labelledby={etikett ? undefined : `${etikettId} ${id}-text`}
+        onClick={() => (oppen ? stang() : oppna())}
+        onKeyDown={(e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); oppna() } }}
+      >
+        {ikon && <span className="valj-ikon" aria-hidden="true">{ikon}</span>}
+        <span id={`${id}-text`} className="valj-text">{vald?.label}</span>
+        <svg className="valj-pil" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+      </button>
+      {oppen && (
+        <ul
+          ref={lista}
+          id={`${id}-lista`}
+          role="listbox"
+          tabIndex={-1}
+          className={`valj-lista${lage.upp ? ' upp' : ''}`}
+          style={{ maxHeight: lage.max }}
+          aria-label={etikett}
+          aria-labelledby={etikett ? undefined : etikettId}
+          aria-activedescendant={`${id}-${aktiv}`}
+          onKeyDown={tangent}
+        >
+          {alternativ.map((a, i) => (
+            <li
+              key={String(a.value)}
+              id={`${id}-${i}`}
+              data-i={i}
+              role="option"
+              aria-selected={i === valtIndex}
+              className={`valj-rad${i === aktiv ? ' aktiv' : ''}${i === valtIndex ? ' vald' : ''}`}
+              onPointerMove={() => setAktiv(i)}
+              onClick={() => valj(i)}
+            >
+              {a.label}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/** Klockslag var kvart, "07.00", för Valjare. */
+export const KVARTAR = Array.from({ length: 96 }, (_, i) => {
+  const t = `${String(Math.floor(i / 4)).padStart(2, '0')}:${String((i % 4) * 15).padStart(2, '0')}`
+  return { value: t, label: t.replace(':', '.') }
+})
+
+export const VALJ_CSS = `
+.valj-ruta { position: relative; min-width: 0; }
+.valj-knapp { display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; }
+.valj-knapp:disabled { cursor: default; opacity: .55; }
+.valj-knapp[aria-expanded="true"] { border-color: ${GULD}; }
+.valj-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.valj-ikon { display: grid; color: ${GULD}; }
+.valj-pil { flex: none; color: ${DOV}; transition: transform .15s; }
+.valj-knapp[aria-expanded="true"] .valj-pil { transform: rotate(180deg); color: ${GULD}; }
+.valj-lista {
+  position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; min-width: 100%; max-height: 264px; overflow-y: auto;
+  margin: 0; padding: 6px; list-style: none; box-sizing: border-box; outline: none;
+  background: #1c1a17; border: 1px solid rgba(212,165,116,0.35); border-radius: 10px; box-shadow: 0 14px 34px rgba(0,0,0,0.5);
+  font-family: var(--font-body); font-size: 15px; color: ${TEXT};
+}
+.valj-lista.upp { top: auto; bottom: calc(100% + 6px); }
+.valj-rad { padding: 10px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap; min-height: 22px; }
+.valj-rad.aktiv { background: rgba(212,165,116,0.14); }
+.valj-rad.vald { color: ${GULD}; font-weight: 600; }
+`

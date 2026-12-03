@@ -114,7 +114,7 @@ export function Kalender({ dit, hem, min, onKlar, onAvbryt, rulla = true }) {
   const runda = { width: 44, height: 44, display: 'grid', placeItems: 'center', borderRadius: 999, border: '1px solid rgba(240,236,228,0.16)', background: 'none', color: TEXT, cursor: 'pointer', padding: 0 }
 
   return (
-    <div ref={ruta} role="dialog" aria-label="Välj datum för avresa och hemresa" style={{ scrollMarginTop: 90, scrollMarginBottom: 96, background: '#151412', border: '1px solid rgba(240,236,228,0.14)', borderRadius: 16, padding: '14px 14px 12px', boxShadow: '0 12px 32px rgba(0,0,0,.55)', maxWidth: 380, fontFamily: 'var(--font-body)', color: TEXT }}>
+    <div ref={ruta} role="dialog" aria-label="Välj datum för avresa och hemresa" style={{ scrollMarginBottom: 96, background: '#151412', border: '1px solid rgba(240,236,228,0.14)', borderRadius: 16, padding: '14px 14px 12px', boxShadow: '0 12px 32px rgba(0,0,0,.55)', maxWidth: 380, fontFamily: 'var(--font-body)', color: TEXT }}>
       <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
         {[['dit', 'Avresa', a], ['hem', 'Hemresa', b]].map(([k, n, v]) => (
           <button key={k} type="button" onClick={() => setValjer(k)} aria-pressed={valjer === k}

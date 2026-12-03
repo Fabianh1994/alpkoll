@@ -335,3 +335,12 @@ test('Snälltåget till Sälen blir en egen resa de lördagar det går', async (
   // Söndag: inget tåg.
   assert.equal(await planeraSalentag({}, sthlm, salen, '2027-02-07'), null)
 })
+
+test('Booking: flera rum för stora sällskap och lägst pris först', () => {
+  const u = (o) => new URL(new URL(bookingUrl('Sälen', o)).searchParams.get('url') || bookingUrl('Sälen', o)).searchParams
+  assert.equal(u({ vuxna: 8, barn: 0 }).get('no_rooms'), '1')
+  assert.equal(u({ vuxna: 8, barn: 0, rum: 4 }).get('no_rooms'), '4')
+  assert.equal(u({ vuxna: 2, barn: 3, rum: 4 }).get('no_rooms'), '2')
+  assert.equal(u({ vuxna: 2, ordning: 'pris' }).get('order'), 'price')
+  assert.equal(u({ vuxna: 2 }).get('order'), null)
+})

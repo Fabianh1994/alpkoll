@@ -592,7 +592,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
       </form>
 
       {resor && (
-        <div ref={resultat} style={{ scrollMarginTop: 80 }}>
+        <div ref={resultat}>
           <div className="resa-riktning" role="tablist" aria-label="Dit eller hem" onKeyDown={pilar}>
             {[['dit', `Dit · ${dag(svenskTid(visDatum, sokt?.tid || tid))}`], ['hem', `Hem · ${dag(svenskTid(visHem, hemTid))}`]].map(([r, text]) => (
               <button
@@ -799,6 +799,14 @@ function Boende({ ort, boende, alder = null, sen = null, framme: framDag, datum:
   const senare = avresa && hemDatum && framDag && framDag > avresa && framDag < hemDatum
   const datum = senare ? framDag : avresa
   const natter = datum && hemDatum ? Math.round((Date.parse(hemDatum) - Date.parse(datum)) / 86400000) : 0
+  const vuxna = antal - barn
+  // Stora sällskap får välja mellan ett boende för alla och flera hotellrum.
+  const [rumVal, setRum] = useState(1)
+  const [ordning, setOrdning] = useState('booking')
+  const rum = Math.min(rumVal, Math.max(1, vuxna))
+  const rumAlt = antal >= 5 && vuxna >= 2
+    ? [{ value: 1, label: 'Ett boende för alla' }, ...Array.from({ length: Math.min(vuxna, 5) - 1 }, (_, i) => ({ value: i + 2, label: `${i + 2} rum` }))]
+    : null
   return (
     <section style={{ marginTop: 34, background: KORT, border: '1px solid rgba(255,255,255,0.07)', borderRadius: 14, padding: 'clamp(18px, 3vw, 26px)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
       <div style={{ minWidth: 0, flex: '1 1 320px' }}>
@@ -810,9 +818,28 @@ function Boende({ ort, boende, alder = null, sen = null, framme: framDag, datum:
           {sen ? `${antal === 1 ? 'Du' : 'Ni'} är framme först ${sen}, så kolla att boendet tar emot sen incheckning. ` : ''}
           Har du redan bokat? Lägg till adressen ovanför, så går resan ända fram.
         </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 18px', marginTop: 12 }}>
+          {rumAlt && (
+            <label style={{ display: 'grid', gap: 4, fontSize: 14, color: 'rgba(240,236,228,0.7)' }}>
+              <span id="boende-rum-etikett">Rum</span>
+              <Valjare etikettId="boende-rum-etikett" value={rum} alternativ={rumAlt} onChange={setRum} />
+            </label>
+          )}
+          <label style={{ display: 'grid', gap: 4, fontSize: 14, color: 'rgba(240,236,228,0.7)' }}>
+            <span id="boende-ordning-etikett">Ordning</span>
+            <Valjare etikettId="boende-ordning-etikett" value={ordning} alternativ={[{ value: 'booking', label: 'Bookings förslag' }, { value: 'pris', label: 'Lägst pris först' }]} onChange={setOrdning} />
+          </label>
+        </div>
+        {rumAlt && (
+          <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, lineHeight: 1.55, color: 'rgba(240,236,228,0.65)', margin: '8px 0 0' }}>
+            {rum === 1
+              ? 'Ett boende för alla ger mest stugor och lägenheter. Vill ni bo på hotell, välj hur många rum ni behöver.'
+              : `Booking söker ${rum} rum för ${antal} personer och fördelar er själv; ni kan ändra det på Bookings sida.`}
+          </p>
+        )}
       </div>
       <div>
-        <Partnerlank sid={`resa-boende-${ort.slug}`} sok={{ destination: boende, ...(datum ? { checkin: datum, checkout: hemDatum } : {}), vuxna: antal - barn, barn, alder }} style={{ display: 'inline-block', fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 600, color: '#121110', background: ACCENT, borderRadius: 8, padding: '12px 18px', textDecoration: 'none' }}>
+        <Partnerlank sid={`resa-boende-${ort.slug}`} sok={{ destination: boende, ...(datum ? { checkin: datum, checkout: hemDatum } : {}), vuxna, barn, alder, rum, ordning }} style={{ display: 'inline-block', fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 600, color: '#121110', background: ACCENT, borderRadius: 8, padding: '12px 18px', textDecoration: 'none' }}>
           Sök boende på Booking ›
         </Partnerlank>
         {ROLFS[ort.slug] && (
@@ -2234,7 +2261,6 @@ export const CSS = VALJ_CSS + `
   font-family: var(--font-body); font-size: 16px; outline: none; transition: border-color .15s;
 }
 .resa-input:focus { border-color: #D4A574; }
-.resa-adress { scroll-margin-top: 96px; }
 .resa-litet { width: 72px; padding: 7px 8px; font-size: 14px; }
 .resa-input::placeholder { color: rgba(240,236,228,0.35); }
 .resa-knapp {

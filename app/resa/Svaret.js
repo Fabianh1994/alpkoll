@@ -8,6 +8,7 @@ import { flygplats } from '../../lib/resa/flygplatser'
 import { medResenarer } from '../../lib/resa/val'
 import { transferPris } from '../../lib/resa/transferpris'
 import { ca } from '../../lib/resa/veckan'
+import { TILL_FLYGPLATSEN, galler } from '../../lib/resa/kollektivpris'
 
 // Svaret överst i reseplaneraren: rådet i en mening, vad hela veckan
 // kostar, resdagen på några rader och sedan "Boka i den här ordningen".
@@ -57,18 +58,20 @@ export function saknasText(lista) {
     if (/skidbagage|skidv/.test(x)) return 'skidväskan'
     if (/resväska/.test(x)) return 'en extra resväska'
     if (/^parkeringen/.test(x)) return 'parkeringen vid flygplatsen'
-    if (/transfer/.test(x) || /^tåg eller buss till flygplatsen$/.test(x)) return 'transfern dit och hem'
     if (/flygplatsen hemma|hem från flygplatsen/.test(x)) return 'tåget till flygplatsen'
-    if (/flygplatsen/.test(x)) return 'bussen eller tåget från flygplatsen'
+    if (/transfer|flygplatsen/.test(x)) return 'vidare'
     if (/hotell/.test(x)) return 'hotellnätterna på vägen'
     if (/vägavgift/.test(x)) return 'vägavgifterna'
     if (/färjan|storebælt/i.test(x)) return 'färjan'
     if (/biljetterna/.test(x)) return 'biljetterna'
-    if (/^liftkort för (barnet|barnen) som är/.test(x)) return x.replace(/^liftkort/, 'liftkortet').replace(/\s*\(.*$/, '')
+    if (/^liftkort för (barnet|barnen) som är/.test(x)) return x.replace(/^liftkort/, /^liftkort för barnen/.test(x) ? 'liftkorten' : 'liftkortet').replace(/\s*\(.*$/, '')
     if (/liftkort/.test(x)) return 'barnens liftkort'
     return x.replace(/\s*\(.*$/, '')
   }
-  const u = [...new Set(lista.map(namn))]
+  // Vägen mellan flygplatsen och orten: "transfern dit och hem" bara när båda saknar pris.
+  const vidare = lista.filter((x) => namn(x) === 'vidare')
+  const vidareText = vidare.length > 1 ? 'transfern dit och hem' : /till flygplatsen/.test(vidare[0] || '') ? 'transfern hem' : 'transfern'
+  const u = [...new Set(lista.map((x) => (namn(x) === 'vidare' ? vidareText : namn(x))))]
   return u.length > 1 ? `${u.slice(0, -1).join(', ')} och ${u[u.length - 1]}` : u[0] || ''
 }
 
@@ -150,7 +153,7 @@ export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, 
     `${rubrik}, ${antal} ${antal === 1 ? 'person' : 'personer'}:`,
     radMening(dit, { antal, bilar }),
     `Dit: hemifrån ${klocka(dit.start)}, framme ${framSammaDag ? '' : `${vardag(dit.slut, ortZon)} `}${klocka(dit.slut)}.`,
-    hem && !hem.saknas ? `Hem: från ${ort.namn} ${klocka(hem.start)}, hemma ${dagarSenare(hem.start, hem.slut) ? `${vardag(hem.slut, 'Europe/Stockholm')} ` : ''}${klocka(hem.slut)}${trAnnan ? ` (flyg från ${fpNamn(hemFlyg.fran?.kod, hemFlyg.fran?.namn)})` : ''}.` : '',
+    hem && !hem.saknas ? `Hem: från ${ort.namn} ${klocka(hem.start)}, hemma ${dagarSenare(hem.start, hem.slut) ? `${vardag(hem.slut, 'Europe/Stockholm')} ` : ''}${klocka(hem.slut)}${trAnnan ? ` med flyget från ${fpNamn(hemFlyg.fran?.kod, hemFlyg.fran?.namn)}; biljetten tur och retur via ${fpNamn(v.medTr.till)} har andra tider` : ''}.` : '',
     resanKand ? `${ingar.replace(/^Resan dit och hem/, 'Resan')} ${kr(v.lag, v.hog)}${perPerson ? ` (${kr(v.lag, v.hog, antal)} per person)` : ''}, boende tillkommer${saknas.length ? `, liksom ${saknasText(saknas)}` : ''}.`.replace(/\u00a0/g, ' ') : '',
   ].filter(Boolean).join('\n')
 
@@ -302,12 +305,13 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
     if (forsta) {
       const arBil = forsta.typ === 'bil'
       // Till Arlanda visar vi det billigaste först, Flygbussarna, inte bara den väg Google valde.
-      const arlanda = !arBil && flygE.fran?.kod === 'ARN'
+      const arlanda = !arBil && flygE.fran?.kod === 'ARN' && galler(TILL_FLYGPLATSEN.ARN, dit.etapper[0]?.fran)
+      const hd = del('hemma')
       steg.push({
         id: 'hemma',
         vad: `Till ${fpNamn(flygE.fran?.kod, flygE.fran?.namn)}`,
         hur: arlanda
-          ? 'Flygbussarna från Cityterminalen är billigast: 129 kr per vuxen och väg, ca 45 min, så åk lite tidigare än tiden ovan. Priset här är dit och hem för er alla. Pendeltåget kostar ca 200 kr med Arlandas avgift, Arlanda Express 199–349 kr.'
+          ? `Flygbussarna från Cityterminalen är billigast av de tre: 129 kr per vuxen och väg, ca 45 min, så åk lite tidigare än tiden ovan.${hd?.hog > 0 ? ' Priset här är dit och hem för er alla.' : ''} Pendeltåget kostar ca 200 kr med Arlandas avgift, Arlanda Express 199–349 kr.`
           : arBil ? (harBil ? `Bil till flygplatsen, ${langd(forsta.min)}. Parkeringen tillkommer.` : `Tåg eller buss till flygplatsen, eller skjuts. Tiden ovan räknar med bil, ca ${langd(forsta.min)}.`) : `${forsta.linje && !/^\d+$/.test(forsta.linje) ? forsta.linje : forsta.bolag || 'Tåg'} från ${forsta.fran?.namn}, dit och hem.`,
         d: del('hemma'),
         lank: arlanda ? { partner: 'direkt', url: 'https://www.flygbussarna.se/', text: 'Biljett hos Flygbussarna' } : !arBil && forsta.lank ? { partner: 'direkt', url: forsta.lank, text: `Biljett hos ${forsta.bolag}` } : (arBil && harBil && flygE.fran?.kod === 'ARN' ? { partner: 'lindskrog', text: 'Parkering vid Arlanda' } : null),
@@ -363,7 +367,9 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
   if (boende) {
     // Boendet börjar den dag ni är framme, inte den dag ni åker (natt på vägen).
     const framDag = new Intl.DateTimeFormat('sv-SE', { timeZone: ortZon, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(dit.slut))
-    const checkin = datum && framDag > datum ? framDag : datum
+    // Landar man efter midnatt behövs ändå en säng natten innan, och checkin får aldrig nå hemresan.
+    const framTimme = Number(new Intl.DateTimeFormat('sv-SE', { timeZone: ortZon, hour: 'numeric', hourCycle: 'h23' }).format(new Date(dit.slut)))
+    const checkin = datum && framDag > datum && framTimme >= 5 && (!hemDatum || framDag < hemDatum) ? framDag : datum
     const natter = checkin && hemDatum ? Math.round((Date.parse(hemDatum) - Date.parse(checkin)) / 86400000) : nattAntal
     steg.push({
       id: 'boende',

@@ -57,7 +57,8 @@ export default async function ResaSida({ params }) {
   // (samma villkor som på ortsidan) och får optimeras av next/image.
   const bilder = await getOrtbilder(r.slug)
   const hjalte = bilder[0]?.position === 0 && bilder[0].url === r.image_url ? bilder[0] : null
-  if (hjalte && farOptimeras(hjalte.url)) ort.bild = { url: hjalte.url, alt: hjalte.alt || r.name, kredit: kreditering(hjalte), kalla: hjalte.source_page || null }
+  const kredit = hjalte ? kreditering(hjalte) : null
+  if (hjalte && kredit && farOptimeras(hjalte.url)) ort.bild = { url: hjalte.url, alt: hjalte.alt || r.name, kredit, kalla: hjalte.source_page || null }
   const kurser = await hamtaKurser()
   // Veckokortet, bara där vi kan stå för priset (lib/liftkortspriser.js).
   const veckokort = harPris(r) ? kronorTal(r.lift_pass_week_eur, r.lift_pass_currency || 'EUR', kurser) : null

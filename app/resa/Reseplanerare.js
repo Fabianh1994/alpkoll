@@ -40,6 +40,8 @@ const etikett = {
 }
 
 export default function Reseplanerare({ ort, kurser, boende = null }) {
+  // Ortens klocka: finska orter ligger en timme före svensk tid.
+  const ortZon = ort.land === 'Finland' ? 'Europe/Helsinki' : 'Europe/Stockholm'
   const [lib, setLib] = useState(null)
   const [laddarGoogle, setLaddarGoogle] = useState(false)
   const [googleFel, setGoogleFel] = useState(null)
@@ -60,7 +62,8 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
   // Barnens ålder, en per barn; Booking räknar pris och rum efter den.
   const [alderVal, setAlder] = useState([])
   const barn = Math.min(barnVal, antal - 1)
-  const alder = alderVal.slice(0, barn)
+  // Tät lista, en plats per barn: en gles lista skulle ge age=undefined.
+  const alder = Array.from({ length: barn }, (_, i) => (Number.isInteger(alderVal[i]) ? alderVal[i] : null))
   // Åldrarna skickas bara när alla barn har en.
   const alderKlar = barn > 0 && alder.length === barn && alder.every((x) => Number.isInteger(x)) ? alder : null
   // Bilens inställningar delas av korten och kostnadsrutan, och kan komma
@@ -556,7 +559,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
           {barn > 0 && Array.from({ length: barn }, (_, i) => (
             <div className="resa-falt" key={`alder-${i}`}>
               <span style={etikett} id={`resa-alder-${i}`} onClick={fokuseraValjare}>{barn === 1 ? 'Barnets ålder' : `Barn ${i + 1}, ålder`}</span>
-              <Valjare etikettId={`resa-alder-${i}`} value={alder[i] ?? ''} alternativ={[{ value: '', label: 'Välj ålder' }, ...Array.from({ length: 10 }, (_, a) => ({ value: a + 2, label: `${a + 2} år` }))]} onChange={(v) => { const ny = [...alder]; ny[i] = v === '' ? null : Number(v); setAlder(ny); skrivParam('alder', ny.slice(0, barn).every((x) => Number.isInteger(x)) ? ny.slice(0, barn).join('.') : null) }} />
+              <Valjare etikettId={`resa-alder-${i}`} value={alder[i] ?? ''} alternativ={[{ value: '', label: 'Välj ålder' }, ...Array.from({ length: 10 }, (_, a) => ({ value: a + 2, label: `${a + 2} år` }))]} onChange={(v) => { const ny = [...alder]; ny[i] = v === '' ? null : Number(v); setAlder(ny); skrivParam('alder', ny.every((x) => Number.isInteger(x)) ? ny.join('.') : null) }} />
             </div>
           ))}
           {delad && !resor && (
@@ -706,7 +709,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
       )}
 
       {boende && (
-        <Boende ort={ort} boende={boende} alder={alderKlar} framme={boendeFran(hemat ? sparat.dit?.[ditSatt] : vald)} sen={sentFramme(hemat ? sparat.dit?.[ditSatt] : vald)} datum={datumValt ? (sokt?.datum || datum) : null} hemDatum={datumValt ? (sokt?.hemDatum || hemDatum) : null} antal={antal} barn={barn} />
+        <Boende ort={ort} boende={boende} alder={alderKlar} framme={boendeFran(hemat ? sparat.dit?.[ditSatt] : vald, ortZon)} sen={sentFramme(hemat ? sparat.dit?.[ditSatt] : vald, ortZon)} datum={datumValt ? (sokt?.datum || datum) : null} hemDatum={datumValt ? (sokt?.hemDatum || hemDatum) : null} antal={antal} barn={barn} />
       )}
     </div>
   )
@@ -718,19 +721,28 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
  * Dagen boendet behövs från enligt resan dit. Framme före klockan sex har
  * man inte sovit någon annanstans, så då gäller avresedagens natt.
  */
-function boendeFran(dit) {
+function boendeFran(dit, zon = 'Europe/Stockholm') {
   if (!dit || dit.saknas || !Number.isFinite(dit.slut)) return null
-  const t = Number(new Intl.DateTimeFormat('sv-SE', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Stockholm' }).format(new Date(dit.slut)))
+  const t = Number(new Intl.DateTimeFormat('sv-SE', { hour: 'numeric', hourCycle: 'h23', timeZone: zon }).format(new Date(dit.slut)))
   return t >= 6 ? datumFor(dit.slut) : null
 }
 
+/** En post under Ingår inte, skriven så att dit och hem blir samma rad. */
+function somTillkommer(t) {
+  const x = t.replace(/ \(.*\)$/, '').replace(/, för hela resan$/, '')
+  if (/^tåg eller buss (hem från flygplatsen|till flygplatsen hemma)$/.test(x)) return 'tåg eller buss mellan hemmet och flygplatsen'
+  if (/^tåg eller buss (till|från) flygplatsen$/.test(x)) return 'tåg eller buss mellan flygplatsen och orten'
+  if (/^transfer (till|från) flygplatsen$/.test(x)) return 'transfer mellan flygplatsen och orten'
+  return x
+}
+
 /** Klockslaget om resan dit är framme sent (efter 22 eller före sex). */
-function sentFramme(dit) {
+function sentFramme(dit, zon = 'Europe/Stockholm') {
   if (!dit || dit.saknas || !Number.isFinite(dit.slut)) return null
   const d = new Date(dit.slut)
-  const t = Number(new Intl.DateTimeFormat('sv-SE', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Stockholm' }).format(d))
+  const t = Number(new Intl.DateTimeFormat('sv-SE', { hour: 'numeric', hourCycle: 'h23', timeZone: zon }).format(d))
   if (t >= 6 && t < 22) return null
-  return new Intl.DateTimeFormat('sv-SE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Stockholm' }).format(d).replace(':', '.')
+  return new Intl.DateTimeFormat('sv-SE', { hour: '2-digit', minute: '2-digit', timeZone: zon }).format(d).replace(':', '.')
 }
 
 /** Booking-sökningen med läsarens datum och sällskap, när de är valda. */
@@ -1056,7 +1068,7 @@ function Kostnad({ resa, antal, barn = 0, kurser, hemat, land, slug, liftkort, r
             : null
           const andraOk = andraK && !andraK.ofullstandig && andraK.summa + andraK.spannHog > 0
           const saknas = k.ofullstandig || (andraK && andraK.ofullstandig)
-          const bas = k.summa > 0 ? Math.round(k.summa) + Math.round(bil ? k.summa : andraOk ? andraK.summa : k.summa) : 0
+          const bas = k.summa > 0 ? Math.round(k.summa) + Math.round(bil ? k.summa - (k.engang || 0) : andraOk ? andraK.summa : k.summa) : 0
           const lag = saknas ? 0 : bas + k.spannLag + (andraOk ? andraK.spannLag : k.spannLag)
           const hog = saknas ? 0 : bas + k.spannHog + (andraOk ? andraK.spannHog : k.spannHog)
           const gissadHem = !bil && !andraOk
@@ -1067,8 +1079,8 @@ function Kostnad({ resa, antal, barn = 0, kurser, hemat, land, slug, liftkort, r
           const kort = Math.round((liftkort.kr * vuxna * dagar) / 6)
           const tio = (x) => heltal(Math.round(x / 10) * 10)
           const ca = (x, y, del = 1) => (Math.round(x / del / 10) === Math.round(y / del / 10) ? `ca ${tio(x / del)}` : `${tio(x / del)}–${tio(y / del)}`)
-          const resNamn = bil ? 'Bränsle dit och hem' : 'Resan dit och hem'
-          const tillkommer = [...new Set([...k.ovrigt, ...(andraK?.ovrigt || [])])].map((t) => t.replace(/ \(.*\)$/, ''))
+          const resNamn = bil ? (k.rader.length > 1 ? 'Bränsle och avgifter dit och hem' : 'Bränsle dit och hem') : 'Resan dit och hem'
+          const tillkommer = [...new Set([...k.ovrigt, ...(andraK?.ovrigt || [])].map(somTillkommer))]
           return (
             <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,0.07)' }}>
               <h4 style={{ ...etikett, margin: '0 0 6px' }}>{natter >= 6 ? 'Veckan' : 'Resan'} för {antal === 1 ? 'dig' : 'er'}, utan boende</h4>
@@ -1085,14 +1097,14 @@ function Kostnad({ resa, antal, barn = 0, kurser, hemat, land, slug, liftkort, r
                   ? `Barnens liftkort ingår inte: de är billigare och står hos orten. `
                   : antal > 1 && resan ? `${ca(lag + kort, hog + kort, antal).replace(/^ca /, 'Ca ')} kr per person. ` : ''}
                 {k.spann.length > 0 && 'Tåg och buss är ungefärliga spann. '}
-                {dagar < 6 ? `Liftkortet är räknat som ${dagar} sjättedelar av ortens veckopris; kort för färre dagar kostar oftast lite mer per dag. ` : 'Liftkortet är ortens pris för en vecka i huvudsäsong. '}
+                {dagar < 6 ? `Liftkortet är räknat som ${dagar === 1 ? 'en sjättedel' : `${dagar} sjättedelar`} av ortens veckopris; kort för färre dagar kostar oftast lite mer per dag. ` : 'Liftkortet är ortens pris för en vecka i huvudsäsong. '}
                 Andra veckor och seniorer kan ha ett annat pris. Boende, skidhyra och det som står under Ingår inte tillkommer.
               </p>
               {rubrik && (
                 <Kopiera lank={delaLank} text={[
                   `${rubrik}, ${antal} ${antal === 1 ? 'person' : 'personer'}${bil && k.bilar > 1 ? `, ${k.bilar} bilar` : ''}:`,
                   resan ? `${resNamn} ${ca(lag, hog)} kr${antal > 1 ? ` (${ca(lag, hog, antal)} kr per person)` : ''}.` : 'Resan: pris hos bolagen.',
-                  `Liftkort ${dagar === 6 ? 'sex dagar' : `${dagar} dagar`} ca ${tio(kort)} kr${vuxna > 1 ? ` (${tio(kort / vuxna)} kr per vuxen)` : ''}.`,
+                  `Liftkort ${dagar === 6 ? 'sex dagar' : `${dagar} ${dagar === 1 ? 'dag' : 'dagar'}`} ca ${tio(kort)} kr${vuxna > 1 ? ` (${tio(kort / vuxna)} kr per vuxen)` : ''}.`,
                   !resan ? `Totalt ca ${tio(kort)} kr, utan resan och boendet.`
                     : !barn && antal > 1 ? `Totalt ${ca(lag + kort, hog + kort, antal)} kr per person, utan boende.` : `Totalt ${ca(lag + kort, hog + kort)} kr, utan boende.`,
                   barn ? 'Barnens liftkort ingår inte.' : '',

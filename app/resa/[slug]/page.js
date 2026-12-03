@@ -9,6 +9,9 @@ import { SITE_URL } from '../../../lib/lang'
 import { hamtaKurser } from '../../../lib/valuta'
 import { harPris, VERIFIERADE } from '../../../lib/liftkortspriser'
 import { kronorTal } from '../../../lib/pris'
+import { getOrtbilder } from '../../../lib/ortbilder'
+import { kreditering } from '../../../lib/kreditering'
+import { farOptimeras } from '../../../lib/images'
 
 // Resan dörr till dörr till en ort: din adress in, bil, tåg och flyg ut,
 // ritat på kartan längs de riktiga vägarna. Planeraren själv är en
@@ -50,6 +53,12 @@ export default async function ResaSida({ params }) {
     land: r.country || null,
   }
   const boende = bookingSok(r)
+  // Ortens hjältebild överst i svaret, bara när den har licens och fotograf
+  // (samma villkor som på ortsidan) och får optimeras av next/image.
+  const bilder = await getOrtbilder(r.slug)
+  const hjalte = bilder[0]?.position === 0 && bilder[0].url === r.image_url ? bilder[0] : null
+  const kredit = hjalte ? kreditering(hjalte) : null
+  if (hjalte && kredit && farOptimeras(hjalte.url)) ort.bild = { url: hjalte.url, alt: hjalte.alt || r.name, kredit, kalla: hjalte.source_page || null }
   const kurser = await hamtaKurser()
   // Veckokortet, bara där vi kan stå för priset (lib/liftkortspriser.js).
   const veckokort = harPris(r) ? kronorTal(r.lift_pass_week_eur, r.lift_pass_currency || 'EUR', kurser) : null
@@ -65,7 +74,7 @@ export default async function ResaSida({ params }) {
         <h1 style={{ fontFamily: 'var(--font-heading)', fontWeight: 400, fontSize: 'clamp(38px, 6vw, 64px)', letterSpacing: '0.03em', lineHeight: 1, margin: '0 0 12px' }}>
           Resan till {r.name}
         </h1>
-        <p style={{ fontFamily: 'var(--font-body)', fontSize: 'clamp(15px, 2vw, 17px)', lineHeight: 1.65, color: 'rgba(240,236,228,0.68)', maxWidth: 640, margin: '0 0 26px' }}>
+        <p className="resa-ingress" style={{ fontFamily: 'var(--font-body)', fontSize: 'clamp(15px, 2vw, 17px)', lineHeight: 1.65, color: 'rgba(240,236,228,0.68)', maxWidth: 640, margin: '0 0 26px' }}>
           Skriv var du bor, så visas resan dörr till dörr med bil, tåg och flyg, sida vid sida och ritad på kartan.
         </p>
 

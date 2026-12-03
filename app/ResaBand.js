@@ -28,10 +28,17 @@ function Rutt() {
   )
 }
 
-export default function ResaBand({ antal }) {
+// Snabbval i variant 2: två fjällorter och två alporter som många söker på.
+const SNABBVAL = [['salen', 'Sälen'], ['are', 'Åre'], ['trysil', 'Trysil'], ['st-anton', 'St. Anton']]
+
+// variant (tre förslag till Fabian 2026-12-03, det valda blir kvar):
+// 1 kortet som det är, 2 med snabbval av orter, 3 kortet syns på mobilens första skärm.
+export default function ResaBand({ antal, variant = '1' }) {
   return (
     <section aria-labelledby="resaband-rubrik" style={{ padding: '28px clamp(16px, 4vw, 64px) 0' }}>
-      <div className="resaband">
+      {/* Variant 3: bilden blir lägre på mobilen, så att kortets rubrik syns på första skärmen. */}
+      {variant === '3' && <style>{`@media (max-width: 700px) { .hjalte { height: calc(100svh - 130px) !important; min-height: 560px !important; padding-bottom: 24px !important; } }`}</style>}
+      <div className={`resaband resaband-v${variant}`}>
         <div className="resaband-text">
           <p style={{ fontFamily: 'var(--font-body)', fontSize: 11, fontWeight: 600, color: GULD, letterSpacing: '0.2em', textTransform: 'uppercase', margin: '0 0 8px' }}>Reseplanerare</p>
           <h2 id="resaband-rubrik" style={{ fontFamily: 'var(--font-heading)', fontWeight: 400, fontSize: 'clamp(30px, 4vw, 44px)', lineHeight: 1, letterSpacing: '0.02em', color: '#f0ece4', margin: '0 0 10px' }}>
@@ -45,6 +52,14 @@ export default function ResaBand({ antal }) {
             <Link href="/resa" className="resaband-knapp resa-strackt">Planera resan ›</Link>
             <span style={{ display: 'flex', gap: 12 }}>{IKONER.bil}{IKONER.tag}{IKONER.flyg}</span>
           </div>
+          {variant === '2' && (
+            <div className="resaband-snabb">
+              <span style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(240,236,228,0.6)' }}>Eller börja med</span>
+              {SNABBVAL.map(([slug, namn]) => (
+                <Link key={slug} href={`/resa?ort=${slug}`} className="resaband-chip">{namn}</Link>
+              ))}
+            </div>
+          )}
         </div>
         <div className="resaband-bild"><Rutt /></div>
       </div>
@@ -56,8 +71,14 @@ export default function ResaBand({ antal }) {
         .resaband-knapp { display: inline-block; padding: 13px 26px; border-radius: 3px; background: ${GULD}; color: #121110; font: 600 13px var(--font-body); letter-spacing: .1em; text-transform: uppercase; text-decoration: none; transition: background .2s; }
         .resaband:hover .resaband-knapp { background: #e0b68a; }
         .resaband-bild { max-width: 420px; justify-self: center; width: 100%; }
+        .resaband-snabb { position: relative; z-index: 1; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+        .resaband-chip { padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(212,165,116,0.45); color: #f0ece4; font: 500 13px var(--font-body); text-decoration: none; background: #1c1a17; }
+        .resaband-chip:hover { border-color: ${GULD}; }
+        .resaband-chip:focus-visible { outline: 2px solid ${GULD}; outline-offset: 2px; }
         @media (max-width: 700px) {
           .resaband { grid-template-columns: 1fr; gap: 6px; padding: 20px 18px 16px; }
+          .resaband-v3 .resaband-bild { display: none; }
+          .resaband-v3 { padding-top: 18px; }
           .resaband-bild { justify-self: stretch; max-width: none; order: -1; height: 84px; }
           .resaband-knapp { width: 100%; text-align: center; }
         }

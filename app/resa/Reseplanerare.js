@@ -5,7 +5,7 @@ import { bibliotek, harNyckel } from './google'
 import { planeraBil, planeraTag, planeraFlyg, byggFlygresa, stoppLangsVagen, bilMedPauser, bastaPlats, BILVAL, MAX_STOPP } from './planera'
 import ResKarta from './ResKarta'
 import Partnerlank from '../Partnerlank'
-import { Kalender, datumSpann, Valjare, KVARTAR, VALJ_CSS } from './Kontroller'
+import { Kalender, datumSpann, Valjare, KVARTAR, VALJ_CSS, fokuseraValjare } from './Kontroller'
 import { giltigtDatum, rimligt, medResenarer, kanTas, snabbastSatt } from '../../lib/resa/val'
 import {
   FARG, TYPNAMN, FLYGPLATS_FORE, klocka, dag, dagarSenare, langd, heltal, nastaLordag, svenskTid, plusDagar, datumFor,
@@ -390,7 +390,7 @@ export default function Reseplanerare({ ort, kurser }) {
             </div>
           )}
           <div className="resa-falt">
-            <span style={etikett} id="resa-tid-etikett">Åk tidigast</span>
+            <span style={etikett} id="resa-tid-etikett" onClick={fokuseraValjare}>Åk tidigast</span>
             <Valjare
               etikettId="resa-tid-etikett"
               value={tid}
@@ -405,7 +405,7 @@ export default function Reseplanerare({ ort, kurser }) {
             </p>
           )}
           <div className="resa-falt">
-            <span style={etikett} id="resa-antal-etikett">Resenärer</span>
+            <span style={etikett} id="resa-antal-etikett" onClick={fokuseraValjare}>Resenärer</span>
             <Valjare etikettId="resa-antal-etikett" value={antal} alternativ={RESENARER} onChange={setAntal} />
           </div>
           <button type="submit" disabled={!hem || soker} className="resa-knapp">
@@ -445,7 +445,7 @@ export default function Reseplanerare({ ort, kurser }) {
               Hemresan räknas från klockan{' '}
               <Valjare
                 etikett="Hemresan börjar"
-                className="resa-valj valj-liten"
+                className="valj-liten"
                 value={hemTid}
                 alternativ={HEMTIDER.map((t) => ({ value: t, label: t.replace(':', '.') }))}
                 disabled={soker || !!andrar}
@@ -1365,12 +1365,12 @@ function BilVal({ val, onVal, egnaStopp = [], onEgnaStopp, fran, till, andrar, f
               <div style={{ display: 'grid', gap: 8 }}>
                 <div className="resa-flytta" style={{ marginTop: 0 }}>
                   <div className="resa-stoppval">
-                    <span aria-hidden="true">Stanna</span>
+                    <span aria-hidden="true" onClick={fokuseraValjare}>Stanna</span>
                     <Valjare className="resa-valj" value={stoppMin} alternativ={STOPPVAL} disabled={andrar} onChange={setStoppMin} etikett="Stanna" />
                   </div>
                   {egnaStopp.length > 0 && (
                     <div className="resa-stoppval">
-                      <span aria-hidden="true">Lägg som</span>
+                      <span aria-hidden="true" onClick={fokuseraValjare}>Lägg som</span>
                       <Valjare
                         className="resa-valj"
                         value={String(placering)}
@@ -1462,7 +1462,7 @@ function VidareVal({ v, ort, hemat, onValj, andrar, fel }) {
           </button>
           {v.valt === 'taxi' && (
             <div className="resa-flytta" style={{ marginTop: 6, fontFamily: 'var(--font-body)', fontSize: 12.5, color: 'rgba(240,236,228,0.6)' }}>
-              <span aria-hidden="true">Restid</span>
+              <span aria-hidden="true" onClick={fokuseraValjare}>Restid</span>
               <Valjare
                 className="resa-valj"
                 etikett="Restid"
@@ -1621,7 +1621,7 @@ export const CSS = VALJ_CSS + `
 .resa-flytta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
 .resa-andrar { font-family: var(--font-body); font-size: 12.5px; color: rgba(240,236,228,0.5); }
 .resa-sparknapp:disabled { opacity: .5; cursor: default; }
-.valj-liten { display: inline-flex; width: auto; min-height: 0; padding: 4px 8px; font-size: 12.5px; gap: 6px; }
+.valj-knapp.valj-liten { display: inline-flex; width: auto; min-height: 0; padding: 4px 8px; font-size: 12.5px; gap: 6px; }
 .resa-flytta .valj-ruta, .resa-stoppval .valj-ruta, .resa-egen-val .valj-ruta, p .valj-ruta { display: inline-block; vertical-align: middle; }
 .resa-valj { width: auto; max-width: 100%; min-width: 0; min-height: 40px; text-overflow: ellipsis; padding: 8px 10px; font-size: 16px; }
 .resa-valrad { display: grid; gap: 8px; }

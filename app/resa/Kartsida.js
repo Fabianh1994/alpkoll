@@ -17,7 +17,7 @@ import Link from 'next/link'
 import { bibliotek, KARTSTIL } from './google'
 import { planeraBil, planeraTag, planeraFlyg } from './planera'
 import { AdressFalt, Ikon, CSS } from './Reseplanerare'
-import { Kalender, Zoom, datumSpann, Valjare } from './Kontroller'
+import { Kalender, Zoom, datumSpann, Valjare, fokuseraValjare } from './Kontroller'
 import { nastaLordag, plusDagar, svenskTid, langd, heltal, dag as visaDag } from '../../lib/resa/resvag'
 import { avstandKm } from '../../lib/resa/flygplatser'
 import { giltigtDatum, snabbastSatt, kanTas } from '../../lib/resa/val'
@@ -412,7 +412,7 @@ export default function Kartsida({ orter, kurser }) {
           </button>
         </div>
         <div className="resa-falt">
-          <span className="kf-etikett" id="kf-antal-etikett">Resenärer</span>
+          <span className="kf-etikett" id="kf-antal-etikett" onClick={fokuseraValjare}>Resenärer</span>
           <Valjare etikettId="kf-antal-etikett" value={antal} onChange={setAntal} alternativ={[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ value: n, label: String(n) }))} />
         </div>
       </div>

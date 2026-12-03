@@ -139,76 +139,99 @@ export function Kalender({ dit, hem, min, onKlar, onAvbryt }) {
 /**
  * En lista i Alpkolls stil i stället för webbläsarens <select> och
  * tidsväljare (Fabian 2026-12-03: Windows visade en blå klockruta och en vit
- * lista med fel typsnitt). Fungerar med tangentbord som en vanlig lista:
- * pilar, Home/End, Enter eller mellanslag väljer, Escape stänger, och en
- * bokstav eller siffra hoppar till det första valet som börjar så.
+ * lista med fel typsnitt). Byggd som en "select-only combobox" enligt WAI-ARIA:
+ * fokus stannar på knappen, pilar/Home/End/PageUp/PageDown flyttar, Enter
+ * eller mellanslag väljer, Escape stänger, och skriver man "07" hoppar den
+ * till 07.00, som en vanlig lista.
  */
 export function Valjare({ value, alternativ, onChange, etikett, etikettId, className = '', disabled = false, ikon = null }) {
   const id = useId()
   const [oppen, setOppen] = useState(false)
   // Listan öppnas uppåt när det inte får plats under knappen, t.ex. längst ner i kartpanelen.
   const [lage, setLage] = useState({ upp: false, max: 264 })
-  const valtIndex = Math.max(0, alternativ.findIndex((a) => a.value === value))
-  const [aktiv, setAktiv] = useState(valtIndex)
+  const valtIndex = alternativ.findIndex((a) => a.value === value)
+  const [aktiv, setAktiv] = useState(Math.max(0, valtIndex))
   const knapp = useRef(null)
   const lista = useRef(null)
   const ruta = useRef(null)
+  const centrera = useRef(false)
+  const sokord = useRef({ text: '', tid: 0 })
+
+  if (process.env.NODE_ENV !== 'production' && !etikett && !etikettId) console.warn('Valjare saknar etikett eller etikettId')
 
   useEffect(() => {
     if (!oppen) return
     const ute = (e) => { if (!ruta.current?.contains(e.target)) setOppen(false) }
+    const stang = () => setOppen(false)
     document.addEventListener('pointerdown', ute)
-    return () => document.removeEventListener('pointerdown', ute)
+    window.addEventListener('resize', stang)
+    return () => { document.removeEventListener('pointerdown', ute); window.removeEventListener('resize', stang) }
   }, [oppen])
 
   useEffect(() => {
     if (!oppen) return
-    lista.current?.focus()
     const el = lista.current?.querySelector(`[data-i="${aktiv}"]`)
-    if (el) el.scrollIntoView({ block: 'nearest' })
+    if (el) el.scrollIntoView({ block: centrera.current ? 'center' : 'nearest' })
+    centrera.current = false
   }, [oppen, aktiv])
 
-  const oppna = () => {
+  const oppna = (start = Math.max(0, valtIndex)) => {
     const r = knapp.current?.getBoundingClientRect()
     if (r) {
       // Räkna med den närmaste rutan som klipper innehållet (kartpanelen på
-      // mobilen), annars med fönstret minus menyn överst och flikarna nederst.
+      // mobilen), annars med det synliga fönstret minus menyerna.
+      const hojd = window.visualViewport?.height || window.innerHeight
+      const nedreMeny = [...document.querySelectorAll('nav')].find((n) => getComputedStyle(n).position === 'fixed' && n.getBoundingClientRect().top > hojd / 2)
       let topp = 76
-      let botten = window.innerHeight - 76
+      let botten = nedreMeny ? nedreMeny.getBoundingClientRect().top : hojd
       for (let el = knapp.current.parentElement; el && el !== document.body; el = el.parentElement) {
-        const st = getComputedStyle(el)
-        if (/(auto|scroll|hidden|clip)/.test(st.overflowY)) {
+        if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(el).overflowY)) {
           const b = el.getBoundingClientRect()
           topp = Math.max(topp, b.top + 8)
           botten = Math.min(botten, b.bottom - 8)
           break
         }
       }
-      const under = botten - r.bottom - 6
-      const over = r.top - topp - 6
+      const under = botten - r.bottom - 8
+      const over = r.top - topp - 8
       const upp = under < 220 && over > under
       setLage({ upp, max: Math.max(120, Math.min(264, upp ? over : under)) })
     }
-    setAktiv(valtIndex)
+    centrera.current = true
+    setAktiv(start)
     setOppen(true)
   }
-  const stang = (fokus = true) => { setOppen(false); if (fokus) knapp.current?.focus() }
-  const valj = (i) => { const a = alternativ[i]; if (a && a.value !== value) onChange(a.value); stang() }
+  const valj = (i) => { const a = alternativ[i]; if (a && a.value !== value) onChange(a.value); setOppen(false); knapp.current?.focus() }
+
+  const hoppaTill = (tecken, fran) => {
+    const nu = Date.now()
+    const s = sokord.current
+    s.text = nu - s.tid > 600 ? tecken : s.text + tecken
+    s.tid = nu
+    const borjar = (n) => alternativ[n].label.toLowerCase().startsWith(s.text)
+    // Flera tecken ("07") söker från början; ett tecken går vidare till nästa träff.
+    const fore = s.text.length > 1 ? -1 : fran
+    const i = alternativ.findIndex((_, n) => n > fore && borjar(n))
+    return i >= 0 ? i : alternativ.findIndex((_, n) => borjar(n))
+  }
 
   const tangent = (e) => {
+    if (disabled) return
     const sist = alternativ.length - 1
-    if (e.key === 'ArrowDown') { e.preventDefault(); setAktiv((i) => Math.min(sist, i + 1)) }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); setAktiv((i) => Math.max(0, i - 1)) }
-    else if (e.key === 'Home') { e.preventDefault(); setAktiv(0) }
-    else if (e.key === 'End') { e.preventDefault(); setAktiv(sist) }
-    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); valj(aktiv) }
-    else if (e.key === 'Escape') { e.preventDefault(); stang() }
-    else if (e.key === 'Tab') stang(false)
-    else if (e.key.length === 1) {
-      const k = e.key.toLowerCase()
-      const i = alternativ.findIndex((a, n) => n > aktiv && a.label.toLowerCase().startsWith(k))
-      const j = i >= 0 ? i : alternativ.findIndex((a) => a.label.toLowerCase().startsWith(k))
-      if (j >= 0) setAktiv(j)
+    const nu = oppen ? aktiv : Math.max(0, valtIndex)
+    const flytta = (i) => { e.preventDefault(); if (oppen) setAktiv(i); else oppna(i) }
+    if (e.key === 'ArrowDown') { if (e.altKey && !oppen) { e.preventDefault(); oppna() } else flytta(oppen ? Math.min(sist, nu + 1) : nu) }
+    else if (e.key === 'ArrowUp') { if (e.altKey && oppen) { e.preventDefault(); valj(aktiv) } else flytta(oppen ? Math.max(0, nu - 1) : nu) }
+    else if (e.key === 'Home') flytta(0)
+    else if (e.key === 'End') flytta(sist)
+    else if (e.key === 'PageDown') flytta(Math.min(sist, nu + 4))
+    else if (e.key === 'PageUp') flytta(Math.max(0, nu - 4))
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (oppen) valj(aktiv); else oppna() }
+    else if (e.key === 'Escape') { if (oppen) { e.preventDefault(); setOppen(false) } }
+    else if (e.key === 'Tab') { if (oppen) { valj(aktiv) } }
+    else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const i = hoppaTill(e.key.toLowerCase(), nu)
+      if (i >= 0) flytta(i)
     }
   }
 
@@ -217,52 +240,58 @@ export function Valjare({ value, alternativ, onChange, etikett, etikettId, class
     <div className="valj-ruta" ref={ruta}>
       <button
         type="button"
+        id={`${id}-knapp`}
         ref={knapp}
+        role="combobox"
         className={`resa-input valj-knapp ${className}`}
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={oppen}
-        aria-controls={oppen ? `${id}-lista` : undefined}
+        aria-controls={`${id}-lista`}
+        aria-activedescendant={oppen ? `${id}-${aktiv}` : undefined}
         aria-label={etikett ? `${etikett}: ${vald?.label ?? ''}` : undefined}
         aria-labelledby={etikett ? undefined : `${etikettId} ${id}-text`}
-        onClick={() => (oppen ? stang() : oppna())}
-        onKeyDown={(e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); oppna() } }}
+        onClick={() => (oppen ? setOppen(false) : oppna())}
+        onKeyDown={tangent}
       >
         {ikon && <span className="valj-ikon" aria-hidden="true">{ikon}</span>}
-        <span id={`${id}-text`} className="valj-text">{vald?.label}</span>
+        <span id={`${id}-text`} className="valj-text">{vald?.label ?? 'Välj'}</span>
         <svg className="valj-pil" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
-      {oppen && (
-        <ul
-          ref={lista}
-          id={`${id}-lista`}
-          role="listbox"
-          tabIndex={-1}
-          className={`valj-lista${lage.upp ? ' upp' : ''}`}
-          style={{ maxHeight: lage.max }}
-          aria-label={etikett}
-          aria-labelledby={etikett ? undefined : etikettId}
-          aria-activedescendant={`${id}-${aktiv}`}
-          onKeyDown={tangent}
-        >
-          {alternativ.map((a, i) => (
-            <li
-              key={String(a.value)}
-              id={`${id}-${i}`}
-              data-i={i}
-              role="option"
-              aria-selected={i === valtIndex}
-              className={`valj-rad${i === aktiv ? ' aktiv' : ''}${i === valtIndex ? ' vald' : ''}`}
-              onPointerMove={() => setAktiv(i)}
-              onClick={() => valj(i)}
-            >
-              {a.label}
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul
+        ref={lista}
+        id={`${id}-lista`}
+        role="listbox"
+        tabIndex={-1}
+        hidden={!oppen}
+        className={`valj-lista${lage.upp ? ' upp' : ''}`}
+        style={{ maxHeight: lage.max }}
+        aria-label={etikett}
+        aria-labelledby={etikett ? undefined : etikettId}
+      >
+        {oppen && alternativ.map((a, i) => (
+          <li
+            key={String(a.value)}
+            id={`${id}-${i}`}
+            data-i={i}
+            role="option"
+            aria-selected={i === valtIndex}
+            className={`valj-rad${i === aktiv ? ' aktiv' : ''}${i === valtIndex ? ' vald' : ''}`}
+            onPointerMove={(e) => { if (e.pointerType === 'mouse' && aktiv !== i) setAktiv(i) }}
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => valj(i)}
+          >
+            {a.label}
+          </li>
+        ))}
+      </ul>
     </div>
   )
+}
+
+/** Gör så att ett klick på en etikett (span) fokuserar väljaren under den, som <label> gör. */
+export function fokuseraValjare(e) {
+  e.currentTarget.parentElement?.querySelector('.valj-knapp')?.focus()
 }
 
 /** Klockslag var kvart, "07.00", för Valjare. */
@@ -286,8 +315,10 @@ export const VALJ_CSS = `
   background: #1c1a17; border: 1px solid rgba(212,165,116,0.35); border-radius: 10px; box-shadow: 0 14px 34px rgba(0,0,0,0.5);
   font-family: var(--font-body); font-size: 15px; color: ${TEXT};
 }
+.valj-lista[hidden] { display: none; }
 .valj-lista.upp { top: auto; bottom: calc(100% + 6px); }
 .valj-rad { padding: 10px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap; min-height: 22px; }
-.valj-rad.aktiv { background: rgba(212,165,116,0.14); }
+.valj-rad.aktiv { background: rgba(212,165,116,0.16); box-shadow: inset 2px 0 0 ${GULD}; outline: 2px solid transparent; }
+@media (forced-colors: active) { .valj-rad.aktiv { outline-color: Highlight; } .valj-rad.vald { text-decoration: underline; } }
 .valj-rad.vald { color: ${GULD}; font-weight: 600; }
 `

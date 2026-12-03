@@ -1336,8 +1336,9 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
                   : antal > 1 && resan && !okanda ? `${ca(lag + kort, hog + kort, antal).replace(/^ca /, 'Ca ')} kr per person. ` : ''}
                 {barnKort != null && (okanda ? `Liftkortet för ${okandaText} ingår inte${regler?.perDatum ? ', eftersom orten inte visar ett fast veckopris' : ''}; priset står hos orten. ` : 'Barnens liftkort är ortens barnpris. ')}
                 {k.spann.length > 0 && 'Tåg och buss är ungefärliga spann. '}
-                {resan && andraOk && resa.satt === 'flyg' && resa.vidare && andraHallet?.vidare && resa.vidare.valt !== andraHallet.vidare.valt && (() => {
-                  const satt = (v) => (v.valt === 'kollektivt' ? 'tåg eller buss' : 'taxi')
+                {resan && andraOk && resa.satt === 'flyg' && resa.vidare && andraHallet?.vidare && (() => {
+                  const satt = (v) => (v.valt === 'kollektivt' ? 'tåg eller buss' : [30, 60].includes(v.taxiExtra) ? 'delad transfer' : 'egen taxi')
+                  if (satt(resa.vidare) === satt(andraHallet.vidare)) return null
                   const [dit, hem] = hemat ? [andraHallet.vidare, resa.vidare] : [resa.vidare, andraHallet.vidare]
                   return `Summan räknar med ${satt(dit)} från flygplatsen dit och ${satt(hem)} till flygplatsen hem; byt på fliken ${hemat ? 'Dit' : 'Hem'}. `
                 })()}
@@ -2251,7 +2252,7 @@ function VidareVal({ v, ort, hemat, kurser, kod, onValj, andrar, fel }) {
           <button type="button" onClick={() => onValj('taxi')} disabled={v.valt === 'taxi'} className={`resa-flygrad${v.valt === 'taxi' ? ' vald' : ''}`}>
             <Ikon satt="transfer" farg={ACCENT} storlek={16} />
             <span><span style={{ fontWeight: 600, color: TEXT }}>Taxi eller transfer</span> · {langd(v.taxi.min)} · {heltal(v.taxi.km)} km</span>
-            <span style={{ marginLeft: 'auto', textAlign: 'right', whiteSpace: 'nowrap' }}>{tid(v.taxi)}{taxiPris?.kr && prisRad(`från ca ${heltal(taxiPris.kr)} kr/bil`)}</span>
+            <span style={{ marginLeft: 'auto', textAlign: 'right', whiteSpace: 'nowrap' }}>{tid(v.taxi)}{taxiPris?.deladPris && [30, 60].includes(v.taxiExtra) ? prisRad(`delad ca ${heltal(taxiPris.deladPris.lag)}${taxiPris.deladPris.hog !== taxiPris.deladPris.lag ? `–${heltal(taxiPris.deladPris.hog)}` : ''} kr/person`) : taxiPris?.kr && prisRad(`från ca ${heltal(taxiPris.kr)} kr/bil`)}</span>
           </button>
           {v.valt === 'taxi' && (
             <div className="resa-flytta" style={{ marginTop: 6, fontFamily: 'var(--font-body)', fontSize: 14.5, color: 'rgba(240,236,228,0.7)' }}>

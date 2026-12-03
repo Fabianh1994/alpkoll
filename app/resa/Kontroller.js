@@ -362,6 +362,7 @@ export const VALJ_CSS = `
   font-family: var(--font-body); font-size: 15px; color: ${TEXT};
 }
 .valj-lista[hidden] { display: none; }
+@media (max-width: 480px) { .valj-lista { max-width: calc(100vw - 32px); } .valj-rad { white-space: normal; } }
 .valj-lista.upp { top: auto; bottom: calc(100% + 6px); }
 .valj-rad { padding: 10px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap; min-height: 22px; }
 .valj-rad.aktiv { background: rgba(212,165,116,0.16); outline: 2px solid transparent; }

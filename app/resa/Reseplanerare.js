@@ -514,6 +514,35 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
   // Priset per person på korten, så att färdsätten går att jämföra utan
   // att öppna vart och ett. Samma räkning som kostnadsrutan.
   // Samma länk som Dela resan: resan som den visas, med färdsättet.
+  // Snälltåget eller Googles väg: läsarens val gäller båda hållen.
+  const tagVal = useRef(null)
+  const bytTag = (r = resor, auto = false) => {
+    const t = r?.tag
+    if (!t?.alternativ) return
+    const ny = { ...t.alternativ, alternativ: { ...t, alternativ: null } }
+    if (!auto) tagVal.current = !!ny.snalltaget
+    setResor((x) => ({ ...x, tag: ny }))
+    if (sparade.current[riktning]) sparade.current[riktning] = { ...sparade.current[riktning], tag: ny }
+    // Pågår sökningen fortfarande sparas bytet när den blir klar.
+    const p = pagaende.current
+    if (p && p.nr === sokning.current && p.rikt === riktning) p.samlat.tag = ny
+    setSparat({ ...sparade.current })
+    if (!auto) {
+      anvandarenValde.current = true
+      setValt('tag')
+      setAktiv(null)
+    }
+  }
+  const tagAuto = useRef({})
+  useEffect(() => {
+    const t = resor?.tag
+    if (tagVal.current == null || !t?.alternativ || !!t.snalltaget === tagVal.current) return
+    const nyckel = `${sokning.current}-${riktning}`
+    if (tagAuto.current[nyckel]) return
+    tagAuto.current[nyckel] = true
+    bytTag(resor, true)
+  })
+
   const delaLank = (satt) => {
     const q = resansParam({ hem: sokt?.hem || hem, datum: visDatum, tid: sokt?.tid || tid, hemDatum: visHem, hemTid, antal, barn, stuga, satt })
     if (lasParam('ort')) q.set('ort', lasParam('ort'))
@@ -718,20 +747,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
 
           <Jamforelse resor={resor} andra={andraHallet} hemat={hemat} antal={antal} barn={barn} land={ort.land} slug={ort.slug} egnaSkidor={egnaSkidor} unga={unga} bilInst={bilInst} kurser={kurser} />
 
-          <Salentaget ort={ort} hem={sokt?.hem || hem} mal={sokt?.mal || mal} datum={hemat ? visHem : visDatum} hemat={hemat} utresa={visDatum} tag={resor?.tag} onByt={() => {
-            const t = resor?.tag
-            if (!t?.alternativ) return
-            const ny = { ...t.alternativ, alternativ: { ...t, alternativ: null } }
-            setResor((x) => ({ ...x, tag: ny }))
-            if (sparade.current[riktning]) sparade.current[riktning] = { ...sparade.current[riktning], tag: ny }
-            // Pågår sökningen fortfarande sparas bytet när den blir klar.
-            const p = pagaende.current
-            if (p && p.nr === sokning.current && p.rikt === riktning) p.samlat.tag = ny
-            setSparat({ ...sparade.current })
-            anvandarenValde.current = true
-            setValt('tag')
-            setAktiv(null)
-          }} />
+          <Salentaget ort={ort} hem={sokt?.hem || hem} mal={sokt?.mal || mal} datum={hemat ? visHem : visDatum} hemat={hemat} utresa={visDatum} tag={resor?.tag} onByt={() => bytTag()} />
 
           <div className="resa-yta" id="resa-panel" role="tabpanel" aria-labelledby={`resa-flik-${riktning}${valt ? ` resa-satt-${valt}` : ''}`}>
             <div className="resa-karta">

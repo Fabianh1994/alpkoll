@@ -2100,7 +2100,7 @@ function AndraFlyg({ alternativ, valt, resa, onValj, andrar }) {
             {alternativ.length === 1
               ? `Det är det enda flyget ${resa.hemat ? 'hem' : 'dit'} den dagen som går att hinna${resa.hemat ? ' efter utcheckningen' : ''}. ${resa.hemat ? 'Ändra när hemresan börjar ovanför för att se fler.' : ''}`
               : resa.sokt.skal === 'billigare'
-                ? 'Planeraren valde först flyget som är framme högst två timmar efter det snabbaste men kostar under hälften. Du kan välja ett annat ovanför.'
+                ? `Planeraren valde ett flyg som är ${resa.hemat ? 'hemma' : 'framme'} ${langd(resa.sokt.senareMin)} senare än det snabbaste men kostar ${heltal(resa.sokt.sparar)} kr mindre per person. Du kan välja ett annat ovanför.`
                 : `Planeraren valde först flyget som gör att du är ${resa.hemat ? 'hemma' : 'framme'} först. Du kan välja ett annat ovanför.`}
           </>
         ) : (

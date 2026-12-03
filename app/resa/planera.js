@@ -372,14 +372,18 @@ export async function planeraFlyg(lib, hem, mal, ort, startMs, datum, { hemat = 
     // Flyg på den valda dagen går före flyg från dagarna runt omkring.
     .sort((a, b) => !!a.narliggande - !!b.narliggande || a.framme - b.framme || (a.pris ?? 1e9) - (b.pris ?? 1e9))
 
-  // Det första flyget som är framme är inte alltid värt priset: ett flyg
-  // som är framme högst två timmar senare och kostar mindre än hälften
-  // väljs i stället (Stockholm–St. Anton gav 5 960 kr via Innsbruck när
-  // Zürich kostade 1 866 kr). Läsaren ser alla i listan "Flyg samma dag".
+  // Det första flyget som är framme är inte alltid värt priset. Pris och
+  // tid vägs mot varandra: varje timme senare räknas som 500 kr per person,
+  // och att vara framme mellan 23 och 06 som 1 500 kr till. Stockholm–
+  // St. Anton gav 17 304 kr för att vara hemma 20.10 när 2 206 kr var
+  // hemma 00.07. Läsaren ser alla i listan "Flyg samma dag".
   const forst = urval[0]
-  const billigare = urval.filter((k) => !k.narliggande === !forst.narliggande && k.framme <= forst.framme + 120 * 60000
-    && Number.isFinite(k.pris) && Number.isFinite(forst.pris) && k.pris < forst.pris * 0.5)
-    .sort((a, b) => a.pris - b.pris)[0]
+  const timme = (ms) => Number(new Intl.DateTimeFormat('sv-SE', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Stockholm' }).format(new Date(ms)))
+  const poang = (k) => k.pris + ((k.framme - forst.framme) / 3600000) * 500 + (timme(k.framme) >= 23 || timme(k.framme) < 6 ? 1500 : 0)
+  const billigare = Number.isFinite(forst.pris)
+    ? urval.filter((k) => k !== forst && !k.narliggande === !forst.narliggande && Number.isFinite(k.pris) && k.pris < forst.pris && poang(k) < poang(forst))
+      .sort((a, b) => poang(a) - poang(b))[0]
+    : null
   const valt = billigare || forst
   const resan = await byggFlygresa(lib, hem, mal, valt, bilDit[valt.fran], bilFran[valt.till], { hemat })
   return {
@@ -388,7 +392,7 @@ export async function planeraFlyg(lib, hem, mal, ort, startMs, datum, { hemat = 
     valdStart: startMs,
     alternativ: valt === forst ? urval.slice(0, 6) : [valt, ...urval.filter((k) => k !== valt)].slice(0, 6),
     // Vilka flygplatser som söktes och varför just det här flyget valdes.
-    sokt: { fran, till, skal: billigare ? 'billigare' : 'forst' },
+    sokt: { fran, till, skal: billigare ? 'billigare' : 'forst', senareMin: billigare ? Math.round((billigare.framme - forst.framme) / 60000) : 0, sparar: billigare ? Math.round(forst.pris - billigare.pris) : 0 },
     bilDit,
     bilFran,
   }

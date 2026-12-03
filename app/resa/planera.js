@@ -96,8 +96,11 @@ export async function kollektivEtapper(lib, fran, till, { startMs, ankomstMs, la
     if (t) {
       const linje = t.transitLine || {}
       const bolag = linje.agencies?.[0] || {}
+      const vt = String(linje.vehicle?.vehicleType || '').toUpperCase()
       rad.push({
         typ: fordon(linje.vehicle?.vehicleType),
+        // Lokaltrafik på spår heter något eget, så att den inte läses som tåg.
+        slag: /TRAM|LIGHT_RAIL/.test(vt) ? 'sparvagn' : /SUBWAY|METRO/.test(vt) ? 'tunnelbana' : null,
         fran: { namn: t.departureStop?.name, ...pos(t.departureStop, path[0]) },
         till: { namn: t.arrivalStop?.name, ...pos(t.arrivalStop, path[path.length - 1]) },
         start: t.departureTime?.getTime(),

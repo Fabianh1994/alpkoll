@@ -661,7 +661,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
                 r={resor[s]}
                 vald={valt === s}
                 fokus={valt && kanValjas(resor[valt]) ? valt === s : s === SATT.find((x) => kanValjas(resor[x]))}
-                snabbast={snabbast === s && kanTas(resor[s])}
+                snabbast={snabbast === s && kanTas(resor[s]) ? (SATT.some((x) => x !== s && kanTas(resor[x]) && resor[x].slut < resor[s].slut) ? 'dagtid' : true) : false}
                 pris={kortPris(resor[s])}
                 onClick={() => { anvandarenValde.current = true; lankSatt.current = null; setValt(s); setAktiv(null); setAndraFel(null); skrivParam('satt', s) }}
               />
@@ -980,7 +980,7 @@ function Nattaget({ ort, hem, datum, hemDatum, hemat, antal, barn = 0, alder = n
   const misslyckat = provat && !soker && !visar
   return (
     <div className="resa-notis" style={{ margin: '0 0 14px' }}>
-      <strong>{hemat ? `Nattåget hem från ${n.station}.` : `Nattåget till ${n.station}.`}</strong>{' '}
+      <strong>{hemat ? `Tågen hem från ${n.station}.` : `Nattåget till ${n.station}.`}</strong>{' '}
       {hemat
         ? (visar ? 'Tågkortet nedanför visar en eftermiddags- eller kvällsavgång hem; jämför med tiderna hos bolagen.' : misslyckat ? 'Planeraren hittade ingen kvällsavgång den dagen; se tiderna hos bolagen nedanför.' : 'Tågkortet nedanför visar den resa kartan hittar från klockan du valt, och det är inte kvällståget.')
         : `Med nattåget åker du på kvällen ${dag(svenskTid(datum, '12:00'))} och vaknar i ${n.station}. ${visar ? 'Tågkortet nedanför visar kvällsavgången med tider från din station.' : misslyckat ? 'Planeraren hittade ingen kvällsavgång den dagen; se tiderna hos bolagen nedanför.' : 'Tågkortet nedanför visar den resa kartan hittar från din tid, och det är inte nattåget.'}`}
@@ -1153,7 +1153,7 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
         {k.rader.length > 0 && k.antal > 1 && (
           <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: dov, margin: '6px 0 0', textAlign: 'right' }}>
             {bil
-              ? `${heltal(Math.round(k.perPerson))} kr per person enkel väg, ${heltal(Math.round(turRetur / k.antal))} kr tur och retur`
+              ? `${k.bilar > 1 ? `${heltal(Math.round(k.summa / k.bilar))} kr per bil enkel väg, ${heltal(Math.round(turRetur / k.bilar))} kr tur och retur. ` : ''}${heltal(Math.round(k.perPerson))} kr per person enkel väg, ${heltal(Math.round(turRetur / k.antal))} kr tur och retur`
               : `${heltal(Math.round(k.perPerson))} kr per person, enkel väg`}
           </p>
         )}
@@ -1264,7 +1264,7 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
               <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: '1fr auto', gap: '6px 14px', ...radStil }}>
                 <dt style={{ color: 'rgba(240,236,228,0.8)' }}>{resNamn}{!resan || !gissadHem ? '' : hemat ? ' (utresan räknad som hemresan)' : ' (hemresan räknad som utresan tills du öppnar Hem)'}</dt>
                 <dd style={{ margin: 0, ...tal }}>{resan ? `${ca(lag, hog)} kr` : 'pris hos bolagen'}</dd>
-                <dt style={{ color: 'rgba(240,236,228,0.8)' }}>Liftkort {dagar === 6 ? 'sex dagar' : `${dagar} ${dagar === 1 ? 'dag' : 'dagar'}`}, {vuxna} {vuxna === 1 ? 'vuxen' : 'vuxna'}{sen ? `, varav ${sen} med seniorpris` : ''} (säsongen {liftkort.sasong})</dt>
+                <dt style={{ color: 'rgba(240,236,228,0.8)' }}>Liftkort {dagar === 6 ? 'sex dagar' : `${dagar} ${dagar === 1 ? 'dag' : 'dagar'}`}, {vuxna} {vuxna === 1 ? 'vuxen' : 'vuxna'}{sen ? `, varav ${sen} med seniorpris` : ''} (säsongen {liftkort.sasong}){regler?.kalla && <>{' '}<Partnerlank partner="direkt" sid={`resa-liftkort-${slug}`} sok={{ url: regler.kalla }} markning={null} style={{ color: ACCENT, textDecoration: 'none', fontWeight: 600, whiteSpace: 'nowrap', display: 'inline-block', padding: '4px 0' }}>Priser och köp hos orten ›</Partnerlank></>}</dt>
                 <dd style={{ margin: 0, ...tal }}>{dagar < 6 || sen ? `ca ${tio(vuxenKort)}` : heltal(vuxenKort)} kr</dd>
                 {barnKort != null && (
                   <>
@@ -1296,6 +1296,11 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
                   : antal > 1 && resan && !okanda ? `${ca(lag + kort, hog + kort, antal).replace(/^ca /, 'Ca ')} kr per person. ` : ''}
                 {barnKort != null && (okanda ? `Liftkortet för ${okandaText} ingår inte${regler?.perDatum ? ', eftersom orten inte visar ett fast veckopris' : ''}; priset står hos orten. ` : 'Barnens liftkort är ortens barnpris. ')}
                 {k.spann.length > 0 && 'Tåg och buss är ungefärliga spann. '}
+                {resan && andraOk && resa.satt === 'flyg' && resa.vidare && andraHallet?.vidare && resa.vidare.valt !== andraHallet.vidare.valt && (() => {
+                  const satt = (v) => (v.valt === 'kollektivt' ? 'tåg eller buss' : 'taxi')
+                  const [dit, hem] = hemat ? [andraHallet.vidare, resa.vidare] : [resa.vidare, andraHallet.vidare]
+                  return `Summan räknar med ${satt(dit)} från flygplatsen dit och ${satt(hem)} till flygplatsen hem; byt på fliken ${hemat ? 'Dit' : 'Hem'}. `
+                })()}
                 {dagar < 6 ? `Liftkortet är räknat som ${dagar === 1 ? 'en sjättedel' : `${dagar} sjättedelar`} av ortens veckopris; kort för färre dagar kostar oftast lite mer per dag. ` : 'Liftkortet är ortens pris för en vecka i huvudsäsong. '}
                 {barn ? '' : regler?.senior?.ingen ? 'Orten har inget seniorpris. ' : seniorKr ? `Seniorer från ${regler.senior.fran} år betalar ca ${tio(seniorKr)} kr för sex dagar; välj nedanför hur många ni är. ` : regler?.senior ? `Seniorer från ${regler.senior.fran} år har ett lägre pris hos orten. ` : 'Seniorer kan ha ett annat pris. '}
                 {regler?.not ? `${regler.not} ` : ''}
@@ -1450,7 +1455,7 @@ function kalenderfil(dit, hemresa, ortnamn, url) {
   const esc = (t) => String(t).replace(/\\/g, '\\\\').replace(/[,;]/g, (m) => `\\${m}`).replace(/\n/g, '\\n')
   const steg = (r) => r.etapper
     .filter((e) => e.typ !== 'vanta')
-    .map((e) => `${klocka(e.start)} ${TYPNAMN[e.typ] || ''}${e.linje ? ` ${e.linje}` : ''} till ${e.till?.namn || ''}`.trim())
+    .map((e) => `${klocka(e.start)} ${e.slag === 'sparvagn' ? 'Spårvagn' : e.slag === 'tunnelbana' ? 'Tunnelbana' : TYPNAMN[e.typ] || ''}${e.linje ? ` ${e.linje}` : ''} till ${e.till?.namn || ''}`.trim())
     // Bilens pauser, luncher och nätter, i tidsordning efter avfärden.
     .concat((r.pauser || []).map((p) => `ca ${klocka(Math.round(p.startMs / 900000) * 900000)} ${p.natt ? 'Övernatta' : p.egen ? `Stopp: ${p.namn}` : arLunch(p.startMs) ? 'Lunch' : 'Paus'}${p.ort ? ` i ${p.ort}` : ''}${!p.natt && p.langdMin ? ` (${langd(p.langdMin)})` : ''}`))
   const handelse = (r, rikt, titel) => [
@@ -1470,7 +1475,21 @@ function kalenderfil(dit, hemresa, ortnamn, url) {
     ...(hemresa ? handelse(hemresa, 'hem', hemresa.paminnelse ? `Hemresan från ${ortnamn}` : `Hemresan från ${ortnamn} (${sattNamn(hemresa).toLowerCase()})`) : []),
     'END:VCALENDAR',
   ]
-  return rader.join('\r\n')
+  // RFC 5545: rader längre än 75 byte viks, och fortsättningen börjar med mellanslag.
+  const vik = (rad) => {
+    const ut = []
+    let del = ''
+    let bytes = 0
+    for (const tecken of rad) {
+      const b = new TextEncoder().encode(tecken).length
+      if (bytes + b > (ut.length ? 74 : 75)) { ut.push(del); del = ''; bytes = 0 }
+      del += tecken
+      bytes += b
+    }
+    ut.push(del)
+    return ut.join('\r\n ')
+  }
+  return rader.map(vik).join('\r\n')
 }
 
 // ── Adressfältet ────────────────────────────────────────────────────────
@@ -1664,7 +1683,7 @@ function Sattkort({ satt, r, vald, fokus, snabbast, pris, onClick }) {
       <span style={{ display: 'flex', alignItems: 'center', gap: 8, color: vald ? ACCENT : 'rgba(240,236,228,0.75)' }}>
         <Ikon satt={satt} />
         <span style={{ fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 600, letterSpacing: '0.02em' }}>{r && !r.saknas ? sattNamn(r) || SATTNAMN[satt] : SATTNAMN[satt]}</span>
-        {snabbast && !raknar && !saknas && <span className="resa-bricka">Först framme</span>}
+        {snabbast && !raknar && !saknas && <span className="resa-bricka" title={snabbast === 'dagtid' ? 'Ett annat färdsätt är framme tidigare, men mitt i natten.' : undefined}>{snabbast === 'dagtid' ? 'Först framme dagtid' : 'Först framme'}</span>}
       </span>
       {raknar && <span className="resa-skelett" aria-label="Räknas ut" />}
       {saknas && <span style={{ fontFamily: 'var(--font-body)', fontSize: 14.5, color: 'rgba(240,236,228,0.7)', lineHeight: 1.45, textAlign: 'left' }}>{saknas}</span>}
@@ -1698,8 +1717,10 @@ function underrad(r) {
     const delar = [f.bolag, `${f.fran}–${f.till}`, f.byten ? `${f.byten} byte` : 'direkt']
     return delar.filter(Boolean).join(' · ')
   }
-  const fordon = new Set(r.etapper?.filter((e) => !['gang', 'vanta'].includes(e.typ)).map((e) => e.typ))
-  const vad = fordon.size === 1 && fordon.has('buss') ? 'Buss hela vägen' : fordon.has('tag') ? 'Tåg' + (fordon.has('buss') ? ' och buss' : '') : null
+  // Spårvagn och tunnelbana i stan gör inte resan till en tågresa.
+  const ak = r.etapper?.filter((e) => !['gang', 'vanta'].includes(e.typ)) || []
+  const fordon = new Set(ak.filter((e) => !e.slag).map((e) => e.typ))
+  const vad = fordon.size === 1 && fordon.has('buss') ? (ak.length === 1 ? 'Buss hela vägen' : 'Buss') : fordon.has('tag') ? 'Tåg' + (fordon.has('buss') ? ' och buss' : '') : null
   const byten = r.byten === 0 ? 'inga byten' : r.byten === 1 ? '1 byte' : `${r.byten} byten`
   return vad ? `${vad} · ${byten}` : versal(byten)
 }
@@ -1904,7 +1925,7 @@ function beskriv(e, ort, antal, barn = 0, kurser = null) {
       }
     }
     default: {
-      const namn = TYPNAMN[e.typ]
+      const namn = e.slag === 'sparvagn' ? 'Spårvagn' : e.slag === 'tunnelbana' ? 'Tunnelbana' : TYPNAMN[e.typ]
       // Interna löpnummer som 001202 säger läsaren inget och visas inte.
       const nummer = e.typ === 'tag' && e.tagnummer && e.tagnummer !== e.linje && !/^\d{5,}$/.test(e.tagnummer) ? ` ${e.tagnummer}` : ''
       return {

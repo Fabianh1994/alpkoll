@@ -71,6 +71,9 @@ export function Zoom({ karta, style }) {
  * dagarna emellan markeras. Valet gäller först när läsaren trycker Klar;
  * Esc stänger utan att ändra något.
  */
+/** Skidsäsongens månader, december till april (0 = januari). */
+const SASONG = [11, 0, 1, 2, 3]
+
 export function Kalender({ dit, hem, min, onKlar, onAvbryt, rulla = true }) {
   // Står sidan öppen över midnatt kan avresan ha passerat. Då börjar valet
   // på i dag och läsaren väljer hemresan på nytt, i stället för att resan
@@ -114,7 +117,7 @@ export function Kalender({ dit, hem, min, onKlar, onAvbryt, rulla = true }) {
   const runda = { width: 44, height: 44, display: 'grid', placeItems: 'center', borderRadius: 999, border: '1px solid rgba(240,236,228,0.16)', background: 'none', color: TEXT, cursor: 'pointer', padding: 0 }
 
   return (
-    <div ref={ruta} role="dialog" aria-label="Välj datum för avresa och hemresa" style={{ scrollMarginBottom: 96, background: '#151412', border: '1px solid rgba(240,236,228,0.14)', borderRadius: 16, padding: '14px 14px 12px', boxShadow: '0 12px 32px rgba(0,0,0,.55)', maxWidth: 380, fontFamily: 'var(--font-body)', color: TEXT }}>
+    <div ref={ruta} role="dialog" aria-label="Välj datum för avresa och hemresa" style={{ scrollMarginBottom: 96, background: '#151412', border: '1px solid rgba(240,236,228,0.14)', borderRadius: 16, padding: '14px 14px 12px', boxShadow: '0 12px 32px rgba(0,0,0,.55)', maxWidth: 420, fontFamily: 'var(--font-body)', color: TEXT }}>
       <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
         {[['dit', 'Avresa', a], ['hem', 'Hemresa', b]].map(([k, n, v]) => (
           <button key={k} type="button" onClick={() => setValjer(k)} aria-pressed={valjer === k}
@@ -128,6 +131,19 @@ export function Kalender({ dit, hem, min, onKlar, onAvbryt, rulla = true }) {
         <button type="button" aria-label="Förra månaden" onClick={() => flytta(-1)} disabled={forstaManad} style={{ ...runda, opacity: forstaManad ? 0.3 : 1 }}>{pil(true)}</button>
         <span aria-live="polite" style={{ fontSize: 15, fontWeight: 600 }}>{MANADER[visa.m].replace(/^./, (c) => c.toUpperCase())} {visa.y}</span>
         <button type="button" aria-label="Nästa månad" onClick={() => flytta(1)} style={runda}>{pil(false)}</button>
+      </div>
+      {/* Skidsäsongen ligger ofta några månader bort: ett tryck i stället för många pilklick. */}
+      <div role="group" aria-label="Gå till månad" style={{ display: 'flex', gap: 4, margin: '0 0 10px', width: 0, minWidth: '100%' }}>
+        {SASONG.map((m) => {
+          const ar = min ? Number(min.slice(0, 4)) + (m < manNr(min) ? 1 : 0) : visa.y
+          const har = visa.y === ar && visa.m === m
+          return (
+            <button key={m} type="button" onClick={() => setVisa({ y: ar, m })} aria-pressed={har}
+              style={{ flex: '1 1 0', minWidth: 0, minHeight: 36, padding: 0, borderRadius: 999, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, background: har ? 'rgba(212,165,116,0.12)' : 'none', border: `1px solid ${har ? GULD : 'rgba(240,236,228,0.16)'}`, color: har ? GULD : TEXT }}>
+              {MANADER[m].slice(0, 3).replace(/^./, (c) => c.toUpperCase())}
+            </button>
+          )
+        })}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '24px repeat(7, minmax(0, 1fr))', rowGap: 2, textAlign: 'center' }}>
         <span aria-hidden="true" style={{ fontSize: 10.5, color: DOV, padding: '4px 0' }}>v.</span>
@@ -144,7 +160,7 @@ export function Kalender({ dit, hem, min, onKlar, onAvbryt, rulla = true }) {
             return (
               <span key={d} style={{ display: 'grid', placeItems: 'center', background: mellan || (ande && b) ? 'rgba(212,165,116,0.14)' : 'none', borderRadius: b && d === a ? '999px 0 0 999px' : d === b ? '0 999px 999px 0' : 0 }}>
                 <button type="button" data-dag disabled={forbi} onClick={() => valj(d)} aria-pressed={ande} aria-label={`${datumKort(d)} ${visa.y}, vecka ${nr}`}
-                  style={{ width: '100%', maxWidth: 44, height: 44, minWidth: 0, borderRadius: 999, border: 0, padding: 0, cursor: forbi ? 'default' : 'pointer', fontSize: 14.5, fontFamily: 'inherit', fontVariantNumeric: 'tabular-nums', background: ande ? GULD : 'none', color: ande ? '#121110' : forbi ? 'rgba(240,236,228,0.3)' : TEXT, fontWeight: ande ? 600 : 400 }}>
+                  style={{ width: '100%', maxWidth: 44, height: 44, minWidth: 0, borderRadius: 999, border: 0, padding: 0, cursor: forbi ? 'default' : 'pointer', fontSize: 16, fontFamily: 'inherit', fontVariantNumeric: 'tabular-nums', background: ande ? GULD : 'none', color: ande ? '#121110' : forbi ? 'rgba(240,236,228,0.3)' : TEXT, fontWeight: ande ? 600 : 400 }}>
                   {dagNr}
                 </button>
               </span>

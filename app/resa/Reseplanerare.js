@@ -13,6 +13,8 @@ import {
 import { FLYGPLATSER, flygplats } from '../../lib/resa/flygplatser'
 import { transferPris } from '../../lib/resa/transferpris'
 import { KOLLAT, FRAN_FLYGPLATSEN } from '../../lib/resa/kollektivpris'
+import { ALDERSLIFTKORT, barnensLiftkort } from '../../lib/resa/aldersliftkort'
+import { kronorTal } from '../../lib/pris'
 import { kostnad, bilarFor, STANDARD_FORBRUKNING, STANDARD_LITERPRIS } from '../../lib/resa/kostnad'
 import { nattag } from '../../lib/resa/nattag'
 import { salentaget, KALLA as SALENTAGET_KALLA, SKIDOR as SALENTAGET_SKIDOR, MORA_FRAMME, MORA_AVGANG } from '../../lib/resa/salentaget'
@@ -233,7 +235,8 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
       const q = new URLSearchParams(window.location.search)
       const plats = (v) => {
         const [lat, lng, ...namn] = (v || '').split(',')
-        const p = { lat: Number(lat), lng: Number(lng), namn: namn.join(',') || 'Delad adress' }
+        // Äldre länkar bytte kommatecken mot mellanslag; två mellanslag var ett kommatecken.
+        const p = { lat: Number(lat), lng: Number(lng), namn: namn.join(',').replace(/ {2}/g, ', ') || 'Delad adress' }
         return Number.isFinite(p.lat) && Number.isFinite(p.lng) && v ? { ...p, adress: p.namn } : null
       }
       // Antalet resenärer gäller även utan adress, t.ex. ?antal=4 från en familjesida.
@@ -685,7 +688,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
               ) : null}
               {vald ? (
                 <>
-                  <Kostnad resa={vald} antal={antal} barn={barn} kurser={kurser} hemat={hemat} land={ort.land} slug={ort.slug} liftkort={ort.liftkort} rubrik={`${ort.namn} ${kortDatum(visDatum)}–${kortDatum(visHem)}`} natter={Math.round((Date.parse(visHem) - Date.parse(visDatum)) / 86400000)} delaLank={() => delaLank(vald.satt)} andraHallet={andraHallet(vald.satt)} egnaSkidor={egnaSkidor} setEgnaSkidor={setEgnaSkidor} bilInst={bilInst} setBilInst={setBilInst} />
+                  <Kostnad resa={vald} antal={antal} barn={barn} alder={alderKlar} kurser={kurser} hemat={hemat} land={ort.land} slug={ort.slug} liftkort={ort.liftkort} rubrik={`${ort.namn} ${kortDatum(visDatum)}–${kortDatum(visHem)}`} natter={Math.round((Date.parse(visHem) - Date.parse(visDatum)) / 86400000)} delaLank={() => delaLank(vald.satt)} andraHallet={andraHallet(vald.satt)} egnaSkidor={egnaSkidor} setEgnaSkidor={setEgnaSkidor} bilInst={bilInst} setBilInst={setBilInst} />
                   {vald.satt === 'flyg' && !hemat && vald.flyget && !vald.flyget.narliggande && (
                     <TurRetur flyget={vald.flyget} datum={visDatum} retur={visHem} ort={ort} antal={antal} barn={barn} />
                   )}
@@ -748,6 +751,13 @@ function sentFramme(dit, zon = 'Europe/Stockholm') {
   return new Intl.DateTimeFormat('sv-SE', { hour: '2-digit', minute: '2-digit', timeZone: zon }).format(d).replace(':', '.')
 }
 
+/** Rolfs färdiga skidresor (flyg, hotell, transfer), sidorna lästa 2026-12-03. */
+const ROLFS = {
+  engelberg: { namn: 'Engelberg', url: 'https://www.rolfsbuss.se/flyg/skidorengelberg' },
+  'bad-gastein': { namn: 'Gasteinertal (Bad Hofgastein)', url: 'https://www.rolfsbuss.se/flyg/skidorgastein' },
+  saalbach: { namn: 'Saalbach', url: 'https://www.rolfsbuss.se/flyg/skidorsaalbach' },
+}
+
 /** Booking-sökningen med läsarens datum och sällskap, när de är valda. */
 function Boende({ ort, boende, alder = null, sen = null, framme: framDag, datum: avresa, hemDatum, antal, barn }) {
   // Kommer resan fram en senare dag (nattåget, en natt på vägen) börjar
@@ -771,6 +781,12 @@ function Boende({ ort, boende, alder = null, sen = null, framme: framDag, datum:
         <Partnerlank sid={`resa-boende-${ort.slug}`} sok={{ destination: boende, ...(datum ? { checkin: datum, checkout: hemDatum } : {}), vuxna: antal - barn, barn, alder }} style={{ display: 'inline-block', fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 600, color: '#121110', background: ACCENT, borderRadius: 8, padding: '12px 18px', textDecoration: 'none' }}>
           Sök boende på Booking ›
         </Partnerlank>
+        {ROLFS[ort.slug] && (
+          <div style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.7)', margin: '12px 0 0', lineHeight: 1.5 }}>
+            Hellre allt i ett? Rolfs säljer skidresor till {ROLFS[ort.slug].namn} med flyg, hotell och transfer.{' '}
+            <Partnerlank partner="rolfs" sid={`resa-paket-${ort.slug}`} sok={{ url: ROLFS[ort.slug].url }} markningStyle={{ margin: '6px 0 2px' }} style={{ color: ACCENT, textDecoration: 'none', whiteSpace: 'nowrap' }}>Se resan hos Rolfs ›</Partnerlank>
+          </div>
+        )}
       </div>
     </section>
   )
@@ -932,7 +948,7 @@ const bilTal = (inst, antal) => ({
   bilar: Math.min(inst.bilar || bilarFor(antal), antal),
 })
 
-function Kostnad({ resa, antal, barn = 0, kurser, hemat, land, slug, liftkort, rubrik = null, natter = 7, delaLank = null, andraHallet = null, egnaSkidor = true, setEgnaSkidor, bilInst, setBilInst }) {
+function Kostnad({ resa, antal, barn = 0, alder = null, kurser, hemat, land, slug, liftkort, rubrik = null, natter = 7, delaLank = null, andraHallet = null, egnaSkidor = true, setEgnaSkidor, bilInst, setBilInst }) {
   // Fälten sparar det läsaren skriver; räkningen tar standardvärdet tills
   // talet är rimligt, så att "0," går att skriva på väg mot 0,7.
   // Startvärdena kan komma från en delad länk; ändringar skrivs tillbaka
@@ -942,6 +958,8 @@ function Kostnad({ resa, antal, barn = 0, kurser, hemat, land, slug, liftkort, r
   const setLiterpris = (v) => { setBilInst((b) => ({ ...b, literprisText: v })); skrivParam('lpris', Number(v) === STANDARD_LITERPRIS ? null : v) }
   const setBilar = (v) => { setBilInst((b) => ({ ...b, bilar: v })); skrivParam('bilar', v ? String(v) : null) }
   const { forbrukning, literpris, bilar } = bilTal(bilInst, antal)
+  const flygEtapp = resa.etapper?.find((e) => e.typ === 'flyg')
+  const parkeringArlanda = (hemat ? flygEtapp?.till?.kod : flygEtapp?.fran?.kod) === 'ARN'
   const k = kostnad(resa, { vuxna: antal - barn, barn, land, slug, egnaSkidor, hemat }, { forbrukning, literpris, bilar }, kurser)
   const tal = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }
   const bil = resa.satt === 'bil'
@@ -1043,10 +1061,23 @@ function Kostnad({ resa, antal, barn = 0, kurser, hemat, land, slug, liftkort, r
               {k.ovrigt.map((t) => (
                 <li key={t} style={{ ...radStil, fontSize: 14, color: 'rgba(240,236,228,0.75)', lineHeight: 1.5, display: 'flex', gap: 8 }}>
                   <span aria-hidden="true" style={{ color: dov }}>–</span>
-                  <span>{t.replace(/\.$/, '').replace(/^./, (c) => c.toUpperCase())}</span>
+                  <div>
+                    {t.replace(/\.$/, '').replace(/^./, (c) => c.toUpperCase())}
+                    {/^parkeringen vid flygplatsen/.test(t) && parkeringArlanda && (
+                      <div style={{ marginTop: 4 }}>
+                        <Partnerlank partner="lindskrog" sid={`resa-parkering-${slug}`} sok={{}} markningStyle={{ margin: '2px 0' }} style={{ color: ACCENT, textDecoration: 'none' }}>Parkering vid Arlanda hos Lindskrog ›</Partnerlank>
+                      </div>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>
+          </div>
+        )}
+        {bil && !['Sweden', 'Norway', 'Finland'].includes(land) && (
+          <div style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.7)', margin: '12px 0 0', lineHeight: 1.5 }}>
+            Färja i stället för broarna: TT-Line kör bilfärjor från Trelleborg till Tyskland. Resan blir längre men du slipper Öresundsbron och Stora Bält; tider och pris står hos TT-Line.{' '}
+            <Partnerlank partner="ttline" sid={`resa-farja-${slug}`} sok={{}} markningStyle={{ margin: '6px 0 2px' }} style={{ color: ACCENT, textDecoration: 'none', whiteSpace: 'nowrap' }}>Se färjorna hos TT-Line ›</Partnerlank>
           </div>
         )}
         {resa.satt === 'flyg' && setEgnaSkidor && (
@@ -1085,7 +1116,12 @@ function Kostnad({ resa, antal, barn = 0, kurser, hemat, land, slug, liftkort, r
           // Liftkort för resans skiddagar, högst sex; veckopriset delat per dag
           // när resan är kortare.
           const dagar = Math.max(1, Math.min(6, natter || 6))
-          const kort = Math.round((liftkort.kr * vuxna * dagar) / 6)
+          const vuxenKort = Math.round((liftkort.kr * vuxna * dagar) / 6)
+          const regler = ALDERSLIFTKORT[slug]
+          const bk = barn && alder ? barnensLiftkort(slug, alder, (b, v) => kronorTal(b, v, kurser)) : null
+          const barnKort = bk ? Math.round((bk.kr * dagar) / 6) : null
+          const kort = vuxenKort + (barnKort || 0)
+          const seniorKr = regler?.senior?.pris ? kronorTal(regler.senior.pris, regler.valuta, kurser) : null
           const tio = (x) => heltal(Math.round(x / 10) * 10)
           const ca = (x, y, del = 1) => (Math.round(x / del / 10) === Math.round(y / del / 10) ? `ca ${tio(x / del)}` : `${tio(x / del)}–${tio(y / del)}`)
           const resNamn = bil ? (k.rader.length > 1 ? 'Bränsle och avgifter dit och hem' : 'Bränsle dit och hem') : 'Resan dit och hem'
@@ -1097,27 +1133,36 @@ function Kostnad({ resa, antal, barn = 0, kurser, hemat, land, slug, liftkort, r
                 <dt style={{ color: 'rgba(240,236,228,0.8)' }}>{resNamn}{!resan || !gissadHem ? '' : hemat ? ' (utresan räknad som hemresan)' : ' (hemresan räknad som utresan tills du öppnar Hem)'}</dt>
                 <dd style={{ margin: 0, ...tal }}>{resan ? `${ca(lag, hog)} kr` : 'pris hos bolagen'}</dd>
                 <dt style={{ color: 'rgba(240,236,228,0.8)' }}>Liftkort {dagar === 6 ? 'sex dagar' : `${dagar} ${dagar === 1 ? 'dag' : 'dagar'}`}, {vuxna} {vuxna === 1 ? 'vuxen' : 'vuxna'} (säsongen {liftkort.sasong})</dt>
-                <dd style={{ margin: 0, ...tal }}>{dagar < 6 ? 'ca ' : ''}{tio(kort)} kr</dd>
+                <dd style={{ margin: 0, ...tal }}>{dagar < 6 ? 'ca ' : ''}{tio(vuxenKort)} kr</dd>
+                {barnKort != null && (
+                  <>
+                    <dt style={{ color: 'rgba(240,236,228,0.8)' }}>Liftkort för {barn === 1 ? 'barnet' : 'barnen'} ({alder.join(' och ')} år){bk.gratis ? `, ${bk.gratis === barn ? 'gratis' : `${bk.gratis} gratis`}` : ''}</dt>
+                    <dd style={{ margin: 0, ...tal }}>{barnKort ? `ca ${tio(barnKort)} kr` : '0 kr'}</dd>
+                  </>
+                )}
                 <dt style={{ fontWeight: 600, color: TEXT }}>{resan ? 'Summa' : 'Summa utan resan'}</dt>
                 <dd style={{ margin: 0, fontWeight: 600, color: TEXT, ...tal }}>{ca(lag + kort, hog + kort)} kr</dd>
               </dl>
               <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: dov, margin: '6px 0 0', lineHeight: 1.5 }}>
-                {barn
-                  ? `Barnens liftkort ingår inte: de är billigare och står hos orten. `
+                {barn && barnKort == null
+                  ? `Barnens liftkort ingår inte${!alder ? ': välj barnens ålder ovanför, så räknas de in där priset är känt' : regler?.gratis ? `: barn under ${regler.gratis} år åker gratis, äldre barn har ett lägre pris hos orten` : ': de är billigare och står hos orten'}. `
                   : antal > 1 && resan ? `${ca(lag + kort, hog + kort, antal).replace(/^ca /, 'Ca ')} kr per person. ` : ''}
+                {barnKort != null && 'Barnens liftkort är ortens barnpris. '}
                 {k.spann.length > 0 && 'Tåg och buss är ungefärliga spann. '}
                 {dagar < 6 ? `Liftkortet är räknat som ${dagar === 1 ? 'en sjättedel' : `${dagar} sjättedelar`} av ortens veckopris; kort för färre dagar kostar oftast lite mer per dag. ` : 'Liftkortet är ortens pris för en vecka i huvudsäsong. '}
-                Andra veckor och seniorer kan ha ett annat pris. Boende, skidhyra och det som står under Ingår inte tillkommer.
+                {regler?.senior?.ingen ? 'Orten har inget seniorpris. ' : seniorKr ? `Seniorer från ${regler.senior.fran} år betalar ca ${tio(seniorKr)} kr för sex dagar. ` : regler?.senior ? `Seniorer från ${regler.senior.fran} år har ett lägre pris hos orten. ` : 'Seniorer kan ha ett annat pris. '}
+                {regler?.not ? `${regler.not} ` : ''}
+                Andra veckor kan ha ett annat pris. Boende, skidhyra och det som står under Ingår inte tillkommer.
               </p>
               {rubrik && (
                 <Kopiera lank={delaLank} text={[
                   `${rubrik}, ${antal} ${antal === 1 ? 'person' : 'personer'}${bil && k.bilar > 1 ? `, ${k.bilar} bilar` : ''}:`,
                   ...[[hemat ? andraHallet : resa, 'Dit'], [hemat ? resa : andraHallet, 'Hem']].map(([r, namn]) => resTid(r, namn)).filter(Boolean),
                   resan ? `${resNamn} ${ca(lag, hog)} kr${antal > 1 ? ` (${ca(lag, hog, antal)} kr per person)` : ''}.` : 'Resan: pris hos bolagen.',
-                  `Liftkort ${dagar === 6 ? 'sex dagar' : `${dagar} ${dagar === 1 ? 'dag' : 'dagar'}`} ca ${tio(kort)} kr${vuxna > 1 ? ` (${tio(kort / vuxna)} kr per vuxen)` : ''}.`,
+                  `Liftkort ${dagar === 6 ? 'sex dagar' : `${dagar} ${dagar === 1 ? 'dag' : 'dagar'}`} ca ${tio(kort)} kr${barnKort ? `, varav barnen ${tio(barnKort)} kr` : ''}${vuxna > 1 ? ` (${tio(vuxenKort / vuxna)} kr per vuxen)` : ''}.`,
                   !resan ? `Totalt ca ${tio(kort)} kr, utan resan och boendet.`
                     : !barn && antal > 1 ? `Totalt ${ca(lag + kort, hog + kort, antal)} kr per person, utan boende.` : `Totalt ${ca(lag + kort, hog + kort)} kr, utan boende.`,
-                  barn ? 'Barnens liftkort ingår inte.' : '',
+                  barn && barnKort == null ? 'Barnens liftkort ingår inte.' : '',
                   tillkommer.length ? `Tillkommer: ${tillkommer.join(', ')}.` : '',
                 ].filter(Boolean).join('\n')} />
               )}
@@ -1138,7 +1183,7 @@ function Kostnad({ resa, antal, barn = 0, kurser, hemat, land, slug, liftkort, r
 // ── Dela och spara ──────────────────────────────────────────────────────
 
 // "Din position" säger mottagaren av en delad länk ingenting.
-const plats = (p) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)},${(p.namn === 'Din position' ? 'Startpunkt' : (p.adress || p.namn || '')).replace(/,/g, ' ')}`
+const plats = (p) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)},${(p.namn === 'Din position' ? 'Startpunkt' : (p.adress || p.namn || ''))}`
 
 /** Bilens inställningar i adressen, som Kostnad skriver och läser. */
 const BILPARAM = ['bilar', 'lpm', 'lpris']

@@ -23,6 +23,20 @@
 import { bookingUrl, hasAffiliateId as bookingSparas } from '../lib/booking'
 import Annonsmarkning from './Annonsmarkning'
 
+/** En partner i Adtraction: spårningslänken, med djuplänk och spårningsnamn. */
+function adtraction(namn, spar, start) {
+  return {
+    namn,
+    sparas: true,
+    adress: ({ url, sid }) => {
+      const u = new URL(spar)
+      u.searchParams.set('url', url || start)
+      if (sid) u.searchParams.set('epi', sid)
+      return u.toString()
+    },
+  }
+}
+
 const PARTNERS = {
   booking: {
     namn: 'Booking.com',
@@ -57,6 +71,12 @@ const PARTNERS = {
     // tills den finns går knappen via kortlänken och ruttsidan visas som källa.
     adress: () => 'https://kiwitaxi.tpx.gr/zrbgr33p',
   },
+  // Adtraction (kanalen Alpkoll, id 2136433660). Spårningslänkarna kommer
+  // från Adtractions API (v3/partner/programs) 2026-12-03; url är sidan
+  // hos annonsören och epi spårningsnamnet. Bara godkända program står här.
+  lindskrog: adtraction('Lindskrog parkering', 'https://ion.lindskrog.se/t/t?a=1963770932&as=2136433660&t=2&tk=1', 'https://www.lindskrog.se'),
+  ttline: adtraction('TT-Line', 'https://at.booking.ttline.com/t/t?a=1954022462&as=2136433660&t=2&tk=1', 'https://www.ttline.com/sv'),
+  rolfs: adtraction('Rolfs Flyg & Buss', 'https://go.rolfsbuss.se/t/t?a=1998678685&as=2136433660&t=2&tk=1', 'https://www.rolfsbuss.se'),
   // Uthyrare utan avtal, se lib/varbo.js. Länken går rakt till deras sida,
   // utan spårning och därför utan annonsmärkning och utan rel="sponsored".
   // Får en av dem ett avtal läggs den till som egen partner här.

@@ -290,3 +290,12 @@ test('elva timmar om dagen ger elva timmars körning, inte nio', () => {
   assert.equal(n.efterMin, 660)
   assert.equal(natter(r), 1)
 })
+
+test('barnens liftkort: gratis för de minsta, okänt pris ger null', async () => {
+  const { barnensLiftkort } = await import('../lib/resa/aldersliftkort.js')
+  const sek = (b) => b
+  assert.deepEqual(barnensLiftkort('branas', [5, 9], sek).kr, 2080)
+  assert.equal(barnensLiftkort('branas', [5, 9], sek).gratis, 1)
+  assert.equal(barnensLiftkort('salen', [9], sek), null)
+  assert.equal(barnensLiftkort('salen', [4], sek).kr, 0)
+})

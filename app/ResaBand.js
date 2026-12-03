@@ -35,28 +35,26 @@ const SNABBVAL = [['salen', 'Sälen'], ['are', 'Åre'], ['trysil', 'Trysil'], ['
 // 1 kortet som det är, 2 med snabbval av orter, 3 kortet syns på mobilens första skärm.
 export default function ResaBand({ antal, variant = '1' }) {
   return (
-    <section aria-labelledby="resaband-rubrik" style={{ padding: '28px clamp(16px, 4vw, 64px) 0' }}>
-      {/* Variant 3: bilden blir lägre på mobilen, så att kortets rubrik syns på första skärmen. */}
-      {variant === '3' && <style>{`@media (max-width: 700px) { .hjalte { height: calc(100svh - 130px) !important; min-height: 560px !important; padding-bottom: 24px !important; } }`}</style>}
+    <section id="reseplanerare" aria-labelledby="resaband-rubrik" style={{ padding: '28px clamp(16px, 4vw, 64px) 0' }}>
       <div className={`resaband resaband-v${variant}`}>
         <div className="resaband-text">
           <p style={{ fontFamily: 'var(--font-body)', fontSize: 11, fontWeight: 600, color: GULD, letterSpacing: '0.2em', textTransform: 'uppercase', margin: '0 0 8px' }}>Reseplanerare</p>
           <h2 id="resaband-rubrik" style={{ fontFamily: 'var(--font-heading)', fontWeight: 400, fontSize: 'clamp(30px, 4vw, 44px)', lineHeight: 1, letterSpacing: '0.02em', color: '#f0ece4', margin: '0 0 10px' }}>
-            Hur långt är det dit från dig?
+            Hur lång är resan från dig?
           </h2>
           <p style={{ fontFamily: 'var(--font-body)', fontSize: 15, lineHeight: 1.6, color: 'rgba(240,236,228,0.68)', margin: '0 0 16px', maxWidth: 520 }}>
-            Skriv var du bor och se resan med bil, tåg och flyg till alla {antal} skidorter.
+            Skriv var du bor, välj en av våra {antal} skidorter och se resan dit med bil, tåg och flyg.
           </p>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
             {/* Bara knappen är länken; ::after sträcker trycket över hela kortet. */}
-            <Link href="/resa" className="resaband-knapp resa-strackt">Planera resan ›</Link>
-            <span style={{ display: 'flex', gap: 12 }}>{IKONER.bil}{IKONER.tag}{IKONER.flyg}</span>
+            <Link href="/resa" className="resaband-knapp resa-strackt">Skriv din adress ›</Link>
+            <span className="resaband-ikoner" style={{ display: 'flex', gap: 12 }}>{IKONER.bil}{IKONER.tag}{IKONER.flyg}</span>
           </div>
           {variant === '2' && (
             <div className="resaband-snabb">
-              <span style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(240,236,228,0.6)' }}>Eller börja med</span>
+              <span className="resaband-snabb-text" style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(240,236,228,0.6)' }}>Eller börja med</span>
               {SNABBVAL.map(([slug, namn]) => (
-                <Link key={slug} href={`/resa?ort=${slug}`} className="resaband-chip">{namn}</Link>
+                <Link key={slug} href={`/resa?ort=${slug}`} className="resaband-chip" aria-label={`Planera resan till ${namn}`}>{namn}</Link>
               ))}
             </div>
           )}
@@ -64,22 +62,25 @@ export default function ResaBand({ antal, variant = '1' }) {
         <div className="resaband-bild"><Rutt /></div>
       </div>
       <style>{`
+        #reseplanerare { scroll-margin-top: 80px; }
         .resaband { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 24px; max-width: 1320px; margin: 0 auto; padding: 26px clamp(20px, 3vw, 40px); background: #1c1a17; border: 1px solid rgba(212,165,116,0.35); border-radius: 12px; transition: border-color .2s; }
         .resaband:hover { border-color: rgba(212,165,116,0.7); }
         .resa-strackt::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
         .resa-strackt:focus-visible { outline: 2px solid ${GULD}; outline-offset: 3px; }
         .resaband-knapp { display: inline-block; padding: 13px 26px; border-radius: 3px; background: ${GULD}; color: #121110; font: 600 13px var(--font-body); letter-spacing: .1em; text-transform: uppercase; text-decoration: none; transition: background .2s; }
-        .resaband:hover .resaband-knapp { background: #e0b68a; }
+        .resaband:hover:not(:has(.resaband-chip:hover)) .resaband-knapp { background: #e0b68a; }
         .resaband-bild { max-width: 420px; justify-self: center; width: 100%; }
         .resaband-snabb { position: relative; z-index: 1; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-        .resaband-chip { padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(212,165,116,0.45); color: #f0ece4; font: 500 13px var(--font-body); text-decoration: none; background: #1c1a17; }
+        .resaband-chip { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(212,165,116,0.45); color: #f0ece4; font: 500 13px var(--font-body); text-decoration: none; background: #1c1a17; }
         .resaband-chip:hover { border-color: ${GULD}; }
         .resaband-chip:focus-visible { outline: 2px solid ${GULD}; outline-offset: 2px; }
         @media (max-width: 700px) {
           .resaband { grid-template-columns: 1fr; gap: 6px; padding: 20px 18px 16px; }
           .resaband-v3 .resaband-bild { display: none; }
           .resaband-v3 { padding-top: 18px; }
-          .resaband-bild { justify-self: stretch; max-width: none; order: -1; height: 84px; }
+          .resaband-bild { justify-self: stretch; max-width: none; height: 84px; margin-top: 10px; }
+          .resaband-ikoner { display: none !important; }
+          .resaband-snabb-text { flex-basis: 100%; }
           .resaband-knapp { width: 100%; text-align: center; }
         }
       `}</style>

@@ -12,6 +12,7 @@ import {
 } from '../../lib/resa/resvag'
 import { FLYGPLATSER, flygplats } from '../../lib/resa/flygplatser'
 import { kostnad, bilarFor, STANDARD_FORBRUKNING, STANDARD_LITERPRIS } from '../../lib/resa/kostnad'
+import { nattag } from '../../lib/resa/nattag'
 import { salentaget, KALLA as SALENTAGET_KALLA, SKIDOR as SALENTAGET_SKIDOR, MORA_FRAMME, MORA_AVGANG } from '../../lib/resa/salentaget'
 
 // Reseplaneraren: från din dörr till stugan, med bil, tåg och flyg.
@@ -488,6 +489,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
           </div>
 
           <Salentaget ort={ort} hem={sokt?.hem || hem} mal={sokt?.mal || mal} datum={hemat ? visHem : visDatum} hemat={hemat} utresa={visDatum} />
+          <Nattaget ort={ort} hem={sokt?.hem || hem} datum={visDatum} hemat={hemat} />
 
           <div className="resa-yta" id="resa-panel" role="tabpanel" aria-labelledby={`resa-flik-${riktning}${valt ? ` resa-satt-${valt}` : ''}`}>
             <div className="resa-karta">
@@ -626,6 +628,35 @@ function Salentaget({ ort, hem, mal, datum, hemat, utresa }) {
           {!hemat && t.buss.torg.map((x) => <li key={x.namn}>{x.namn} {x.tid}</li>)}
         </ul>
       </details>
+    </div>
+  )
+}
+
+// ── Nattåget ─────────────────────────────────────────────────────────────
+
+/** Google visar inte nattågen till fjällen, så de läggs fram här. */
+function Nattaget({ ort, hem, datum, hemat }) {
+  const n = nattag(ort.slug, hem, datum)
+  if (!n) return null
+  return (
+    <div className="resa-notis" style={{ margin: '14px 0 0' }}>
+      <strong>{hemat ? `Nattåget hem från ${n.station}.` : `Nattåget till ${n.station}.`}</strong>{' '}
+      {hemat ? 'Google visar inte nattågen, så tågkortet ovanför kan visa en dagresa.' : `Google visar inte nattågen, så tågkortet ovanför kan visa en dagresa. Med nattåget åker du på kvällen ${dag(svenskTid(datum, '12:00'))} och vaknar i ${n.station}.`}
+      <ul style={{ margin: '8px 0 0', paddingLeft: 18, display: 'grid', gap: 6 }}>
+        {n.tag.map((t) => (
+          <li key={t.bolag}>
+            <span style={{ fontWeight: 600, color: TEXT }}>{t.namn}.</span>{' '}
+            {hemat ? t.hem : t.text}
+            {!hemat && !t.kor && ' Inte den kvällen du valt.'}{' '}
+            <Partnerlank partner="direkt" sok={{ url: t.kalla }} markning={null} style={{ color: ACCENT, textDecoration: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}>
+              Pris och biljett hos {t.bolag} ›
+            </Partnerlank>
+          </li>
+        ))}
+      </ul>
+      <p style={{ margin: '8px 0 0', fontSize: 12.5, color: 'rgba(240,236,228,0.55)' }}>
+        Sittplats, liggvagn och sovvagn har olika pris, och unga under 26 får rabatt hos båda bolagen. Priset ser du när du söker på datumet.
+      </p>
     </div>
   )
 }
@@ -1053,7 +1084,7 @@ function Sattkort({ satt, r, vald, fokus, snabbast, onClick }) {
         <>
           <span style={{ fontFamily: 'var(--font-heading)', fontSize: 30, letterSpacing: '0.03em', color: TEXT, lineHeight: 1 }}>{langd(r.min)}</span>
           <span style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(240,236,228,0.6)', whiteSpace: 'nowrap' }}>
-            {klocka(r.start)} → {klocka(r.slut)}{dagarSenare(r.start, r.slut) > 0 ? ` +${dagarSenare(r.start, r.slut)}` : ''}
+            {r.valdStart && dagarSenare(r.valdStart, r.start) !== 0 ? `${dag(r.start).split(' ')[0]} ` : ''}{klocka(r.start)} → {klocka(r.slut)}{dagarSenare(r.start, r.slut) > 0 ? ` +${dagarSenare(r.start, r.slut)}` : ''}
           </span>
           <span style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(240,236,228,0.45)' }}>{underrad(r)}</span>
         </>
@@ -1225,6 +1256,8 @@ function beskriv(e, ort, antal) {
           <div style={{ marginTop: 10 }}>
             <p style={{ fontFamily: 'var(--font-body)', fontSize: 12.5, color: 'rgba(240,236,228,0.55)', lineHeight: 1.55, margin: '0 0 8px' }}>
               {e.extra ? 'Delad transfer bokas i förväg och stannar ofta vid flera hotell, så tiden är en uppskattning. Egen taxi går fortare.' : 'Egen taxi från flygplatsen bokas i förväg till fast pris, som du ser när du söker. Hyrbil går också.'}
+              {antal > 4 && ` Ni är ${antal}: en vanlig taxi tar fyra med skidor, så boka en minibuss (upp till åtta) eller ${Math.ceil(antal / 4)} bilar.`}
+              {e.km > 150 && ' Över 15 mil blir taxi dyrt; hyrbil från flygplatsen är ofta billigare för ett sällskap.'}
             </p>
             <Partnerlank partner="kiwitaxi" sid={`resa-transfer-${ort.slug}`} style={knappLiten} markningStyle={{ marginBottom: 6 }}>
               Boka transfer hos Kiwitaxi ›
@@ -1239,7 +1272,8 @@ function beskriv(e, ort, antal) {
     case 'flyg': {
       const kod = `${e.fran.kod}–${e.till.kod}`
       return {
-        titel: `${e.bolag || 'Flyg'}${e.linje ? ` ${e.linje}` : ''} till ${e.till.namn}`,
+        // Med byte står alla flygnummer, så att det sista benet (t.ex. OS 986) går att känna igen.
+        titel: `${e.bolag || 'Flyg'}${e.delar?.length > 1 && e.delar.every((d) => d.nummer) ? ` ${e.delar.map((d) => d.nummer).join(' + ')}` : e.linje ? ` ${e.linje}` : ''} till ${e.till.namn}`,
         rad: tidsrad([kod, langd(e.min), e.byten ? `${e.byten} byte` : 'direkt', Number.isFinite(e.pris) ? `från ${heltal(e.pris)} kr${e.vaska === 'reported_included' ? ' med väska' : e.vaska === 'estimated' ? ' inkl. uppskattad väskavgift' : ''}` : null, `landar ${klocka(e.slut)}`]),
         extra: (e.lank || e.delar?.length > 1) && (
           <div style={{ marginTop: 10 }}>
@@ -1580,7 +1614,7 @@ function AndraFlyg({ alternativ, valt, onValj, andrar }) {
                 <span>{f.bolag} · {f.fran}–{f.till}{f.byten ? ` · ${f.byten} byte` : ''}</span>
                 <span style={{ marginLeft: 'auto', textAlign: 'right' }}>
                   {Number.isFinite(f.pris) ? `${heltal(f.pris)} kr` : ''}
-                  <span style={{ display: 'block', fontSize: 11.5, color: 'rgba(240,236,228,0.45)' }}>framme ca {klocka(f.framme)}</span>
+                  <span style={{ display: 'block', fontSize: 12, color: 'rgba(240,236,228,0.5)' }}>hemifrån ca {klocka(f.lamna)} · framme ca {klocka(f.framme)}</span>
                 </span>
               </button>
             </li>

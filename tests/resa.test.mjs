@@ -43,6 +43,15 @@ test('lång bilresa delas i lika långa dagar med en natt', () => {
   assert.ok(Math.abs(natt.efterMin - 600) <= 150, `natten efter ${natt.efterMin} min`)
 })
 
+test('natten läggs på kvällen efter en hel dags körning, inte vid lunch', () => {
+  // Umeå–Hemsedal: drygt 13 timmar bakom ratten, avresa 07.00.
+  const r = bilMedPauser(bilvag(800))
+  const natt = r.pauser.find((p) => p.natt)
+  assert.ok(natt, 'en natt')
+  const timme = Number(new Intl.DateTimeFormat('sv-SE', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Stockholm' }).format(new Date(natt.startMs)))
+  assert.ok(timme >= 16, `natten klockan ${timme}`)
+})
+
 test('"hela vägen" ger ingen natt under 16 timmar', () => {
   const r = bilMedPauser(bilvag(900), { ...BILVAL, maxDag: 0 })
   assert.equal(natter(r), 0)

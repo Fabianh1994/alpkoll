@@ -286,6 +286,9 @@ test('tåg till Åre får ett ungefärligt spann, inte en summa', async () => {
   const familj = kostnad({ satt: 'tag', etapper: sthlm }, { vuxna: 2, barn: 2, slug: 'are' }, {}, null)
   assert.equal(familj.spannLag, 300 + 2 * 150 * 0.2)
   assert.equal(familj.spannHog, 2600 + 2 * 1300 * 0.85)
+  // Unga under 26: 20 % (Snälltåget) till 15 % (SJ) rabatt.
+  const unga = kostnad({ satt: 'tag', etapper: sthlm }, { vuxna: 2, slug: 'are', unga: true }, {}, null)
+  assert.deepEqual([unga.spannLag, unga.spannHog], [240, 2210])
   const okand = kostnad({ satt: 'tag', etapper: sthlm }, { vuxna: 2, slug: 'levi' }, {}, null)
   assert.equal(okand.spann.length, 0)
   assert.equal(okand.ovrigt.length, 1)

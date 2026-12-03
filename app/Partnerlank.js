@@ -53,16 +53,9 @@ const PARTNERS = {
   kiwitaxi: {
     namn: 'Kiwitaxi',
     sparas: true,
-    // Med en ruttsida (lib/resa/transferpris.js) går länken dit, med samma
-    // spårning som kortlänken lägger på när den skickar vidare (utm_source
-    // och tpo, avläst 2026-12-03).
-    adress: ({ url } = {}) => {
-      if (!url) return 'https://kiwitaxi.tpx.gr/zrbgr33p'
-      const u = new URL(url)
-      u.searchParams.set('utm_source', 'travelpayouts')
-      u.searchParams.set('tpo', 'b8c1363e65c24bd09ae446b92-811872')
-      return u.toString()
-    },
+    // En djuplänk till en ruttsida behöver Travelpayouts egen länkbyggare;
+    // tills den finns går knappen via kortlänken och ruttsidan visas som källa.
+    adress: () => 'https://kiwitaxi.tpx.gr/zrbgr33p',
   },
   // Uthyrare utan avtal, se lib/varbo.js. Länken går rakt till deras sida,
   // utan spårning och därför utan annonsmärkning och utan rel="sponsored".

@@ -12,7 +12,7 @@ import {
 } from '../../lib/resa/resvag'
 import { FLYGPLATSER, flygplats } from '../../lib/resa/flygplatser'
 import { transferPris } from '../../lib/resa/transferpris'
-import { KOLLAT, FRAN_FLYGPLATSEN } from '../../lib/resa/kollektivpris'
+import { KOLLAT, FRAN_FLYGPLATSEN, TILL_ORTEN } from '../../lib/resa/kollektivpris'
 import { ALDERSLIFTKORT, barnensLiftkort } from '../../lib/resa/aldersliftkort'
 import { kronorTal } from '../../lib/pris'
 import { SKIDHYRA } from '../../lib/resa/skidhyra'
@@ -38,9 +38,11 @@ const HEMTIDER = ['06:00', '07:00', '08:00', '09:00', '10:00', '11:00', '12:00',
 const SATTNAMN = { bil: 'Bil', tag: 'Tåg och buss', flyg: 'Flyg' }
 
 /** Ett tåg som går på kvällen och är framme nästa dag är nattåget. */
-const arNattag = (r) => r?.satt === 'tag' && Number.isFinite(r.start) && Number.isFinite(r.slut)
-  && Number(new Intl.DateTimeFormat('sv-SE', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Stockholm' }).format(new Date(r.start))) >= 20
-  && dagarSenare(r.start, r.slut)
+// Ett tåg som går på kvällen och kommer fram nästa dag, dit som hem
+// (SJ:s tåg 71 går från Åre 19.59 och är i Uppsala 04.09).
+const arNattag = (r) => r?.satt === 'tag' && (r.etapper || []).some((e) => e.typ === 'tag' && !e.slag && Number.isFinite(e.start) && Number.isFinite(e.slut)
+  && Number(new Intl.DateTimeFormat('sv-SE', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Stockholm' }).format(new Date(e.start))) >= 19
+  && dagarSenare(e.start, e.slut))
 const sattNamn = (r) => (arNattag(r) ? 'Nattåg' : r?.satt === 'tag' ? kollektivNamn(r) : SATTNAMN[r?.satt] || '')
 // Tåg, Buss eller Tåg och buss efter fordonen; spårvagn och tunnelbana i stan räknas inte.
 function kollektivNamn(r) {
@@ -83,6 +85,9 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
   // Bilens inställningar delas av korten och kostnadsrutan, och kan komma
   // från en delad länk.
   const [egnaSkidor, setEgnaSkidorState] = useState(true)
+  // Alla i sällskapet under 26: ungdomsrabatt på tåget där bolagen har en.
+  const [unga, setUngaState] = useState(false)
+  const setUnga = (v) => { setUngaState(v); skrivParam('unga', v ? '1' : null) }
   const setEgnaSkidor = (v) => { setEgnaSkidorState(v); skrivParam('skidor', v ? null : 'hyr') }
   const [bilInst, setBilInst] = useState({ forbrukningText: String(STANDARD_FORBRUKNING), literprisText: String(STANDARD_LITERPRIS), bilar: null })
   const [hemDatumVal, setHemDatum] = useState('')
@@ -271,6 +276,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
       if (Number.isInteger(n) && n >= 1 && n <= 9) setAntal(n)
       if (SATT.includes(q.get('satt'))) lankSatt.current = q.get('satt')
       if (q.get('skidor') === 'hyr') setEgnaSkidorState(false)
+      if (q.get('unga') === '1') setUngaState(true)
       const md = Number(q.get('maxdag')), pv = Number(q.get('paus'))
       const bv = {}
       if (Number.isInteger(md) && md >= 0 && md <= 1440 && q.get('maxdag') !== null) bv.maxDag = md
@@ -407,8 +413,34 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
       }
     }
     if (!ny) { if (nr === sokning.current) setAndraFel({ satt: 'flyg', text: 'Något gick fel. Prova igen.' }); return }
-    if (ny) uppdatera('flyg', { ...r, ...ny, tidigare: f ? false : r.tidigare, vidareValt: val, vidareInst: inst }, nr)
+    if (ny && uppdatera('flyg', { ...r, ...ny, tidigare: f ? false : r.tidigare, vidareValt: val, vidareInst: inst }, nr) !== false) {
+      // Valet följer med i adressen, så att en delad länk visar samma resa.
+      const rikt = hemat ? 'hem' : 'dit'
+      skrivParam(`flyg${rikt}`, flygNyckel(fl))
+      skrivParam(`vidare${rikt}`, val === 'auto' ? null : `${val}${inst.taxiExtra ? `-${inst.taxiExtra}` : ''}`)
+    }
   }, [lib, resor, franPunkt, tillPunkt, hemat, uppdatera])
+
+  // En delad länk med valt flyg och val efter landningen: visa samma resa,
+  // en gång per sökning och riktning, när flyget finns bland dagens.
+  const fran_lank = useRef({})
+  useEffect(() => {
+    const r = resor?.flyg
+    if (!r || r.saknas || !r.flyget || andrar) return
+    const rikt = hemat ? 'hem' : 'dit'
+    const fk = lasParam(`flyg${rikt}`)
+    const vk = lasParam(`vidare${rikt}`)
+    const nyckel = `${sokning.current}-${rikt}`
+    if ((!fk && !vk) || fran_lank.current[nyckel]) return
+    fran_lank.current[nyckel] = true
+    const f = fk ? [r.flyget, ...(r.alternativ || [])].find((x) => flygNyckel(x) === fk) : null
+    if (fk && !f) return
+    const [val, extra] = (vk || '').split('-')
+    const sammaFlyg = !f || flygNyckel(r.flyget) === fk
+    const sammaVal = !val || ((r.vidareValt || 'auto') === val && Number(r.vidareInst?.taxiExtra || 0) === Number(extra || 0))
+    if (sammaFlyg && sammaVal) return
+    valjFlyg(sammaFlyg ? null : f, val || undefined, extra ? { taxiExtra: Number(extra) } : {})
+  }, [resor, hemat, andrar, valjFlyg])
 
   // Pauserna ändras utan ny fråga till Google, för båda riktningarna.
   const andraBilval = useCallback((andring) => {
@@ -482,6 +514,35 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
   // Priset per person på korten, så att färdsätten går att jämföra utan
   // att öppna vart och ett. Samma räkning som kostnadsrutan.
   // Samma länk som Dela resan: resan som den visas, med färdsättet.
+  // Snälltåget eller Googles väg: läsarens val gäller båda hållen.
+  const tagVal = useRef(null)
+  const bytTag = (r = resor, auto = false) => {
+    const t = r?.tag
+    if (!t?.alternativ) return
+    const ny = { ...t.alternativ, alternativ: { ...t, alternativ: null } }
+    if (!auto) tagVal.current = !!ny.snalltaget
+    setResor((x) => ({ ...x, tag: ny }))
+    if (sparade.current[riktning]) sparade.current[riktning] = { ...sparade.current[riktning], tag: ny }
+    // Pågår sökningen fortfarande sparas bytet när den blir klar.
+    const p = pagaende.current
+    if (p && p.nr === sokning.current && p.rikt === riktning) p.samlat.tag = ny
+    setSparat({ ...sparade.current })
+    if (!auto) {
+      anvandarenValde.current = true
+      setValt('tag')
+      setAktiv(null)
+    }
+  }
+  const tagAuto = useRef({})
+  useEffect(() => {
+    const t = resor?.tag
+    if (tagVal.current == null || !t?.alternativ || !!t.snalltaget === tagVal.current) return
+    const nyckel = `${sokning.current}-${riktning}`
+    if (tagAuto.current[nyckel]) return
+    tagAuto.current[nyckel] = true
+    bytTag(resor, true)
+  })
+
   const delaLank = (satt) => {
     const q = resansParam({ hem: sokt?.hem || hem, datum: visDatum, tid: sokt?.tid || tid, hemDatum: visHem, hemTid, antal, barn, stuga, satt })
     if (lasParam('ort')) q.set('ort', lasParam('ort'))
@@ -489,7 +550,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
   }
   const kortPris = (r) => {
     if (!r || r.saknas || r.min == null) return null
-    const k = kostnad(r, { vuxna: antal - barn, barn, land: ort.land, slug: ort.slug, egnaSkidor, hemat }, bilTal(bilInst, antal), kurser)
+    const k = kostnad(r, { vuxna: antal - barn, barn, land: ort.land, slug: ort.slug, egnaSkidor, unga, hemat }, bilTal(bilInst, antal), kurser)
     const tio = (x) => heltal(Math.round(x / k.antal / 10) * 10)
     if (k.ofullstandig) return 'pris hos bolagen'
     if (k.spann.length) return `${k.spannLag === k.spannHog ? `ca ${tio(k.summa + k.spannLag)}` : `ca ${tio(k.summa + k.spannLag)}–${tio(k.summa + k.spannHog)}`} kr/person, enkel väg`
@@ -666,8 +727,8 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
             // Sökningen gäller resan på skärmen, inte ändringar i formuläret som inte är sökta.
             if (sokt) { setDatum(sokt.datum); setHemDatum(sokt.hemDatum); setHem(sokt.hem) }
             setTid('21:30'); lankSatt.current = 'tag'; setAutoSok(true)
-            // Med nattåget dit är kvällståget hem förvalt, så att sista dagen går att åka.
-            if (hemTid === '10:00') { setHemTid('16:00'); skrivParam('hemtid', '16:00'); delete sparade.current.hem; delete sparade.current.hemFor }
+            // Med nattåget dit är nattåget hem förvalt (SJ:s tåg 71 från Åre), annars kvällståget.
+            if (hemTid === '10:00') { const kl = ort.slug === 'are' ? '19:00' : '16:00'; setHemTid(kl); skrivParam('hemtid', kl); delete sparade.current.hem; delete sparade.current.hemFor }
           }} />
           <div className="resa-kort-rad" role="tablist" aria-label="Färdsätt" onKeyDown={pilar}>
             {SATT.map((s) => (
@@ -684,22 +745,9 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
             ))}
           </div>
 
-          <Jamforelse resor={resor} andra={andraHallet} hemat={hemat} antal={antal} barn={barn} land={ort.land} slug={ort.slug} egnaSkidor={egnaSkidor} bilInst={bilInst} kurser={kurser} />
+          <Jamforelse resor={resor} andra={andraHallet} hemat={hemat} antal={antal} barn={barn} land={ort.land} slug={ort.slug} egnaSkidor={egnaSkidor} unga={unga} bilInst={bilInst} kurser={kurser} />
 
-          <Salentaget ort={ort} hem={sokt?.hem || hem} mal={sokt?.mal || mal} datum={hemat ? visHem : visDatum} hemat={hemat} utresa={visDatum} tag={resor?.tag} onByt={() => {
-            const t = resor?.tag
-            if (!t?.alternativ) return
-            const ny = { ...t.alternativ, alternativ: { ...t, alternativ: null } }
-            setResor((x) => ({ ...x, tag: ny }))
-            if (sparade.current[riktning]) sparade.current[riktning] = { ...sparade.current[riktning], tag: ny }
-            // Pågår sökningen fortfarande sparas bytet när den blir klar.
-            const p = pagaende.current
-            if (p && p.nr === sokning.current && p.rikt === riktning) p.samlat.tag = ny
-            setSparat({ ...sparade.current })
-            anvandarenValde.current = true
-            setValt('tag')
-            setAktiv(null)
-          }} />
+          <Salentaget ort={ort} hem={sokt?.hem || hem} mal={sokt?.mal || mal} datum={hemat ? visHem : visDatum} hemat={hemat} utresa={visDatum} tag={resor?.tag} onByt={() => bytTag()} />
 
           <div className="resa-yta" id="resa-panel" role="tabpanel" aria-labelledby={`resa-flik-${riktning}${valt ? ` resa-satt-${valt}` : ''}`}>
             <div className="resa-karta">
@@ -743,7 +791,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
               ) : null}
               {vald ? (
                 <>
-                  <Kostnad resa={vald} nattOrter={vald?.satt === 'bil' ? stopp.filter((p) => p.natt).map((p) => p.ort || p.namn).filter(Boolean) : []} antal={antal} barn={barn} alder={alderKlar} kurser={kurser} hemat={hemat} land={ort.land} slug={ort.slug} liftkort={ort.liftkort} rubrik={`${ort.namn} ${kortDatum(visDatum)}–${kortDatum(visHem)}`} natter={Math.round((Date.parse(visHem) - Date.parse(visDatum)) / 86400000)} delaLank={() => delaLank(vald.satt)} andraHallet={andraHallet(vald.satt)} egnaSkidor={egnaSkidor} setEgnaSkidor={setEgnaSkidor} bilInst={bilInst} setBilInst={setBilInst} flygTurRetur={vald.satt === 'flyg' ? turRetur : null} />
+                  <Kostnad resa={vald} nattOrter={vald?.satt === 'bil' ? stopp.filter((p) => p.natt).map((p) => p.ort || p.namn).filter(Boolean) : []} antal={antal} barn={barn} alder={alderKlar} kurser={kurser} hemat={hemat} land={ort.land} slug={ort.slug} liftkort={ort.liftkort} rubrik={`${ort.namn} ${kortDatum(visDatum)}–${kortDatum(visHem)}`} natter={Math.round((Date.parse(visHem) - Date.parse(visDatum)) / 86400000)} delaLank={() => delaLank(vald.satt)} andraHallet={andraHallet(vald.satt)} egnaSkidor={egnaSkidor} setEgnaSkidor={setEgnaSkidor} unga={unga} setUnga={setUnga} bilInst={bilInst} setBilInst={setBilInst} flygTurRetur={vald.satt === 'flyg' ? turRetur : null} />
                   {vald.satt === 'flyg' && !hemat && turRetur && (
                     <TurRetur tr={turRetur} datum={visDatum} retur={visHem} ort={ort} antal={antal} barn={barn} />
                   )}
@@ -884,14 +932,14 @@ function Boende({ ort, boende, alder = null, sen = null, framme: framDag, datum:
  * Bil, tåg och flyg sida vid sida: resan dit och hem för hela sällskapet,
  * räknad på samma sätt som under Vad kostar resan, utan liftkort och boende.
  */
-function Jamforelse({ resor, andra, hemat, antal, barn, land, slug, egnaSkidor, bilInst, kurser }) {
+function Jamforelse({ resor, andra, hemat, antal, barn, land, slug, egnaSkidor, unga = false, bilInst, kurser }) {
   const vuxna = antal - barn
   const bil = bilTal(bilInst, antal)
   const rader = SATT.filter((s) => resor?.[s] && !resor[s].saknas && Number.isFinite(resor[s].start)).map((s) => {
     const r = resor[s]
     const a = andra(s)
-    const k = kostnad(r, { vuxna, barn, land, slug, egnaSkidor, hemat }, bil, kurser)
-    const ak = a && !a.saknas ? kostnad(a, { vuxna, barn, land, slug, egnaSkidor, hemat: !hemat }, bil, kurser) : null
+    const k = kostnad(r, { vuxna, barn, land, slug, egnaSkidor, unga, hemat }, bil, kurser)
+    const ak = a && !a.saknas ? kostnad(a, { vuxna, barn, land, slug, egnaSkidor, unga, hemat: !hemat }, bil, kurser) : null
     const t = ditOchHem(k, ak, s === 'bil')
     const lista = [...new Set([...k.ovrigt, ...(ak?.ovrigt || [])].map(somTillkommer))]
     return { s, r, ...t, tillkommer: lista.length, forsta: lista[0] }
@@ -1099,7 +1147,7 @@ const bilTal = (inst, antal) => ({
   bilar: Math.min(inst.bilar || bilarFor(antal), antal),
 })
 
-function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, hemat, land, slug, liftkort, rubrik = null, natter = 7, delaLank = null, andraHallet = null, egnaSkidor = true, setEgnaSkidor, bilInst, setBilInst, flygTurRetur = null }) {
+function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, hemat, land, slug, liftkort, rubrik = null, natter = 7, delaLank = null, andraHallet = null, egnaSkidor = true, setEgnaSkidor, unga = false, setUnga, bilInst, setBilInst, flygTurRetur = null }) {
   // Fälten sparar det läsaren skriver; räkningen tar standardvärdet tills
   // talet är rimligt, så att "0," går att skriva på väg mot 0,7.
   // Startvärdena kan komma från en delad länk; ändringar skrivs tillbaka
@@ -1107,13 +1155,13 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
   const { forbrukningText, literprisText } = bilInst
   // Hur många av de vuxna som har ortens seniorpris.
   const [seniorer, setSeniorer] = useState(0)
-  const setForbrukning = (v) => { setBilInst((b) => ({ ...b, forbrukningText: v })); skrivParam('lpm', Number(v) === STANDARD_FORBRUKNING ? null : v) }
-  const setLiterpris = (v) => { setBilInst((b) => ({ ...b, literprisText: v })); skrivParam('lpris', Number(v) === STANDARD_LITERPRIS ? null : v) }
+  const setForbrukning = (v) => { setBilInst((b) => ({ ...b, forbrukningText: v })); skrivParam('lpm', rimligt(v, 0.2, 3) == null || rimligt(v, 0.2, 3) === STANDARD_FORBRUKNING ? null : String(rimligt(v, 0.2, 3))) }
+  const setLiterpris = (v) => { setBilInst((b) => ({ ...b, literprisText: v })); skrivParam('lpris', rimligt(v, 5, 50) == null || rimligt(v, 5, 50) === STANDARD_LITERPRIS ? null : String(rimligt(v, 5, 50))) }
   const setBilar = (v) => { setBilInst((b) => ({ ...b, bilar: v })); skrivParam('bilar', v ? String(v) : null) }
   const { forbrukning, literpris, bilar } = bilTal(bilInst, antal)
   const flygEtapp = resa.etapper?.find((e) => e.typ === 'flyg')
   const parkeringArlanda = (hemat ? flygEtapp?.till?.kod : flygEtapp?.fran?.kod) === 'ARN'
-  const k = kostnad(resa, { vuxna: antal - barn, barn, land, slug, egnaSkidor, hemat }, { forbrukning, literpris, bilar }, kurser)
+  const k = kostnad(resa, { vuxna: antal - barn, barn, land, slug, egnaSkidor, unga, hemat }, { forbrukning, literpris, bilar }, kurser)
   const tal = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }
   const bil = resa.satt === 'bil'
   const radStil = { fontFamily: 'var(--font-body)', fontSize: 14.5 }
@@ -1233,6 +1281,12 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
             <Partnerlank partner="ttline" sid={`resa-farja-${slug}`} sok={{}} markningStyle={{ margin: '6px 0 2px' }} style={{ color: ACCENT, textDecoration: 'none', whiteSpace: 'nowrap' }}>Se färjorna hos TT-Line ›</Partnerlank>
           </div>
         )}
+        {resa.satt === 'tag' && TILL_ORTEN[slug]?.unga && setUnga && (
+          <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12, minHeight: 44, fontFamily: 'var(--font-body)', fontSize: 14.5, color: TEXT, cursor: 'pointer' }}>
+            <input type="checkbox" checked={unga} onChange={(e) => setUnga(e.target.checked)} style={{ width: 24, height: 24, flexShrink: 0, accentColor: ACCENT }} />
+            {barn ? 'De vuxna är under 26 (ungdomspris)' : antal === 1 ? 'Jag är under 26 (ungdomspris)' : 'Vi är alla under 26 (ungdomspris)'}
+          </label>
+        )}
         {(resa.satt === 'flyg' || SKIDHYRA[slug]) && setEgnaSkidor && (
           <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12, minHeight: 44, fontFamily: 'var(--font-body)', fontSize: 14.5, color: TEXT, cursor: 'pointer' }}>
             <input type="checkbox" checked={egnaSkidor} onChange={(e) => setEgnaSkidor(e.target.checked)} style={{ width: 24, height: 24, flexShrink: 0, accentColor: ACCENT }} />
@@ -1243,11 +1297,11 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-body)', fontSize: 14, color: dov }}>
               Förbrukning
-              <input type="number" inputMode="decimal" min="0.2" max="3" step="0.1" value={forbrukningText} onChange={(e) => setForbrukning(e.target.value)} onBlur={() => setForbrukning(String(forbrukning))} className="resa-input resa-litet" /> l/mil
+              <input type="text" inputMode="decimal" value={String(forbrukningText ?? '').replace('.', ',')} onChange={(e) => setForbrukning(e.target.value.replace(/[^\d,.]/g, ''))} onBlur={() => setForbrukning(String(forbrukning))} aria-invalid={rimligt(forbrukningText, 0.2, 3) == null} className="resa-input resa-litet" /> l/mil
             </label>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-body)', fontSize: 14, color: dov }}>
               Literpris
-              <input type="number" inputMode="decimal" min="5" max="50" step="0.5" value={literprisText} onChange={(e) => setLiterpris(e.target.value)} onBlur={() => setLiterpris(String(literpris))} className="resa-input resa-litet" /> kr
+              <input type="text" inputMode="decimal" value={String(literprisText ?? '').replace('.', ',')} onChange={(e) => setLiterpris(e.target.value.replace(/[^\d,.]/g, ''))} onBlur={() => setLiterpris(String(literpris))} aria-invalid={rimligt(literprisText, 5, 50) == null} className="resa-input resa-litet" /> kr
             </label>
           </div>
         )}
@@ -1256,7 +1310,7 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
           // Resan åt andra hållet räknas som den är när den är uträknad, och
           // som samma resa en gång till tills dess.
           const andraK = andraHallet && !andraHallet.saknas
-            ? kostnad(andraHallet, { vuxna, barn, land, slug, egnaSkidor, hemat: !hemat }, { forbrukning, literpris, bilar }, kurser)
+            ? kostnad(andraHallet, { vuxna, barn, land, slug, egnaSkidor, unga, hemat: !hemat }, { forbrukning, literpris, bilar }, kurser)
             : null
           const { lag, hog, andraOk, gissadHem } = ditOchHem(k, andraK, bil)
           const resan = hog > 0
@@ -1336,8 +1390,9 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
                   : antal > 1 && resan && !okanda ? `${ca(lag + kort, hog + kort, antal).replace(/^ca /, 'Ca ')} kr per person. ` : ''}
                 {barnKort != null && (okanda ? `Liftkortet för ${okandaText} ingår inte${regler?.perDatum ? ', eftersom orten inte visar ett fast veckopris' : ''}; priset står hos orten. ` : 'Barnens liftkort är ortens barnpris. ')}
                 {k.spann.length > 0 && 'Tåg och buss är ungefärliga spann. '}
-                {resan && andraOk && resa.satt === 'flyg' && resa.vidare && andraHallet?.vidare && resa.vidare.valt !== andraHallet.vidare.valt && (() => {
-                  const satt = (v) => (v.valt === 'kollektivt' ? 'tåg eller buss' : 'taxi')
+                {resan && andraOk && resa.satt === 'flyg' && resa.vidare && andraHallet?.vidare && (() => {
+                  const satt = (v) => (v.valt === 'kollektivt' ? 'tåg eller buss' : [30, 60].includes(v.taxiExtra) ? 'delad transfer' : 'egen taxi')
+                  if (satt(resa.vidare) === satt(andraHallet.vidare)) return null
                   const [dit, hem] = hemat ? [andraHallet.vidare, resa.vidare] : [resa.vidare, andraHallet.vidare]
                   return `Summan räknar med ${satt(dit)} från flygplatsen dit och ${satt(hem)} till flygplatsen hem; byt på fliken ${hemat ? 'Dit' : 'Hem'}. `
                 })()}
@@ -1392,6 +1447,8 @@ const plats = (p) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)},${(p.namn === 'Din
 
 /** Bilens inställningar i adressen, som Kostnad skriver och läser. */
 const BILPARAM = ['bilar', 'lpm', 'lpris']
+/** Ett flyg i adressen: ARNINN202703061140. */
+const flygNyckel = (f) => (f?.avgang ? `${f.fran}${f.till}${String(f.avgang).replace(/\D/g, '').slice(0, 12)}` : '')
 const lasParam = (namn) => { try { return new URLSearchParams(window.location.search).get(namn) } catch { return null } }
 const skrivParam = (namn, varde) => {
   try {
@@ -1409,7 +1466,7 @@ function resansParam({ hem, datum, tid, hemDatum, hemTid, antal, barn, stuga, sa
   if (barn) q.set('barn', String(barn))
   if (satt) q.set('satt', satt)
   if (stuga) q.set('stuga', plats(stuga))
-  for (const n of [...BILPARAM, 'skidor', 'maxdag', 'paus', 'pauslangd', 'alder']) { const v = lasParam(n); if (v) q.set(n, v) }
+  for (const n of [...BILPARAM, 'skidor', 'unga', 'maxdag', 'paus', 'pauslangd', 'alder', 'flygdit', 'flyghem', 'vidaredit', 'vidarehem']) { const v = lasParam(n); if (v) q.set(n, v) }
   return q
 }
 
@@ -1866,7 +1923,7 @@ function Tidslinje({ resa, kurser, antal, barn, ort, mal, fran, hemat, aktiv, se
       )}
 
       <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.68)', lineHeight: 1.6, margin: '22px 0 0' }}>
-        {resa.satt === 'bil' && `Körtiden är Googles för normal trafik${resa.pausMin ? `, och ${resa.pauser?.some((p) => p.natt) ? 'pauserna och natten' : 'pauserna'} lägger till ${langd(resa.pausMin)}` : ''}. Vinterväglag och köer gör resan längre. ${!resa.pauser?.some((p) => p.natt) && (resa.etapper.find((e) => e.typ === 'bil')?.min || 0) > 540 && resa.bilval?.maxDag !== 480 ? 'Vill ni ta det lugnare går det att välja 8 timmars körning per dag bland pausvalen ovanför, så läggs en natt in på vägen. ' : ''}${resa.pauser?.some((p) => p.kvall) ? 'Natten läggs in på kvällen eftersom ni annars blir framme sent på natten. Börjar resan tidigare kan ni hinna hela vägen samma dag. ' : ''}`}
+        {resa.satt === 'bil' && `Körtiden är Googles för normal trafik${resa.pausMin ? `, och ${resa.pauser?.some((p) => p.natt) ? 'pauserna och natten' : 'pauserna'} lägger till ${langd(resa.pausMin)}` : ''}. Vinterväglag och köer gör resan längre. ${!resa.pauser?.some((p) => p.natt) && (resa.etapper.find((e) => e.typ === 'bil')?.min || 0) > 540 && resa.bilval?.maxDag !== 480 ? 'Vill ni ta det lugnare går det att välja 8 timmars körning per dag bland pausvalen ovanför, så läggs en natt in på vägen. ' : ''}${resa.pauser?.some((p) => p.natt && !p.egen) && (resa.bilval?.maxDag || 660) < 840 && (resa.etapper.find((e) => e.typ === 'bil')?.min || 0) <= 960 ? 'Är ni två som turas om att köra kan ni välja 14 timmar per dag eller hela vägen bland pausvalen ovanför, så slipper ni natten på vägen. ' : ''}${resa.pauser?.some((p) => p.kvall) ? 'Natten läggs in på kvällen eftersom ni annars blir framme sent på natten. Börjar resan tidigare kan ni hinna hela vägen samma dag. ' : ''}`}
         {resa.satt === 'flyg' && `Vi räknar med att du är på flygplatsen ${langd(FLYGPLATS_FORE)} före avgång. ${resa.flyget?.live ? 'Flygen och priserna är hämtade live för dagen och sparas i högst tre timmar; priset kan ha ändrats när du bokar.' : 'Flygen kommer från Aviasales sökningar de senaste dygnen; priset gäller när det syntes och kan ha ändrats.'} `}
         {resa.satt === 'tag' && 'Vi letar först efter en resa med bara tåg. Buss tas med när tåget inte går hela vägen, kräver lång promenad eller kommer fram mer än tre timmar senare. '}
         {resa.etapper.some((e) => ['tag', 'buss', 'annat'].includes(e.typ)) && (resa.snalltaget ? 'Snälltågets tider är skrivna av från bolagets tidtabell för säsongen, och resten är Googles tidtabeller. Kontrollera tiden hos bolaget innan du bokar.' : 'Tåg- och busstiderna är Googles tidtabeller. Kontrollera tiden hos bolaget innan du bokar.')}
@@ -2033,11 +2090,11 @@ function Pausrad({ r, ort, antal, barn = 0 }) {
             <Partnerlank
               partner="booking"
               sid={`resa-natt-${ort.slug}`}
-              sok={{ destination: p.ort, checkin: incheckning, checkout: plusDagar(incheckning, 1), vuxna: antal - barn, barn }}
+              sok={{ destination: p.ort, checkin: incheckning, checkout: plusDagar(incheckning, 1), vuxna: antal - barn, barn, rum: Math.max(1, Math.ceil((antal - barn) / 2)) }}
               style={knappLiten}
               markningStyle={{ marginBottom: 6 }}
             >
-              Hotell i {p.ort} på Booking ›
+              Hotell i {p.ort} på Booking{antal - barn > 2 ? `, ${Math.ceil((antal - barn) / 2)} rum` : ''} ›
             </Partnerlank>
           </div>
         )}
@@ -2251,7 +2308,7 @@ function VidareVal({ v, ort, hemat, kurser, kod, onValj, andrar, fel }) {
           <button type="button" onClick={() => onValj('taxi')} disabled={v.valt === 'taxi'} className={`resa-flygrad${v.valt === 'taxi' ? ' vald' : ''}`}>
             <Ikon satt="transfer" farg={ACCENT} storlek={16} />
             <span><span style={{ fontWeight: 600, color: TEXT }}>Taxi eller transfer</span> · {langd(v.taxi.min)} · {heltal(v.taxi.km)} km</span>
-            <span style={{ marginLeft: 'auto', textAlign: 'right', whiteSpace: 'nowrap' }}>{tid(v.taxi)}{taxiPris?.kr && prisRad(`från ca ${heltal(taxiPris.kr)} kr/bil`)}</span>
+            <span style={{ marginLeft: 'auto', textAlign: 'right', whiteSpace: 'nowrap' }}>{tid(v.taxi)}{taxiPris?.deladPris && [30, 60].includes(v.taxiExtra) ? prisRad(`delad ca ${heltal(taxiPris.deladPris.lag)}${taxiPris.deladPris.hog !== taxiPris.deladPris.lag ? `–${heltal(taxiPris.deladPris.hog)}` : ''} kr/person`) : taxiPris?.kr && prisRad(`från ca ${heltal(taxiPris.kr)} kr/bil`)}</span>
           </button>
           {v.valt === 'taxi' && (
             <div className="resa-flytta" style={{ marginTop: 6, fontFamily: 'var(--font-body)', fontSize: 14.5, color: 'rgba(240,236,228,0.7)' }}>

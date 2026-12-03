@@ -422,7 +422,8 @@ export default function Kartsida({ orter, kurser }) {
     if (datumValt && hemDag) q.set('hem', hemresa)
     if (antal !== 2) q.set('antal', String(antal))
     // Nattåget: tåg som färdsätt och avresa på kvällen.
-    if (nattagQ) { q.set('satt', 'tag'); q.set('tid', '21:30') }
+    // Hem går SJ:s nattåg från Åre på kvällen, så hemtiden blir 19.00.
+    if (nattagQ) { q.set('satt', 'tag'); q.set('tid', '21:30'); if (slug === 'are') q.set('hemtid', '19:00') }
     return `/resa/${slug}?${q}`
   }
 

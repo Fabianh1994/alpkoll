@@ -213,7 +213,7 @@ export default function Kartsida({ orter, kurser }) {
         const fel = (s) => () => klar(s)({ satt: s, saknas: 'Något gick fel när resan räknades ut.', fel: true })
         setSvar((f) => ({ ...f, [n]: f[n] || {} }))
         planeraBil(lib, hem, mal, startMs).then(klar('bil'), fel('bil'))
-        planeraTag(lib, hem, mal, startMs).then(klar('tag'), fel('tag'))
+        planeraTag(lib, hem, mal, startMs, { slug }).then(klar('tag'), fel('tag'))
         planeraFlyg(lib, hem, mal, o, startMs, dit).then(klar('flyg'), fel('flyg'))
       }
     }, 1500)

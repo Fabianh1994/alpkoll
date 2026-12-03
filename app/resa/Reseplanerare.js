@@ -204,7 +204,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
     // En ny sökning från formuläret börjar utan egna stopp.
     if (e) setEgnaStopp({ dit: [], hem: [] })
     const bil = planeraBil(l, fran, till, startMs, { ...bilval, egnaStopp: e ? [] : egnaStopp[rikt] }).then(klar('bil'), fel('bil'))
-    const tag = planeraTag(l, fran, till, startMs).then(klar('tag'), fel('tag'))
+    const tag = planeraTag(l, fran, till, startMs, { slug: ort.slug, hemat }).then(klar('tag'), fel('tag'))
     const flyg = planeraFlyg(l, fran, till, ort, startMs, dag, { hemat }).then(klar('flyg'), fel('flyg'))
     await Promise.all([bil, tag, flyg])
     if (nr === sokning.current) {
@@ -223,7 +223,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
       const tyst = (satt) => [(r) => { bak[satt] = r?.bilvag ? bilMedPauser(r.bilvag, { ...bilvalNu.current, egnaStopp: [] }) : r }, () => {}]
       await Promise.all([
         planeraBil(l, till, fran, hemStart, { ...bilval, egnaStopp: [] }).then(...tyst('bil')),
-        planeraTag(l, till, fran, hemStart).then(...tyst('tag')),
+        planeraTag(l, till, fran, hemStart, { slug: ort.slug, hemat: true }).then(...tyst('tag')),
         samlat.flyg && !samlat.flyg.saknas
           ? planeraFlyg(l, till, fran, ort, hemStart, hemDatum, { hemat: true }).then(...tyst('flyg'))
           : Promise.resolve().then(() => { if (samlat.flyg) bak.flyg = { satt: 'flyg', saknas: 'Planeraren hittade inget flyg dit, och söker därför inte flyg hem.' } }),
@@ -667,7 +667,17 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
 
           <Jamforelse resor={resor} andra={andraHallet} hemat={hemat} antal={antal} barn={barn} land={ort.land} slug={ort.slug} egnaSkidor={egnaSkidor} bilInst={bilInst} kurser={kurser} />
 
-          <Salentaget ort={ort} hem={sokt?.hem || hem} mal={sokt?.mal || mal} datum={hemat ? visHem : visDatum} hemat={hemat} utresa={visDatum} />
+          <Salentaget ort={ort} hem={sokt?.hem || hem} mal={sokt?.mal || mal} datum={hemat ? visHem : visDatum} hemat={hemat} utresa={visDatum} tag={resor?.tag} onByt={() => {
+            const t = resor?.tag
+            if (!t?.alternativ) return
+            const ny = { ...t.alternativ, alternativ: { ...t, alternativ: null } }
+            setResor((x) => ({ ...x, tag: ny }))
+            if (sparade.current[riktning]) sparade.current[riktning] = { ...sparade.current[riktning], tag: ny }
+            setSparat({ ...sparade.current })
+            anvandarenValde.current = true
+            setValt('tag')
+            setAktiv(null)
+          }} />
 
           <div className="resa-yta" id="resa-panel" role="tabpanel" aria-labelledby={`resa-flik-${riktning}${valt ? ` resa-satt-${valt}` : ''}`}>
             <div className="resa-karta">
@@ -867,7 +877,7 @@ function Jamforelse({ resor, andra, hemat, antal, barn, land, slug, egnaSkidor, 
  * fram här när det kör den lördag läsaren reser, eller en lördag nära den.
  * Tiderna kommer från lib/resa/salentaget.js.
  */
-function Salentaget({ ort, hem, mal, datum, hemat, utresa }) {
+function Salentaget({ ort, hem, mal, datum, hemat, utresa, tag, onByt }) {
   const idag = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' })
   const t = salentaget(ort.slug, hem, mal, datum, { hemat, efter: hemat ? (utresa > idag ? utresa : idag) : idag })
   if (!t) return null
@@ -900,7 +910,16 @@ function Salentaget({ ort, hem, mal, datum, hemat, utresa }) {
       {hemat
         ? <>Bussen går från {t.torg.namn} {t.torg.tid} och är i Mora {t.buss.mora}. Tåget från Mora {MORA_AVGANG} är i {t.station} {t.tid}.</>
         : <>Tåget går från {t.station} {t.tid} och är i Mora {MORA_FRAMME}. Bussen från Mora {t.buss.mora} är vid {t.torg.namn} {t.torg.tid}.</>}
-      {' '}Bussen läggs till när du bokar tåget till en hållplats i Sälen, och priset ser du när du söker. Skidor kostar {SALENTAGET_SKIDOR}. Google visar inte bussen, så tågkortet ovanför kan visa en annan väg. Tiderna är preliminära. {lank}
+      {' '}Bussen läggs till när du bokar tåget till en hållplats i Sälen, och priset ser du när du söker. Skidor kostar {SALENTAGET_SKIDOR}. {tag?.snalltaget
+        ? 'Tågkortet ovanför visar den här resan. '
+        : tag?.alternativ?.snalltaget ? 'Tågkortet ovanför visar en annan väg som Google hittade. ' : ''}Tiderna är preliminära. {lank}
+      {tag?.alternativ && !tag.saknas && (
+        <div style={{ marginTop: 10 }}>
+          <button type="button" onClick={onByt} style={{ background: 'none', border: `1px solid ${ACCENT}`, color: ACCENT, borderRadius: 8, padding: '10px 14px', fontSize: 15, fontWeight: 600, cursor: 'pointer', minHeight: 44 }}>
+            {tag.snalltaget ? 'Visa Googles väg i stället' : 'Visa Snälltåget i stället'}
+          </button>
+        </div>
+      )}
       <details style={{ marginTop: 8 }}>
         <summary style={{ cursor: 'pointer', color: 'rgba(240,236,228,0.7)', fontSize: 14.5 }}>Alla hållplatser för bussen</summary>
         <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 14.5, color: 'rgba(240,236,228,0.75)' }}>

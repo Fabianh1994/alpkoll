@@ -58,6 +58,15 @@ export default function ResKarta({ lib, resa, hem, mal, stopp, aktiv, onValjEtap
       const opacitet = markerad ? 1 : 0.35
       e.path.forEach((p) => granser.extend(p))
 
+      if (e.rakLinje) {
+        // Spåret är inte känt, bara stationerna: streckad rak linje.
+        lagg(new g.maps.Polyline({
+          map: m, path: e.path, strokeOpacity: 0, zIndex: 2,
+          icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: opacitet, strokeColor: farg, scale: 3 }, offset: '0', repeat: '12px' }],
+        }))
+        return
+      }
+
       if (e.typ === 'flyg') {
         // Streckad båge, med ett plan mitt på.
         lagg(new g.maps.Polyline({

@@ -8,6 +8,7 @@
 import {
   FLYGPLATS_FORE, EFTER_LANDNING, fordon, resa, pauspunkter, punktVid, svenskTid, datumFor,
 } from '../../lib/resa/resvag'
+import { salentaget, MORA, MORA_FRAMME, MORA_AVGANG, KALLA as SNALLTAGET } from '../../lib/resa/salentaget'
 import { FLYGPLATSER, avreseFor, ankomstFor, avstandKm, flygplats } from '../../lib/resa/flygplatser'
 
 const punkt = (p) => ({ lat: typeof p.lat === 'function' ? p.lat() : p.lat, lng: typeof p.lng === 'function' ? p.lng() : p.lng })
@@ -300,7 +301,60 @@ const gangMin = (et) => et.filter((e) => e.typ === 'gang').reduce((s, e) => s + 
  *
  * Med `ankomstMs` söks en resa som är framme senast då (tidigare avgång).
  */
-export async function planeraTag(lib, hem, mal, startMs, { ankomstMs } = {}) {
+export async function planeraTag(lib, hem, mal, startMs, { ankomstMs, slug = null, hemat = false } = {}) {
+  const google = await googleTag(lib, hem, mal, startMs, { ankomstMs })
+  if (!slug || ankomstMs) return google
+  const snall = await planeraSalentag(lib, hemat ? mal : hem, hemat ? hem : mal, datumFor(startMs), hemat).catch(() => null)
+  if (!snall) return google
+  // Snälltåget visas först när Google inte hittar någon väg, eller när det
+  // inte går före läsarens tid och är framme tidigare, eller ungefär lika
+  // tidigt utan att resan blir längre. Annars ligger det som alternativ.
+  const kvart = 15 * 60000
+  const iTid = snall.start >= startMs - 2 * kvart
+  const vinner = google.saknas || (iTid && (snall.slut < google.slut - kvart
+    || (snall.slut <= google.slut + 2 * kvart && snall.min <= google.min + 30)))
+  return vinner ? { ...snall, alternativ: google.saknas ? null : google } : { ...google, alternativ: snall }
+}
+
+/**
+ * Snälltågets lördagståg och transferbussen till Sälen som en egen resa,
+ * eftersom Google inte känner till bussen. null de dagar tåget inte går
+ * förbi läsaren. `hem` är läsarens adress och `mal` stugan, åt båda hållen.
+ */
+export async function planeraSalentag(lib, hem, mal, datum, hemat = false) {
+  const t = salentaget('salen', hem, mal, datum, { hemat })
+  if (!t?.kor) return null
+  const tid = (hhmm) => svenskTid(datum, hhmm.replace('.', ':'))
+  const station = { namn: t.station, ...t.plats }
+  const torg = { namn: t.torg.namn, lat: t.torg.lat, lng: t.torg.lng }
+  const bussvag = await bilEtapp(lib, hemat ? torg : MORA, hemat ? MORA : torg, 0).catch(() => null)
+  const tagEtapp = {
+    typ: 'tag', bolag: 'Snälltåget', linje: null, linjenamn: null, tagnummer: null,
+    riktning: hemat ? t.station : 'Mora', hallplatser: null, lank: SNALLTAGET, farg: null,
+    fran: hemat ? { ...MORA } : station, till: hemat ? station : { ...MORA },
+    start: hemat ? tid(MORA_AVGANG) : tid(t.tid), slut: hemat ? tid(t.tid) : tid(MORA_FRAMME),
+    path: hemat ? [MORA, station] : [station, MORA], rakLinje: true,
+  }
+  const bussEtapp = {
+    typ: 'buss', bolag: 'Snälltågets transferbuss', linje: null, linjenamn: null, tagnummer: null,
+    riktning: hemat ? 'Mora' : 'Sälen', hallplatser: null, lank: null, farg: null,
+    fran: hemat ? torg : { ...MORA }, till: hemat ? { ...MORA } : torg,
+    start: hemat ? tid(t.torg.tid) : tid(t.buss.mora), slut: hemat ? tid(t.buss.mora) : tid(t.torg.tid),
+    path: bussvag?.path?.length ? bussvag.path : (hemat ? [torg, MORA] : [MORA, torg]),
+  }
+  const lang = hemat ? [bussEtapp, tagEtapp] : [tagEtapp, bussEtapp]
+  // Vägen mellan läsarens adress och stationen, med Googles kollektivtrafik.
+  // Bor läsaren vid stationen, eller hittar Google ingen väg, börjar resan där.
+  if (avstandKm(hem, station) > 1.5) {
+    const ansl = hemat
+      ? await kollektivEtapper(lib, station, hem, { startMs: tagEtapp.slut + 5 * 60000 }).catch(() => null)
+      : await kollektivEtapper(lib, hem, station, { ankomstMs: tagEtapp.start - 10 * 60000 }).catch(() => null)
+    if (ansl?.length) return resa('tag', hemat ? [...lang, ...ansl] : [...ansl, ...lang], { snalltaget: true })
+  }
+  return resa('tag', lang, { snalltaget: true })
+}
+
+async function googleTag(lib, hem, mal, startMs, { ankomstMs } = {}) {
   const nar = ankomstMs ? { ankomstMs } : { startMs }
   const [spar, alla] = await Promise.all([
     kollektivEtapper(lib, hem, mal, { ...nar, lagen: SPAR }).catch(() => null),

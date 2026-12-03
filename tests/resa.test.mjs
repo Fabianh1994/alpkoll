@@ -3,7 +3,7 @@
 // Kör: npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bilMedPauser, planeraTag, bilEtapp, bastaPlats, BILVAL } from '../app/resa/planera.js'
+import { bilMedPauser, planeraTag, planeraSalentag, bilEtapp, bastaPlats, BILVAL } from '../app/resa/planera.js'
 import { kostnad } from '../lib/resa/kostnad.js'
 import { svenskTid } from '../lib/resa/resvag.js'
 import { giltigtDatum, rimligt, medResenarer, kanTas, snabbastSatt } from '../lib/resa/val.js'
@@ -318,4 +318,20 @@ test('kvällsnatten märks så att planeraren kan förklara den', () => {
 test('en sen natt flyttar nästa dags gräns, ingen natt direkt efter frukost', () => {
   const r = bilMedPauser(bilvag(1500, svenskTid('2027-02-20', '10:00')), { ...BILVAL, maxDag: 660, pausVar: 150 })
   assert.deepEqual(r.pauser.filter((p) => p.natt).map((p) => p.efterMin), [600, 1260])
+})
+
+test('Snälltåget till Sälen blir en egen resa de lördagar det går', async () => {
+  const sthlm = { lat: 59.33, lng: 18.058 }
+  const salen = { lat: 61.159, lng: 13.262 }
+  const dit = await planeraSalentag({}, sthlm, salen, '2027-02-06')
+  assert.equal(dit.satt, 'tag')
+  assert.equal(dit.snalltaget, true)
+  assert.deepEqual(dit.etapper.map((e) => e.typ), ['tag', 'buss'])
+  assert.equal(dit.start, svenskTid('2027-02-06', '10:55'))
+  assert.equal(dit.slut, svenskTid('2027-02-06', '16:55'))
+  const hem = await planeraSalentag({}, sthlm, salen, '2027-02-13', true)
+  assert.deepEqual(hem.etapper.map((e) => e.typ), ['buss', 'tag'])
+  assert.equal(hem.slut, svenskTid('2027-02-13', '18:30'))
+  // Söndag: inget tåg.
+  assert.equal(await planeraSalentag({}, sthlm, salen, '2027-02-07'), null)
 })

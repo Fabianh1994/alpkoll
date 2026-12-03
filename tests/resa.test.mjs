@@ -7,6 +7,7 @@ import { bilMedPauser, planeraTag, bilEtapp, bastaPlats, BILVAL } from '../app/r
 import { kostnad } from '../lib/resa/kostnad.js'
 import { svenskTid } from '../lib/resa/resvag.js'
 import { giltigtDatum, rimligt, medResenarer, kanTas, snabbastSatt } from '../lib/resa/val.js'
+import { bookingUrl } from '../lib/booking.js'
 
 const MIN = 60000
 // En rak väg söderut med en punkt per minut, så att pauserna hamnar jämnt.
@@ -260,12 +261,22 @@ test('transferpriset räknas om från dollar och saknas där vi inte har det', a
 
 test('tåg till Åre får ett ungefärligt spann, inte en summa', async () => {
   const { kostnad } = await import('../lib/resa/kostnad.js')
-  const k = kostnad({ satt: 'tag', etapper: [] }, { vuxna: 2, slug: 'are' }, {}, null)
+  const sthlm = [{ typ: 'tag', fran: { lat: 59.33, lng: 18.06 }, till: { lat: 63.4, lng: 13.08 } }]
+  const k = kostnad({ satt: 'tag', etapper: sthlm }, { vuxna: 2, slug: 'are' }, {}, null)
   assert.equal(k.summa, 0)
   assert.equal(k.spannLag, 300)
   assert.equal(k.spannHog, 2600)
   assert.equal(k.ovrigt.length, 0)
-  const okand = kostnad({ satt: 'tag', etapper: [] }, { vuxna: 2, slug: 'idre-fjall' }, {}, null)
+  const okand = kostnad({ satt: 'tag', etapper: sthlm }, { vuxna: 2, slug: 'idre-fjall' }, {}, null)
   assert.equal(okand.spann.length, 0)
   assert.equal(okand.ovrigt.length, 1)
+  // Från Malmö gäller inte Stockholmspriset.
+  const malmo = [{ typ: 'tag', fran: { lat: 55.6, lng: 13.0 }, till: { lat: 63.4, lng: 13.08 } }]
+  assert.equal(kostnad({ satt: 'tag', etapper: malmo }, { vuxna: 2, slug: 'are' }, {}, null).spann.length, 0)
+})
+
+test('Booking får barnens ålder bara när alla barn har en', () => {
+  const booking = (u) => { const x = new URL(u); return x.hostname.includes('booking') ? x : new URL(x.searchParams.get('url')) }
+  assert.deepEqual(booking(bookingUrl('Sälen', { vuxna: 2, barn: 2, alder: [6, 9] })).searchParams.getAll('age'), ['6', '9'])
+  assert.deepEqual(booking(bookingUrl('Sälen', { vuxna: 2, barn: 2, alder: [6] })).searchParams.getAll('age'), [])
 })

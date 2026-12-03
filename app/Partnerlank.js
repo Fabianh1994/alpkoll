@@ -27,8 +27,8 @@ const PARTNERS = {
   booking: {
     namn: 'Booking.com',
     sparas: bookingSparas,
-    adress: ({ destination, checkin, checkout, vuxna, barn, sid }) =>
-      bookingUrl(destination, { lang: 'sv', label: sid, checkin, checkout, vuxna, barn }),
+    adress: ({ destination, checkin, checkout, vuxna, barn, alder, sid }) =>
+      bookingUrl(destination, { lang: 'sv', label: sid, checkin, checkout, vuxna, barn, alder }),
   },
   // Flyg via Travelpayouts (Aviasales). Markören är kontots id och står i
   // NEXT_PUBLIC_TRAVELPAYOUTS_MARKER; spårningsnamnet följer efter en punkt,

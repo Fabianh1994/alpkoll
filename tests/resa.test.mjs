@@ -305,6 +305,13 @@ test('barnens liftkort: gratis för de minsta, okänt pris ger null', async () =
   assert.deepEqual(delvis.okanda, [9])
 })
 
+test('kvällsnatten märks så att planeraren kan förklara den', () => {
+  const r = bilMedPauser(bilvag(870, svenskTid('2027-02-27', '10:00')), { ...BILVAL, maxDag: 840 })
+  const n = r.pauser.filter((p) => p.natt)
+  assert.equal(n.length, 1)
+  assert.equal(n[0].kvall, true)
+})
+
 test('en sen natt flyttar nästa dags gräns, ingen natt direkt efter frukost', () => {
   const r = bilMedPauser(bilvag(1500, svenskTid('2027-02-20', '10:00')), { ...BILVAL, maxDag: 660, pausVar: 150 })
   assert.deepEqual(r.pauser.filter((p) => p.natt).map((p) => p.efterMin), [600, 1260])

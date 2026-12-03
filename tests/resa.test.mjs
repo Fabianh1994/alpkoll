@@ -299,3 +299,8 @@ test('barnens liftkort: gratis för de minsta, okänt pris ger null', async () =
   assert.equal(barnensLiftkort('salen', [9], sek), null)
   assert.equal(barnensLiftkort('salen', [4], sek).kr, 0)
 })
+
+test('en sen natt flyttar nästa dags gräns, ingen natt direkt efter frukost', () => {
+  const r = bilMedPauser(bilvag(1500, svenskTid('2027-02-20', '10:00')), { ...BILVAL, maxDag: 660, pausVar: 150 })
+  assert.deepEqual(r.pauser.filter((p) => p.natt).map((p) => p.efterMin), [600, 1260])
+})

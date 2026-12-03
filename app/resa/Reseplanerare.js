@@ -213,16 +213,19 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
     if (!hemat && e && nr === sokning.current && giltigtDatum(hemDatum)) {
       const hemStart = svenskTid(hemDatum, hemTid)
       const bak = {}
-      const tyst = (satt) => [(r) => { bak[satt] = r?.bilvag ? bilMedPauser(r.bilvag, { ...bilvalNu.current, egnaStopp: [] }) : r }, () => { bak[satt] = { satt, saknas: 'Något gick fel när resan räknades ut.' } }]
+      // Ett fel sparas inte, så att fliken Hem söker igen.
+      const tyst = (satt) => [(r) => { bak[satt] = r?.bilvag ? bilMedPauser(r.bilvag, { ...bilvalNu.current, egnaStopp: [] }) : r }, () => {}]
       await Promise.all([
         planeraBil(l, till, fran, hemStart, { ...bilval, egnaStopp: [] }).then(...tyst('bil')),
         planeraTag(l, till, fran, hemStart).then(...tyst('tag')),
         samlat.flyg && !samlat.flyg.saknas
           ? planeraFlyg(l, till, fran, ort, hemStart, hemDatum, { hemat: true }).then(...tyst('flyg'))
-          : Promise.resolve().then(() => { bak.flyg = { satt: 'flyg', saknas: samlat.flyg?.saknas || 'Inget flyg hittades.' } }),
+          : Promise.resolve().then(() => { if (samlat.flyg) bak.flyg = { satt: 'flyg', saknas: 'Planeraren hittade inget flyg dit, och söker därför inte flyg hem.' } }),
       ])
       if (nr === sokning.current && !sparade.current.hem) {
-        sparade.current.hem = bak
+        // Komplett blir det fliken Hems svar; annars bara underlag för summan.
+        if (SATT.every((x) => bak[x])) sparade.current.hem = bak
+        else sparade.current.hemFor = bak
         setSparat({ ...sparade.current })
       }
     }
@@ -336,7 +339,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
   const [franPunkt, tillPunkt] = hemat ? [mal, hem] : [hem, mal]
   useEffect(() => { if (!hemat && valt) setDitSatt(valt) }, [hemat, valt])
 
-  const andraHallet = (satt) => hemat ? sparat.dit?.[satt] : sparat.hem?.[satt]
+  const andraHallet = (satt) => hemat ? sparat.dit?.[satt] : (sparat.hem?.[satt] || sparat.hemFor?.[satt])
 
   // Sparar en omräknad resa både på skärmen och i minnet för riktningen.
   // Ett svar som kommer efter en ny sökning eller ett byte av riktning
@@ -609,6 +612,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
                 onChange={(t) => {
                   setHemTid(t)
                   delete sparade.current.hem
+                  delete sparade.current.hemFor
                   sok(null, 'hem', t)
                 }}
               />
@@ -621,6 +625,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
               // Kvällstågen hem går efter klockan 16.
               setHemTid('16:00')
               delete sparade.current.hem
+              delete sparade.current.hemFor
               lankSatt.current = 'tag'
               sok(null, 'hem', '16:00')
               return
@@ -688,7 +693,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
               ) : null}
               {vald ? (
                 <>
-                  <Kostnad resa={vald} antal={antal} barn={barn} alder={alderKlar} kurser={kurser} hemat={hemat} land={ort.land} slug={ort.slug} liftkort={ort.liftkort} rubrik={`${ort.namn} ${kortDatum(visDatum)}–${kortDatum(visHem)}`} natter={Math.round((Date.parse(visHem) - Date.parse(visDatum)) / 86400000)} delaLank={() => delaLank(vald.satt)} andraHallet={andraHallet(vald.satt)} egnaSkidor={egnaSkidor} setEgnaSkidor={setEgnaSkidor} bilInst={bilInst} setBilInst={setBilInst} />
+                  <Kostnad resa={vald} nattOrter={vald?.satt === 'bil' ? stopp.filter((p) => p.natt).map((p) => p.ort || p.namn).filter(Boolean) : []} antal={antal} barn={barn} alder={alderKlar} kurser={kurser} hemat={hemat} land={ort.land} slug={ort.slug} liftkort={ort.liftkort} rubrik={`${ort.namn} ${kortDatum(visDatum)}–${kortDatum(visHem)}`} natter={Math.round((Date.parse(visHem) - Date.parse(visDatum)) / 86400000)} delaLank={() => delaLank(vald.satt)} andraHallet={andraHallet(vald.satt)} egnaSkidor={egnaSkidor} setEgnaSkidor={setEgnaSkidor} bilInst={bilInst} setBilInst={setBilInst} />
                   {vald.satt === 'flyg' && !hemat && vald.flyget && !vald.flyget.narliggande && (
                     <TurRetur flyget={vald.flyget} datum={visDatum} retur={visHem} ort={ort} antal={antal} barn={barn} />
                   )}
@@ -724,11 +729,11 @@ function boendeFran(dit, zon = 'Europe/Stockholm') {
 }
 
 /** "Dit: lör 20 feb 07.00, framme 22.21, natt i Sveg" för sammanfattningen. */
-function resTid(r, namn) {
+function resTid(r, namn, orter = []) {
   if (!r || r.saknas || !Number.isFinite(r.start)) return null
   const SATTNAMN = { bil: 'bil', tag: 'tåg och buss', flyg: 'flyg' }
   const natt = r.pauser?.filter((p) => p.natt) || []
-  const nattText = natt.length ? `, ${natt.length === 1 ? 'en natt' : `${natt.length} nätter`} på vägen${natt[0].ort ? ` (${natt.map((p) => p.ort || p.namn).filter(Boolean).join(', ')})` : ''}` : ''
+  const nattText = natt.length ? `, ${natt.length === 1 ? 'en natt' : `${natt.length} nätter`} på vägen${orter.length ? ` (${orter.join(', ')})` : ''}` : ''
   const fram = dagarSenare(r.start, r.slut) ? `${dag(r.slut).replace(/ \d+ \S+$/, '')} ${klocka(r.slut)}` : klocka(r.slut)
   return `${namn}: ${SATTNAMN[r.satt] || r.satt}, ${dag(r.start)} ${klocka(r.start)}, ${namn === 'Hem' ? 'hemma' : 'framme'} ${fram}${nattText}.`
 }
@@ -948,7 +953,7 @@ const bilTal = (inst, antal) => ({
   bilar: Math.min(inst.bilar || bilarFor(antal), antal),
 })
 
-function Kostnad({ resa, antal, barn = 0, alder = null, kurser, hemat, land, slug, liftkort, rubrik = null, natter = 7, delaLank = null, andraHallet = null, egnaSkidor = true, setEgnaSkidor, bilInst, setBilInst }) {
+function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, hemat, land, slug, liftkort, rubrik = null, natter = 7, delaLank = null, andraHallet = null, egnaSkidor = true, setEgnaSkidor, bilInst, setBilInst }) {
   // Fälten sparar det läsaren skriver; räkningen tar standardvärdet tills
   // talet är rimligt, så att "0," går att skriva på väg mot 0,7.
   // Startvärdena kan komma från en delad länk; ändringar skrivs tillbaka
@@ -966,7 +971,7 @@ function Kostnad({ resa, antal, barn = 0, alder = null, kurser, hemat, land, slu
   const radStil = { fontFamily: 'var(--font-body)', fontSize: 14.5 }
   const dov = 'rgba(240,236,228,0.7)'
   // Bilen kör samma väg hem, så tur och retur är dubbla summan.
-  const turRetur = bil ? Math.round(k.summa) * 2 : null
+  const turRetur = bil ? Math.round(k.summa * 2 - (k.engang || 0)) : null
 
   return (
     <section style={{ marginTop: 22 }}>
@@ -1009,7 +1014,7 @@ function Kostnad({ resa, antal, barn = 0, alder = null, kurser, hemat, land, slu
               </div>
             ))}
             <dt style={{ fontWeight: 600, color: TEXT, borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 8 }}>
-              {bil ? `${k.bilar > 1 ? `${k.bilar} bilar` : 'Bilen'}, enkel väg` : k.spann.length ? (resa.satt === 'flyg' ? 'Flyg och bagage' : 'Med fast pris') : k.ovrigt.length ? 'Summa med pris här' : 'Totalt'}
+              {bil ? `${k.bilar > 1 ? `${k.bilar} bilar` : 'Bilen'}, enkel väg` : k.spann.length ? (resa.satt === 'flyg' && !k.ofullstandig ? 'Flyg och bagage' : 'Med fast pris') : k.ovrigt.length ? 'Summa med pris här' : 'Totalt'}
             </dt>
             <dd style={{ margin: 0, fontWeight: 600, color: ACCENT, textAlign: 'right', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 8, ...tal }}>
               {heltal(Math.round(k.summa))} kr
@@ -1025,7 +1030,7 @@ function Kostnad({ resa, antal, barn = 0, alder = null, kurser, hemat, land, slu
         {k.rader.length > 0 && k.antal > 1 && (
           <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: dov, margin: '6px 0 0', textAlign: 'right' }}>
             {bil
-              ? `${heltal(Math.round(k.perPerson))} kr per person enkel väg, ${heltal(Math.round(k.perPerson * 2))} kr tur och retur`
+              ? `${heltal(Math.round(k.perPerson))} kr per person enkel väg, ${heltal(Math.round(turRetur / k.antal))} kr tur och retur`
               : `${heltal(Math.round(k.perPerson))} kr per person, enkel väg`}
           </p>
         )}
@@ -1045,10 +1050,10 @@ function Kostnad({ resa, antal, barn = 0, alder = null, kurser, hemat, land, slu
                   <dd style={{ margin: 0, color: TEXT, textAlign: 'right', ...tal }}>{x.lag === x.hog ? `ca ${heltal(x.lag)}` : `${heltal(x.lag)}–${heltal(x.hog)}`} kr</dd>
                 </div>
               ))}
-              {k.rader.length > 0 && (
+              {k.rader.length > 0 && !k.ofullstandig && (
                 <>
                   <dt style={{ fontWeight: 600, color: TEXT, borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 8 }}>Totalt {hemat ? 'hem' : 'dit'}, ungefär</dt>
-                  <dd style={{ margin: 0, fontWeight: 600, color: ACCENT, textAlign: 'right', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 8, ...tal }}>{heltal(Math.round((k.summa + k.spannLag) / 10) * 10)}–{heltal(Math.round((k.summa + k.spannHog) / 10) * 10)} kr</dd>
+                  <dd style={{ margin: 0, fontWeight: 600, color: ACCENT, textAlign: 'right', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 8, ...tal }}>{k.spannLag === k.spannHog ? `ca ${heltal(Math.round((k.summa + k.spannLag) / 10) * 10)}` : `${heltal(Math.round((k.summa + k.spannLag) / 10) * 10)}–${heltal(Math.round((k.summa + k.spannHog) / 10) * 10)}`} kr</dd>
                 </>
               )}
             </dl>
@@ -1157,7 +1162,7 @@ function Kostnad({ resa, antal, barn = 0, alder = null, kurser, hemat, land, slu
               {rubrik && (
                 <Kopiera lank={delaLank} text={[
                   `${rubrik}, ${antal} ${antal === 1 ? 'person' : 'personer'}${bil && k.bilar > 1 ? `, ${k.bilar} bilar` : ''}:`,
-                  ...[[hemat ? andraHallet : resa, 'Dit'], [hemat ? resa : andraHallet, 'Hem']].map(([r, namn]) => resTid(r, namn)).filter(Boolean),
+                  ...[[hemat ? andraHallet : resa, 'Dit'], [hemat ? resa : andraHallet, 'Hem']].map(([r, namn]) => resTid(r, namn, r === resa ? nattOrter : [])).filter(Boolean),
                   resan ? `${resNamn} ${ca(lag, hog)} kr${antal > 1 ? ` (${ca(lag, hog, antal)} kr per person)` : ''}.` : 'Resan: pris hos bolagen.',
                   `Liftkort ${dagar === 6 ? 'sex dagar' : `${dagar} ${dagar === 1 ? 'dag' : 'dagar'}`} ca ${tio(kort)} kr${barnKort ? `, varav barnen ${tio(barnKort)} kr` : ''}${vuxna > 1 ? ` (${tio(vuxenKort / vuxna)} kr per vuxen)` : ''}.`,
                   !resan ? `Totalt ca ${tio(kort)} kr, utan resan och boendet.`

@@ -311,8 +311,11 @@ export async function planeraTag(lib, hem, mal, startMs, { ankomstMs, slug = nul
   // tidigt utan att resan blir längre. Annars ligger det som alternativ.
   const kvart = 15 * 60000
   const iTid = snall.start >= startMs - 2 * kvart
-  const vinner = google.saknas || (iTid && (snall.slut < google.slut - kvart
-    || (snall.slut <= google.slut + 2 * kvart && snall.min <= google.min + 30)))
+  // Slutar resan vid en hållplats en bit från stugan räknas vägen dit med,
+  // ungefär som en bilresa, så att jämförelsen med Googles väg blir rättvis.
+  const kvar = (snall.kvarKm || 0) * 1.5 * 60000
+  const vinner = google.saknas || (iTid && (snall.slut + kvar < google.slut - kvart
+    || (snall.slut + kvar <= google.slut + 2 * kvart && snall.min + kvar / 60000 <= google.min + 30)))
   return vinner ? { ...snall, alternativ: google.saknas ? null : google } : { ...google, alternativ: snall }
 }
 
@@ -342,16 +345,28 @@ export async function planeraSalentag(lib, hem, mal, datum, hemat = false) {
     start: hemat ? tid(t.torg.tid) : tid(t.buss.mora), slut: hemat ? tid(t.buss.mora) : tid(t.torg.tid),
     path: bussvag?.path?.length ? bussvag.path : (hemat ? [torg, MORA] : [MORA, torg]),
   }
+  // Mellan hållplatsen och stugan: en kort bit går man, en längre får
+  // läsaren ordna själv, och resan slutar då vid hållplatsen.
+  const kvarKm = mal ? avstandKm(torg, mal) : 0
   const lang = hemat ? [bussEtapp, tagEtapp] : [tagEtapp, bussEtapp]
+  if (kvarKm > 0.3 && kvarKm <= 2) {
+    const min = Math.round(kvarKm * 13)
+    const gang = hemat
+      ? { typ: 'gang', min, meter: Math.round(kvarKm * 1000), fran: { namn: mal.namn, lat: mal.lat, lng: mal.lng }, till: torg, start: bussEtapp.start - (min + 10) * 60000, slut: bussEtapp.start - 10 * 60000, path: [mal, torg] }
+      : { typ: 'gang', min, meter: Math.round(kvarKm * 1000), fran: torg, till: { namn: mal.namn, lat: mal.lat, lng: mal.lng }, start: bussEtapp.slut, slut: bussEtapp.slut + min * 60000, path: [torg, mal] }
+    if (hemat) lang.unshift(gang)
+    else lang.push(gang)
+  }
+  const extra = { snalltaget: true, ...(kvarKm > 2 ? { sistaHallplats: torg.namn, kvarKm: Math.round(kvarKm) } : {}) }
   // Vägen mellan läsarens adress och stationen, med Googles kollektivtrafik.
   // Bor läsaren vid stationen, eller hittar Google ingen väg, börjar resan där.
-  if (avstandKm(hem, station) > 1.5) {
+  if (avstandKm(hem, station) > 0.4) {
     const ansl = hemat
       ? await kollektivEtapper(lib, station, hem, { startMs: tagEtapp.slut + 5 * 60000 }).catch(() => null)
       : await kollektivEtapper(lib, hem, station, { ankomstMs: tagEtapp.start - 10 * 60000 }).catch(() => null)
-    if (ansl?.length) return resa('tag', hemat ? [...lang, ...ansl] : [...ansl, ...lang], { snalltaget: true })
+    if (ansl?.length) return resa('tag', hemat ? [...lang, ...ansl] : [...ansl, ...lang], extra)
   }
-  return resa('tag', lang, { snalltaget: true })
+  return resa('tag', lang, extra)
 }
 
 async function googleTag(lib, hem, mal, startMs, { ankomstMs } = {}) {

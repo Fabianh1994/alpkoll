@@ -90,6 +90,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
   // Färdsättet läsaren valt för resan dit; boendet räknas från den.
   const [ditSatt, setDitSatt] = useState(null)
 
+  const pagaende = useRef(null) // { nr, rikt, samlat } för sökningen som pågår
   const [resor, setResor] = useState(null) // { bil, tag, flyg } — undefined = räknas
   const [valt, setValt] = useState(null)
   const [aktiv, setAktiv] = useState(null)
@@ -187,6 +188,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
     const dag = hemat ? (e ? hemDatum : visHem) : (e ? datum : visDatum)
     const startMs = svenskTid(dag, hemat ? nyHemTid || hemTid : (e ? tid : sokt?.tid || tid))
     const samlat = {}
+    pagaende.current = { nr, rikt, samlat }
     const klar = (satt) => (r) => {
       if (nr !== sokning.current) return
       samlat[satt] = r
@@ -452,7 +454,8 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
       if (nr === sokning.current) setAndraFel({ satt: 'tag', text: hur === 'senare' ? 'Google hittade ingen senare resa samma dag.' : 'Google hittade ingen tidigare resa samma dag.' })
       return
     }
-    uppdatera('tag', ny, nr)
+    // Snälltåget som alternativ följer med när Googles resa flyttas.
+    uppdatera('tag', { ...ny, alternativ: r.alternativ ?? null }, nr)
   }, [lib, resor, franPunkt, tillPunkt, uppdatera])
 
   const vald = valt && resor?.[valt] && !resor[valt].saknas ? resor[valt] : null
@@ -673,6 +676,9 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
             const ny = { ...t.alternativ, alternativ: { ...t, alternativ: null } }
             setResor((x) => ({ ...x, tag: ny }))
             if (sparade.current[riktning]) sparade.current[riktning] = { ...sparade.current[riktning], tag: ny }
+            // Pågår sökningen fortfarande sparas bytet när den blir klar.
+            const p = pagaende.current
+            if (p && p.nr === sokning.current && p.rikt === riktning) p.samlat.tag = ny
             setSparat({ ...sparade.current })
             anvandarenValde.current = true
             setValt('tag')
@@ -803,10 +809,11 @@ function Boende({ ort, boende, alder = null, sen = null, framme: framDag, datum:
   // Stora sällskap får välja mellan ett boende för alla och flera hotellrum.
   const [rumVal, setRum] = useState(1)
   const [ordning, setOrdning] = useState('booking')
-  const rum = Math.min(rumVal, Math.max(1, vuxna))
   const rumAlt = antal >= 5 && vuxna >= 2
     ? [{ value: 1, label: 'Ett boende för alla' }, ...Array.from({ length: Math.min(vuxna, 5) - 1 }, (_, i) => ({ value: i + 2, label: `${i + 2} rum` }))]
     : null
+  // Ett dolt val skickas inte vidare.
+  const rum = rumAlt ? Math.min(rumVal, rumAlt.length) : 1
   return (
     <section style={{ marginTop: 34, background: KORT, border: '1px solid rgba(255,255,255,0.07)', borderRadius: 14, padding: 'clamp(18px, 3vw, 26px)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
       <div style={{ minWidth: 0, flex: '1 1 320px' }}>
@@ -820,15 +827,15 @@ function Boende({ ort, boende, alder = null, sen = null, framme: framDag, datum:
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 18px', marginTop: 12 }}>
           {rumAlt && (
-            <label style={{ display: 'grid', gap: 4, fontSize: 14, color: 'rgba(240,236,228,0.7)' }}>
-              <span id="boende-rum-etikett">Rum</span>
+            <div style={{ display: 'grid', gap: 4, fontSize: 14, color: 'rgba(240,236,228,0.7)' }}>
+              <span id="boende-rum-etikett" onClick={fokuseraValjare}>Rum</span>
               <Valjare etikettId="boende-rum-etikett" value={rum} alternativ={rumAlt} onChange={setRum} />
-            </label>
+            </div>
           )}
-          <label style={{ display: 'grid', gap: 4, fontSize: 14, color: 'rgba(240,236,228,0.7)' }}>
-            <span id="boende-ordning-etikett">Ordning</span>
+          <div style={{ display: 'grid', gap: 4, fontSize: 14, color: 'rgba(240,236,228,0.7)' }}>
+            <span id="boende-ordning-etikett" onClick={fokuseraValjare}>Ordning</span>
             <Valjare etikettId="boende-ordning-etikett" value={ordning} alternativ={[{ value: 'booking', label: 'Bookings förslag' }, { value: 'pris', label: 'Lägst pris först' }]} onChange={setOrdning} />
-          </label>
+          </div>
         </div>
         {rumAlt && (
           <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, lineHeight: 1.55, color: 'rgba(240,236,228,0.65)', margin: '8px 0 0' }}>
@@ -1769,12 +1776,13 @@ function Tidslinje({ resa, kurser, antal, barn, ort, mal, fran, hemat, aktiv, se
           <span className="resa-klocka" style={{ color: ACCENT }}>{klocka(resa.slut)}{dagarSenare(resa.start, resa.slut) > 0 && <sup style={{ fontSize: 11.5, marginLeft: 1 }}>+{dagarSenare(resa.start, resa.slut)}</sup>}</span>
           <span className="resa-prick" style={{ background: ACCENT, borderColor: ACCENT }} />
           <div>
-            <div style={{ fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 600, color: TEXT }}>{hemat ? 'Framme hemma' : `Framme i ${mal.namn}`}</div>
+            <div style={{ fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 600, color: TEXT }}>{hemat ? 'Framme hemma' : resa.sistaHallplats ? `Framme vid ${resa.sistaHallplats}` : `Framme i ${mal.namn}`}</div>
+            {!hemat && resa.sistaHallplats && <div style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.6)', marginTop: 2 }}>Ca {resa.kvarKm} km kvar till {mal.namn}, som ni får ordna själva.</div>}
           </div>
         </li>
       </ol>
 
-      {resa.satt === 'tag' && (
+      {resa.satt === 'tag' && !resa.snalltaget && (
         <div className="resa-flytta">
           <button type="button" className="resa-sparknapp" disabled={andrar} onClick={() => onFlyttaTag('tidigare')}>‹ Tidigare resa</button>
           <button type="button" className="resa-sparknapp" disabled={andrar} onClick={() => onFlyttaTag('senare')}>Senare resa ›</button>

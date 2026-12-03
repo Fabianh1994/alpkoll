@@ -60,10 +60,11 @@ export default function ResKarta({ lib, resa, hem, mal, stopp, aktiv, onValjEtap
 
       if (e.rakLinje) {
         // Spåret är inte känt, bara stationerna: streckad rak linje.
-        lagg(new g.maps.Polyline({
+        const rak = lagg(new g.maps.Polyline({
           map: m, path: e.path, strokeOpacity: 0, zIndex: 2,
           icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: opacitet, strokeColor: farg, scale: 3 }, offset: '0', repeat: '12px' }],
         }))
+        if (onValjEtapp) rak.addListener('click', () => onValjEtapp(i))
         return
       }
 

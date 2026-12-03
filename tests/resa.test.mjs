@@ -344,3 +344,13 @@ test('Booking: flera rum för stora sällskap och lägst pris först', () => {
   assert.equal(u({ vuxna: 2, ordning: 'pris' }).get('order'), 'price')
   assert.equal(u({ vuxna: 2 }).get('order'), null)
 })
+
+test('Snälltåget: kort promenad till stugan, längre bit slutar vid hållplatsen', async () => {
+  const sthlm = { lat: 59.33, lng: 18.058 }
+  const nara = await planeraSalentag({}, sthlm, { namn: 'Stugan', lat: 61.1593, lng: 13.280 }, '2027-02-06')
+  assert.equal(nara.etapper.at(-1).typ, 'gang')
+  assert.ok(nara.slut > svenskTid('2027-02-06', '16:50'))
+  const langt = await planeraSalentag({}, sthlm, { namn: 'Stugan', lat: 61.25, lng: 13.40 }, '2027-02-06')
+  assert.equal(langt.etapper.at(-1).typ, 'buss')
+  assert.ok(langt.kvarKm > 2 && langt.sistaHallplats)
+})

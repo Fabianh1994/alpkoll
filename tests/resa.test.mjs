@@ -461,3 +461,35 @@ test('rådet: ingen "ca 0 kr" och inget "snabbast" när ett annat sätt är snab
   if (r.satt === 'flyg') assert.doesNotMatch(r.varfor, /Snabbast|Billigast/)
   for (const v of [true, false]) assert.doesNotMatch(radet(resor, pris, { harBil: v, antal: 4 }).varfor, /0 kr|NaN|undefined/)
 })
+
+// ── Boendet i totalpriset (lib/resa/boende.js) ──
+
+test('boende: spannet går från billigaste fjärdedelen till mitten', async () => {
+  const { prisSpann } = await import('../lib/resa/boende.js')
+  assert.equal(prisSpann([1000, 2000, 3000]), null)
+  assert.deepEqual(prisSpann([4000, 1000, 3000, 2000, 5000]), { lag: 2000, hog: 3000, antal: 5 })
+  assert.deepEqual(prisSpann([1000, 0, -5, NaN, 2000, 3000, 4000]), { lag: 1750, hog: 2500, antal: 4 })
+})
+
+test('boende: nätterna börjar den dag resan är framme', async () => {
+  const { boendeDagar, boendeKostnad } = await import('../lib/resa/boende.js')
+  // Framme samma kväll: alla sju nätter.
+  assert.deepEqual(boendeDagar({ slut: svenskTid('2027-01-03', '20:00') }, '2027-01-03', '2027-01-10'), { checkin: '2027-01-03', natter: 7 })
+  // Natt på vägen, framme nästa eftermiddag: sex nätter.
+  assert.deepEqual(boendeDagar({ slut: svenskTid('2027-01-04', '14:00') }, '2027-01-03', '2027-01-10'), { checkin: '2027-01-04', natter: 6 })
+  // Framme strax efter midnatt: sängen behövs natten innan.
+  assert.deepEqual(boendeDagar({ slut: svenskTid('2027-01-04', '01:30') }, '2027-01-03', '2027-01-10'), { checkin: '2027-01-03', natter: 7 })
+  assert.deepEqual(boendeKostnad({ perNatt: { lag: 1500, hog: 2100 }, antal: 9 }, { checkin: '2027-01-04', natter: 6 }), { lag: 9000, hog: 12600, natter: 6, checkin: '2027-01-04', antal: 9 })
+  assert.equal(boendeKostnad(null, { natter: 6 }), null)
+})
+
+test('veckan: boendet ingår i totalen men inte i resan', async () => {
+  const { veckan } = await import('../lib/resa/veckan.js')
+  const dit = { satt: 'bil', km: 100, etapper: [] , start: 0, slut: 1, min: 60 }
+  const utan = veckan({ resa: dit, personer: { vuxna: 2 }, ort: { slug: 'test' } })
+  const med = veckan({ resa: dit, personer: { vuxna: 2 }, ort: { slug: 'test' }, boende: { lag: 9000, hog: 12600, natter: 6 } })
+  assert.equal(med.lag - utan.lag, 9000)
+  assert.equal(med.hog - utan.hog, 12600)
+  assert.equal(med.resa.lag, utan.resa.lag)
+  assert.ok(med.delar.find((d) => d.id === 'boende').uppskattad)
+})

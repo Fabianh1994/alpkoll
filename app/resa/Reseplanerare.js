@@ -16,7 +16,8 @@ import { KOLLAT, FRAN_FLYGPLATSEN, TILL_ORTEN } from '../../lib/resa/kollektivpr
 import { SKIDHYRA } from '../../lib/resa/skidhyra'
 import { kostnad, ditOchHem, bilarFor, STANDARD_FORBRUKNING, STANDARD_LITERPRIS } from '../../lib/resa/kostnad'
 import { veckan } from '../../lib/resa/veckan'
-import { boendeDagar, boendeKostnad } from '../../lib/resa/boende'
+import { boendeDagar } from '../../lib/resa/boende'
+import { typpris } from '../../lib/resa/boendepris'
 import { radet } from '../../lib/resa/rad'
 import Svaret from './Svaret'
 import { nattag } from '../../lib/resa/nattag'
@@ -542,11 +543,14 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
   const ditKlar = !!ditResor && SATT.every((s) => ditResor[s] !== undefined)
   const hemResor = hemat ? resor : (sparat.hem || sparat.hemFor || null)
   const natterNu = Math.max(1, Math.round((Date.parse(visHem) - Date.parse(visDatum)) / 86400000) || 7)
-  // Boendet per natt för läsarens datum och sällskap; nätterna räknas per
-  // färdsätt från dagen resan är framme (natt på vägen eller nattåg).
-  const boendePris = useBoendePris(resor && datumValt && (barn === 0 || alderKlar) ? ort.slug : null, visDatum, visHem, antal - barn, alderKlar)
+  // Boendet: ortens typpris för veckan och sällskapet (lib/resa/boendepris.js).
+  // Nätterna räknas per färdsätt från dagen resan är framme (natt på vägen, nattåg).
+  const boendeFor = (r) => {
+    const d = datumValt ? boendeDagar(r, visDatum, visHem, ortZon) : null
+    return d ? typpris(ort.slug, d.checkin, d.natter, antal) : null
+  }
   const veckaFor = (s) => (ditResor?.[s] && !ditResor[s].saknas
-    ? veckan({ resa: ditResor[s], andra: hemResor?.[s] || null, personer: { vuxna: antal - barn, barn, alder: alderKlar, seniorer, unga, egnaSkidor }, ort: { slug: ort.slug, land: ort.land, liftkort: ort.liftkort }, natter: natterNu, bil: bilTal(bilInst, antal), kurser, turRetur: s === 'flyg' ? turRetur : null, boende: boendeKostnad(boendePris, boendeDagar(ditResor[s], visDatum, visHem, ortZon)) })
+    ? veckan({ resa: ditResor[s], andra: hemResor?.[s] || null, personer: { vuxna: antal - barn, barn, alder: alderKlar, seniorer, unga, egnaSkidor }, ort: { slug: ort.slug, land: ort.land, liftkort: ort.liftkort }, natter: natterNu, bil: bilTal(bilInst, antal), kurser, turRetur: s === 'flyg' ? turRetur : null, boende: boendeFor(ditResor[s]) })
     : null)
   const rad = ditKlar ? radet(ditResor, Object.fromEntries(SATT.map((s) => { const w = veckaFor(s); return [s, w && w.resa.hog > 0 ? w.resa : null] })), { harBil, antal }) : null
   const svarSatt = hemat ? ditSatt : valt
@@ -1209,26 +1213,6 @@ function Nattaget({ ort, hem, datum, hemDatum, hemat, antal, barn = 0, alder = n
 }
 
 // ── Vad resan kostar ────────────────────────────────────────────────────
-
-/**
- * Vad boendet brukar kosta per natt vid orten, för datumen och sällskapet
- * (app/api/boende). null tills svaret finns, och när det saknas pris.
- */
-function useBoendePris(slug, checkin, checkout, vuxna, alder) {
-  const [svar, setSvar] = useState(null)
-  const fraga = slug && checkin && checkout && vuxna > 0
-    ? `/api/boende?ort=${slug}&checkin=${checkin}&checkout=${checkout}&vuxna=${vuxna}${alder?.length ? `&barn=${alder.join(',')}` : ''}`
-    : null
-  useEffect(() => {
-    if (!fraga) return undefined
-    let aktuell = true
-    fetch(fraga).then((r) => (r.ok ? r.json() : null))
-      .then((d) => aktuell && setSvar({ fraga, pris: d?.perNatt ? d : null }))
-      .catch(() => aktuell && setSvar({ fraga, pris: null }))
-    return () => { aktuell = false }
-  }, [fraga])
-  return fraga && svar?.fraga === fraga ? svar.pris : null
-}
 
 /**
  * Lägsta priset tur och retur för utresans flygplatser, med hemdagen.

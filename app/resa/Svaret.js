@@ -292,6 +292,13 @@ function barnLift(l, barn) {
   return delar.length ? `; ${delar.join(', ')}` : ''
 }
 
+/** Vad boendepriset står för, i en mening: vilken stuga, vilken vecka, varifrån. */
+function boendeText(b) {
+  const sort = b.extra === 'stad' ? 'stuga' : 'lägenhet'
+  const med = b.extra === 'stad' ? ', med städning och linne' : ', med turistskatt'
+  return `Vad en vanlig ${sort} för er brukar kosta ${b.periodNamn}${med}. Exakt pris när du söker. Källa: ${b.kalla}, ${b.matt}.`
+}
+
 /** Bokningslistan: ett steg per sak att boka, i resans ordning. */
 function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, hemDatum, natter: nattAntal, boende, perPerson, harBil, unga }) {
   const del = (id) => v.delar.find((d) => d.id === id)
@@ -381,8 +388,9 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
       id: 'boende',
       vad: 'Boendet',
       hur: datum
-        ? `${n} ${n === 1 ? 'natt' : 'nätter'}, ${antal} ${antal === 1 ? 'person' : 'personer'}. ${bd ? 'Ungefär vad ett vanligt boende nära orten kostar de datumen. Exakt pris hos Booking.' : 'Priset ser du hos Booking.'}`
+        ? `${n} ${n === 1 ? 'natt' : 'nätter'}, ${antal} ${antal === 1 ? 'person' : 'personer'}. ${bd?.info ? boendeText(bd.info) : 'Priset ser du hos Booking.'}`
         : 'Priset ser du hos Booking.',
+      lank: bd?.info?.skistar ? { partner: 'direkt', url: `https://www.skistar.com/sv/boka-online/boende/${ort.slug}/`, text: 'Boende hos SkiStar' } : null,
       d: bd || null,
       booking: { destination: boende, ...(datum ? { checkin, checkout: hemDatum } : {}), vuxna, barn, alder },
     })
@@ -425,7 +433,7 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
               {saknas.length > 0 && s.d?.hog > 0 && (
                 <p style={{ ...brod, fontSize: 15, color: DOV, marginTop: 4 }}>Utan pris här: {saknas.map((x) => x.replace(/\s*\(.*$/, '')).join(', ')}.</p>
               )}
-              {s.booking && (
+              {s.booking && !s.lank && (
                 <div style={{ marginTop: 12 }}>
                   <Partnerlank sid={`resa-lista-${ort.slug}`} sok={s.booking} style={knapp(false)} markningStyle={{ marginBottom: 6 }}>
                     <span>Hitta boende i {ort.namn}</span><span aria-hidden="true">›</span>
@@ -436,6 +444,14 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
                 <div style={{ marginTop: 12 }}>
                   <Partnerlank partner={s.lank.partner} sid={`resa-lista-${ort.slug}`} sok={s.lank.url ? { url: s.lank.url } : {}} markning={s.lank.partner === 'direkt' ? null : undefined} style={knapp(s.fylld)} markningStyle={{ marginBottom: 6 }}>
                     <span>{s.lank.text}</span><span aria-hidden="true">›</span>
+                  </Partnerlank>
+                </div>
+              )}
+              {/* Boendet hos SkiStar först, där de flesta bokar; Booking bredvid. */}
+              {s.booking && s.lank && (
+                <div style={{ marginTop: 10 }}>
+                  <Partnerlank sid={`resa-lista-${ort.slug}`} sok={s.booking} style={knapp(false)} markningStyle={{ marginBottom: 6 }}>
+                    <span>Hitta boende på Booking</span><span aria-hidden="true">›</span>
                   </Partnerlank>
                 </div>
               )}

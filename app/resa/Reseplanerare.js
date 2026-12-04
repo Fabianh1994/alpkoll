@@ -16,6 +16,8 @@ import { KOLLAT, FRAN_FLYGPLATSEN, TILL_ORTEN } from '../../lib/resa/kollektivpr
 import { SKIDHYRA } from '../../lib/resa/skidhyra'
 import { kostnad, ditOchHem, bilarFor, STANDARD_FORBRUKNING, STANDARD_LITERPRIS } from '../../lib/resa/kostnad'
 import { veckan } from '../../lib/resa/veckan'
+import { boendeDagar } from '../../lib/resa/boende'
+import { typpris } from '../../lib/resa/boendepris'
 import { radet } from '../../lib/resa/rad'
 import Svaret from './Svaret'
 import { nattag } from '../../lib/resa/nattag'
@@ -541,8 +543,14 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
   const ditKlar = !!ditResor && SATT.every((s) => ditResor[s] !== undefined)
   const hemResor = hemat ? resor : (sparat.hem || sparat.hemFor || null)
   const natterNu = Math.max(1, Math.round((Date.parse(visHem) - Date.parse(visDatum)) / 86400000) || 7)
+  // Boendet: ortens typpris för veckan och sällskapet (lib/resa/boendepris.js).
+  // Nätterna räknas per färdsätt från dagen resan är framme (natt på vägen, nattåg).
+  const boendeFor = (r) => {
+    const d = datumValt ? boendeDagar(r, visDatum, visHem, ortZon) : null
+    return d ? typpris(ort.slug, d.checkin, d.natter, antal) : null
+  }
   const veckaFor = (s) => (ditResor?.[s] && !ditResor[s].saknas
-    ? veckan({ resa: ditResor[s], andra: hemResor?.[s] || null, personer: { vuxna: antal - barn, barn, alder: alderKlar, seniorer, unga, egnaSkidor }, ort: { slug: ort.slug, land: ort.land, liftkort: ort.liftkort }, natter: natterNu, bil: bilTal(bilInst, antal), kurser, turRetur: s === 'flyg' ? turRetur : null })
+    ? veckan({ resa: ditResor[s], andra: hemResor?.[s] || null, personer: { vuxna: antal - barn, barn, alder: alderKlar, seniorer, unga, egnaSkidor }, ort: { slug: ort.slug, land: ort.land, liftkort: ort.liftkort }, natter: natterNu, bil: bilTal(bilInst, antal), kurser, turRetur: s === 'flyg' ? turRetur : null, boende: boendeFor(ditResor[s]) })
     : null)
   const rad = ditKlar ? radet(ditResor, Object.fromEntries(SATT.map((s) => { const w = veckaFor(s); return [s, w && w.resa.hog > 0 ? w.resa : null] })), { harBil, antal }) : null
   const svarSatt = hemat ? ditSatt : valt

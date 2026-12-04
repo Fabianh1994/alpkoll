@@ -461,3 +461,57 @@ test('rådet: ingen "ca 0 kr" och inget "snabbast" när ett annat sätt är snab
   if (r.satt === 'flyg') assert.doesNotMatch(r.varfor, /Snabbast|Billigast/)
   for (const v of [true, false]) assert.doesNotMatch(radet(resor, pris, { harBil: v, antal: 4 }).varfor, /0 kr|NaN|undefined/)
 })
+
+// ── Boendet i totalpriset (lib/resa/boende.js, lib/resa/boendepris.js) ──
+
+test('boende: nätterna börjar den dag resan är framme', async () => {
+  const { boendeDagar } = await import('../lib/resa/boende.js')
+  // Framme samma kväll: alla sju nätter.
+  assert.deepEqual(boendeDagar({ slut: svenskTid('2027-01-03', '20:00') }, '2027-01-03', '2027-01-10'), { checkin: '2027-01-03', natter: 7 })
+  // Natt på vägen, framme nästa eftermiddag: sex nätter.
+  assert.deepEqual(boendeDagar({ slut: svenskTid('2027-01-04', '14:00') }, '2027-01-03', '2027-01-10'), { checkin: '2027-01-04', natter: 6 })
+  // Framme strax efter midnatt: sängen behövs natten innan.
+  assert.deepEqual(boendeDagar({ slut: svenskTid('2027-01-04', '01:30') }, '2027-01-03', '2027-01-10'), { checkin: '2027-01-03', natter: 7 })
+  assert.equal(boendeDagar({}, null, '2027-01-10'), null)
+})
+
+test('boendepris: perioderna följer kalendern, påsken räknas ut', async () => {
+  const { period } = await import('../lib/resa/boendepris.js')
+  assert.equal(period('2026-12-20'), 'jul')
+  assert.equal(period('2026-12-27'), 'nyar')
+  assert.equal(period('2027-01-02'), 'nyar')
+  assert.equal(period('2027-01-10'), 'jan')
+  assert.equal(period('2027-02-14'), 'feb')
+  assert.equal(period('2027-03-07'), 'mars')
+  assert.equal(period('2027-03-21'), 'pask') // påskdagen 28 mars 2027
+  assert.equal(period('2027-04-11'), 'jan')
+  assert.equal(period('2028-04-09'), 'pask') // påskdagen 16 april 2028
+})
+
+test('boendepris: stuga för sällskapet, städning i fjällen, skatt i Alperna', async () => {
+  const { typpris, BOENDEPRIS } = await import('../lib/resa/boendepris.js')
+  const s = BOENDEPRIS.salen.feb
+  const fyra = typpris('salen', '2027-02-21', 7, 4)
+  assert.equal(fyra.lag, Math.round((s[0] + 1000 + 4 * 150) / 100) * 100)
+  assert.equal(fyra.extra, 'stad')
+  // Sex personer: en större stuga, inte två.
+  assert.ok(typpris('salen', '2027-02-21', 7, 6).lag > fyra.lag)
+  // Sex nätter kostar en hel vecka.
+  assert.equal(typpris('salen', '2027-02-22', 6, 4).lag, fyra.lag)
+  const alp = typpris('ischgl', '2027-01-10', 7, 2)
+  assert.equal(alp.lag, Math.round((BOENDEPRIS.ischgl.jan[0] + 40 * 2 * 7) / 100) * 100)
+  // Utan uppmätt pris: inget belopp.
+  assert.equal(typpris('geilo', '2027-02-21', 7, 4), null)
+  assert.equal(typpris('zermatt', '2027-01-10', 7, 4), null)
+})
+
+test('veckan: boendet ingår i totalen men inte i resan', async () => {
+  const { veckan } = await import('../lib/resa/veckan.js')
+  const dit = { satt: 'bil', km: 100, etapper: [], start: 0, slut: 1, min: 60 }
+  const utan = veckan({ resa: dit, personer: { vuxna: 2 }, ort: { slug: 'test' } })
+  const med = veckan({ resa: dit, personer: { vuxna: 2 }, ort: { slug: 'test' }, boende: { lag: 9000, hog: 12600, natter: 6 } })
+  assert.equal(med.lag - utan.lag, 9000)
+  assert.equal(med.hog - utan.hog, 12600)
+  assert.equal(med.resa.lag, utan.resa.lag)
+  assert.ok(med.delar.find((d) => d.id === 'boende').uppskattad)
+})

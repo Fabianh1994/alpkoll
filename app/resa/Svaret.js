@@ -298,7 +298,9 @@ function boendeText(b) {
   const fler = /st för/.test(b.enhet)
   const vad = fler ? `${b.enhet.replace(/^(\d+) st för fyra$/, (m, x) => `${['två', 'tre', 'fyra', 'fem'][x - 2] || x} enkla ${b.fjall ? 'stugor' : 'lägenheter'} för fyra`)}` : `En enkel ${sort} för ${b.enhet}`
   const med = b.fjall ? ', med städning och linne' : ', med turistskatt'
-  return `${fler ? vad.charAt(0).toUpperCase() + vad.slice(1) : vad} ${b.periodNamn}${med}. Priset stiger när veckan fylls. Källa: ${b.kalla}${b.matt ? `, ${b.matt}` : ''}.`
+  // Ett par får priset för fyra där mindre boenden inte är mätta, och det ska synas.
+  const minsta = b.antal <= 2 && b.enhet === 'fyra' ? ', det minsta vi har mätt,' : ''
+  return `${fler ? vad.charAt(0).toUpperCase() + vad.slice(1) : vad}${minsta} ${b.periodNamn}${med}. Priset stiger när veckan fylls. Källa: ${b.kalla}${b.matt ? `, ${b.matt}` : ''}.`
 }
 
 /** Bokningslistan: ett steg per sak att boka, i resans ordning. */

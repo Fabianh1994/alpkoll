@@ -527,3 +527,15 @@ test('veckan: boendet ingår i totalen men inte i resan', async () => {
   assert.equal(med.resa.lag, utan.resa.lag)
   assert.ok(med.delar.find((d) => d.id === 'boende').uppskattad)
 })
+
+test('typpris: ett par får mätt pris för två i Sälen, inget pris i Schweiz', async () => {
+  const { typpris, BOENDEPRIS } = await import('../lib/resa/boendepris.js')
+  const s = BOENDEPRIS.salen.jan
+  const par = typpris('salen', '2027-01-16', 7, 2)
+  assert.equal(par.enhet, 'två')
+  assert.equal(par.lag, Math.round((s[0] * 0.75 + 1000 + 2 * 150) / 100) * 100)
+  assert.equal(typpris('trysil', '2027-01-16', 7, 2).enhet, 'fyra')
+  assert.equal(typpris('ischgl', '2027-01-09', 7, 2).antal, 2)
+  assert.equal(typpris('zermatt', '2027-02-20', 7, 2), null)
+  assert.ok(typpris('zermatt', '2027-02-20', 7, 4))
+})

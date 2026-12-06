@@ -547,7 +547,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
   // Nätterna räknas per färdsätt från dagen resan är framme (natt på vägen, nattåg).
   const boendeFor = (r) => {
     const d = datumValt ? boendeDagar(r, visDatum, visHem, ortZon) : null
-    return d ? typpris(ort.slug, d.checkin, d.natter, antal) : null
+    return d ? typpris(ort.slug, d.checkin, d.natter, antal, antal - barn) : null
   }
   const veckaFor = (s) => (ditResor?.[s] && !ditResor[s].saknas
     ? veckan({ resa: ditResor[s], andra: hemResor?.[s] || null, personer: { vuxna: antal - barn, barn, alder: alderKlar, seniorer, unga, egnaSkidor }, ort: { slug: ort.slug, land: ort.land, liftkort: ort.liftkort }, natter: natterNu, bil: bilTal(bilInst, antal), kurser, turRetur: s === 'flyg' ? turRetur : null, boende: boendeFor(ditResor[s]) })

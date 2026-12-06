@@ -158,7 +158,7 @@ export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, 
     radMening(dit, { antal, bilar }),
     `Dit: hemifrån ${klocka(dit.start)}, framme ${framSammaDag ? '' : `${vardag(dit.slut, ortZon)} `}${klocka(dit.slut)}.`,
     hem && !hem.saknas ? `Hem: från ${ort.namn} ${klocka(hem.start)}, hemma ${dagarSenare(hem.start, hem.slut) ? `${vardag(hem.slut, 'Europe/Stockholm')} ` : ''}${klocka(hem.slut)}${trAnnan ? ` med flyget från ${fpNamn(hemFlyg.fran?.kod, hemFlyg.fran?.namn)}; biljetten tur och retur via ${fpNamn(v.medTr.till)} har andra tider` : ''}.` : '',
-    resanKand ? `${ingar.replace(/^Resan dit och hem/, 'Resan')} ${kr(v.lag, v.hog)}${perPerson ? ` (${kr(v.lag, v.hog, antal)} per person)` : ''}${harBoende ? '' : ', boende tillkommer'}${saknas.length ? `${harBoende ? ', utan' : ', liksom'} ${saknasText(saknas)}` : ''}.`.replace(/\u00a0/g, ' ') : '',
+    resanKand ? `${ingar.replace(/^Resan dit och hem/, 'Resan')} ${kr(v.lag, v.hog)}${perPerson ? ` (${kr(v.lag, v.hog, antal)} per person)` : ''}${saknas.length ? `, utan ${saknasText(saknas)}` : ''}.${tillkommerText ? ` ${tillkommerText}` : ''}`.replace(/\u00a0/g, ' ') : '',
   ].filter(Boolean).join('\n')
 
   return (
@@ -294,9 +294,11 @@ function barnLift(l, barn) {
 
 /** Vad boendepriset står för, i en mening: vilken stuga, vilken vecka, varifrån. */
 function boendeText(b) {
-  const sort = b.extra === 'stad' ? 'stuga' : 'lägenhet'
-  const med = b.extra === 'stad' ? ', med städning och linne' : ', med turistskatt'
-  return `Vad en vanlig ${sort} för er brukar kosta ${b.periodNamn}${med}. Exakt pris när du söker. Källa: ${b.kalla}, ${b.matt}.`
+  const sort = b.fjall ? 'stuga eller lägenhet' : 'lägenhet'
+  const fler = /st för/.test(b.enhet)
+  const vad = fler ? `${b.enhet.replace(/^(\d+) st för fyra$/, (m, x) => `${['två', 'tre', 'fyra', 'fem'][x - 2] || x} enkla ${b.fjall ? 'stugor' : 'lägenheter'} för fyra`)}` : `En enkel ${sort} för ${b.enhet}`
+  const med = b.fjall ? ', med städning och linne' : ', med turistskatt'
+  return `${fler ? vad.charAt(0).toUpperCase() + vad.slice(1) : vad} ${b.periodNamn}${med}. Priset stiger när veckan fylls. Källa: ${b.kalla}${b.matt ? `, ${b.matt}` : ''}.`
 }
 
 /** Bokningslistan: ett steg per sak att boka, i resans ordning. */
@@ -380,9 +382,9 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
     const framDag = new Intl.DateTimeFormat('sv-SE', { timeZone: ortZon, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(dit.slut))
     // Landar man efter midnatt behövs ändå en säng natten innan, och checkin får aldrig nå hemresan.
     const framTimme = Number(new Intl.DateTimeFormat('sv-SE', { timeZone: ortZon, hour: 'numeric', hourCycle: 'h23' }).format(new Date(dit.slut)))
-    const checkin = datum && framDag > datum && framTimme >= 5 && (!hemDatum || framDag < hemDatum) ? framDag : datum
-    const natter = checkin && hemDatum ? Math.round((Date.parse(hemDatum) - Date.parse(checkin)) / 86400000) : nattAntal
     const bd = del('boende')
+    const checkin = bd?.checkin || (datum && framDag > datum && framTimme >= 5 && (!hemDatum || framDag < hemDatum) ? framDag : datum)
+    const natter = checkin && hemDatum ? Math.round((Date.parse(hemDatum) - Date.parse(checkin)) / 86400000) : nattAntal
     const n = bd?.natter || natter
     steg.push({
       id: 'boende',

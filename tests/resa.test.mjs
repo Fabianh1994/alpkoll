@@ -479,9 +479,14 @@ test('boendepris: perioderna följer kalendern, påsken räknas ut', async () =>
   const { period } = await import('../lib/resa/boendepris.js')
   assert.equal(period('2026-12-20'), 'jul')
   assert.equal(period('2026-12-27'), 'nyar')
-  assert.equal(period('2027-01-02'), 'nyar')
+  assert.equal(period('2027-01-01'), 'nyar')
+  assert.equal(period('2027-01-02'), 'jan')
   assert.equal(period('2027-01-10'), 'jan')
-  assert.equal(period('2027-02-14'), 'feb')
+  assert.equal(period('2027-02-14'), 'v7')
+  assert.equal(period('2027-02-21'), 'feb')
+  assert.equal(period('2027-02-06'), 'jan')
+  assert.equal(period('2027-02-06', false), 'feb') // Alperna: v6 är lov
+  assert.equal(period('2027-03-13'), 'jan')
   assert.equal(period('2027-03-07'), 'mars')
   assert.equal(period('2027-03-21'), 'pask') // påskdagen 28 mars 2027
   assert.equal(period('2027-04-11'), 'jan')
@@ -493,13 +498,20 @@ test('boendepris: stuga för sällskapet, städning i fjällen, skatt i Alperna'
   const s = BOENDEPRIS.salen.feb
   const fyra = typpris('salen', '2027-02-21', 7, 4)
   assert.equal(fyra.lag, Math.round((s[0] + 1000 + 4 * 150) / 100) * 100)
-  assert.equal(fyra.extra, 'stad')
+  // Sju personer: två enheter för fyra, två städningar.
+  assert.equal(typpris('salen', '2027-02-21', 7, 7).lag, Math.round((s[0] * 2 + 2000 + 7 * 150) / 100) * 100)
+  // Norges vinterlov är v8–9: Trysil v7 har inget pris i stället för fel pris.
+  assert.equal(typpris('trysil', '2027-02-14', 7, 4), null)
+  assert.equal(fyra.fjall, true)
   // Sex personer: en större stuga, inte två.
   assert.ok(typpris('salen', '2027-02-21', 7, 6).lag > fyra.lag)
   // Sex nätter kostar en hel vecka.
   assert.equal(typpris('salen', '2027-02-22', 6, 4).lag, fyra.lag)
-  const alp = typpris('ischgl', '2027-01-10', 7, 2)
+  // Turistskatt bara för de vuxna.
+  const alp = typpris('ischgl', '2027-01-10', 7, 4, 2)
   assert.equal(alp.lag, Math.round((BOENDEPRIS.ischgl.jan[0] + 40 * 2 * 7) / 100) * 100)
+  // Frankrike: slutstädning läggs till.
+  assert.equal(typpris('tignes', '2027-01-09', 7, 2, 2).lag, Math.round((BOENDEPRIS.tignes.jan[0] + 1000 + 40 * 2 * 7) / 100) * 100)
   // Utan uppmätt pris: inget belopp.
   assert.equal(typpris('geilo', '2027-02-21', 7, 4), null)
   assert.equal(typpris('zermatt', '2027-01-10', 7, 4), null)

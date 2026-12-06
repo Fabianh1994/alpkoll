@@ -297,10 +297,13 @@ function boendeText(b) {
   const sort = b.fjall ? 'stuga eller lägenhet' : 'lägenhet'
   const fler = /st för/.test(b.enhet)
   const vad = fler ? `${b.enhet.replace(/^(\d+) st för fyra$/, (m, x) => `${['två', 'tre', 'fyra', 'fem'][x - 2] || x} enkla ${b.fjall ? 'stugor' : 'lägenheter'} för fyra`)}` : `En enkel ${sort} för ${b.enhet}`
-  const med = b.fjall ? ', med städning och linne' : ', med turistskatt'
+  // Städning, linne och turistskatt är lagda ovanpå hyran, och det ska gå att läsa.
+  const med = b.fjall ? ', plus städning och linne' : b.stad ? ', plus städning och turistskatt' : ', plus turistskatt'
   // Ett par får priset för fyra där mindre boenden inte är mätta, och det ska synas.
   const minsta = b.antal <= 2 && b.enhet === 'fyra' ? ', det minsta vi har mätt,' : ''
-  return `${fler ? vad.charAt(0).toUpperCase() + vad.slice(1) : vad}${minsta} ${b.periodNamn}${med}. Priset stiger när veckan fylls. Källa: ${b.kalla}${b.matt ? `, ${b.matt}` : ''}.`
+  // Sex personer är räknat ur priset för fyra, inte mätt.
+  const sex = b.enhet === 'sex' ? ', räknad som en och en halv för fyra,' : ''
+  return `${fler ? vad.charAt(0).toUpperCase() + vad.slice(1) : vad}${minsta}${sex} ${b.periodNamn}${med}.${b.stiger ? ` ${b.stiger}` : ''} Källa: ${b.kalla}${b.matt ? `, ${b.matt}` : ''}.`
 }
 
 /** Bokningslistan: ett steg per sak att boka, i resans ordning. */
@@ -392,7 +395,7 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
       id: 'boende',
       vad: 'Boendet',
       hur: datum
-        ? `${n} ${n === 1 ? 'natt' : 'nätter'}, ${antal} ${antal === 1 ? 'person' : 'personer'}. ${bd?.info ? boendeText(bd.info) : 'Priset ser du hos Booking.'}`
+        ? `${n} ${n === 1 ? 'natt' : 'nätter'}, ${antal} ${antal === 1 ? 'person' : 'personer'}. ${bd?.info ? boendeText(bd.info) : `Vi har inget uppmätt pris för boende i ${ort.namn} den här veckan, så det ingår inte i totalen. Priset ser du hos Booking.`}`
         : 'Priset ser du hos Booking.',
       lank: bd?.info?.skistar ? { partner: 'direkt', url: `https://www.skistar.com/sv/boka-online/boende/${ort.slug}/`, text: 'Boende hos SkiStar' } : null,
       d: bd || null,

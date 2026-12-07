@@ -29,5 +29,5 @@ test('frågan "När öppnar Hafjell?" följer samma datum', () => {
   const fragor = vanligaFragor(ort, [ort], null, new Date('2026-12-07T12:00:00Z'))
   const f = fragor.find((x) => x.fraga === 'När öppnar Hafjell?')
   assert.ok(f)
-  assert.match(f.svar, /^Hafjell öppnade säsongen 2026\/27 den 27 november 2026\. Säsongen planeras sluta 11 april 2027\.$/)
+  assert.match(f.svar, /^Hafjell öppnade 27 november och har öppet till 11 april 2027\.$/)
 })

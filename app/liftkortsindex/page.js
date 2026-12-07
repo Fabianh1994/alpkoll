@@ -112,6 +112,10 @@ export default async function Liftkortsindex() {
   const dyrareAnAlp = billigastAlp ? rader.filter((r) => r.nordisk && r.tal > billigastAlp.tal) : []
 
   const perKm = rader.filter((r) => r.perKm).sort((a, b) => a.perKm - b.perKm)
+  // Orter vars kort gäller mer än pisttalen, utan belagt tal för hur
+  // mycket (LIFTKORT med km null). De har pris men ingen rad per km, och
+  // det ska stå varför, så att färre rader än orter inte ser ut som ett fel.
+  const utanKm = rader.filter((r) => !r.perKm)
   const procent = (del, hel) => Math.round((1 - del / hel) * 100)
 
   const fynd = [
@@ -187,6 +191,14 @@ export default async function Liftkortsindex() {
             kan ge mindre för pengarna än ett dyrt kort på ett stort område. Där kortet gäller mer än
             orten står kortets namn.
           </p>
+          {utanKm.length > 0 && (
+            <p style={{ ...brod, fontSize: 15, margin: '0 0 18px' }}>
+              {perKm.length} av de {rader.length} orterna står här.{' '}
+              {utanKm.map((r) => r.ort.name).join(', ').replace(/, ([^,]*)$/, ' och $1')}{' '}
+              saknas, eftersom kortet gäller fler områden än orten och det inte
+              finns något belagt tal för hur många kilometer pist det blir.
+            </p>
+          )}
           <div style={{ ...kort, overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 0 }}>
               <thead>

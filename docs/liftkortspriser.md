@@ -55,6 +55,7 @@ nedan.
 | geilo | NOK | 690 | **3 174** | 4,60 | 26/27 | nätpris, dynamiskt, start 27.2.2027; produkten heter "6–8 dagar" |
 | are | SEK | 759 | **3 744** | 4,93 | 26/27 | SkiStar, lika för start 27.2 och 1.3 (omläst 2026-11-18) |
 | salen | SEK | 650 | **3 126** | 4,81 | 26/27 | inkluderar två skiddagar i Trysil. Lika för 27.2 och 1.3 |
+| vemdalen | SEK | 655 | **3 193** | 4,87 | 26/27 | SkiStar, förköpspris, lika för 27.2 och 1.3 (läst 2026-12-07, migration 063). Online samma dag 721 / 3 512, som pistat.se visar |
 | trysil | NOK | 775 | **3 806** | 4,91 | 26/27 | hämtat på SkiStars norska sida, i NOK — se not nedan. Lika för 27.2 och 1.3 |
 | hemsedal | NOK | 775 | **3 769** | 4,86 | 26/27 | hämtat på SkiStars norska sida, i NOK. Dagskortet 775 lördag 27.2, 745 måndag 1.3; sexdagarskortet lika (049) |
 | myrkdalen | NOK | 660 | **2 620** | 3,97 | gällande 26/27 | bekräftad mot ortens egen prislista 2026-08-25. Kapat pris: 6, 7 och 8 sammanhängande dagar kostar alla 2 620. Valfria dagar kostar 3 050 |

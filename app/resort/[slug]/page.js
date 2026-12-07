@@ -29,6 +29,7 @@ import { jamforOrdning, ortBeskrivning, ortTitel, resanKort } from '../../../lib
 import Bildgalleri from './Bildgalleri'
 import Partnerlank from '../../Partnerlank'
 import { VAR_BO } from '../../../lib/varbo'
+import { sasongenFor } from '../../../lib/sasongen'
 
 // Ortsidorna genereras statiskt vid bygget och byggs om en gång i timmen.
 // Möjligt först sedan rotlayouten slutade läsa request-headers (se lib/lang.js).
@@ -245,6 +246,11 @@ export default async function ResortPage({ params }) {
   // Frågorna som når sidan i Search Console, besvarade ur samma fält som
   // sifferrutorna — se lib/vanligaFragor.js.
   const fragor = vanligaFragor(resort, allaOrter, kurser)
+
+  // Årets öppning och stängning, och länkar till ortens egen snörapport
+  // och webbkamera. Bara orterna i lib/sasongen.js; efter sista dagen
+  // försvinner rutan.
+  const arets = sasongenFor(resort.slug)
 
   // Placering bland de publicerade orterna, så att ett tal får ett
   // sammanhang: "89 km" säger lite, "plats 9 av 29" säger om det är mycket.
@@ -544,6 +550,49 @@ export default async function ResortPage({ params }) {
               <div style={{ background: 'rgba(212,165,116,0.06)', border: '1px solid rgba(212,165,116,0.15)', borderLeft: '3px solid #D4A574', borderRadius: '0 10px 10px 0', padding: '16px 20px', marginBottom: 48 }}>
                 <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(255,255,255,0.6)', lineHeight: 1.7, margin: 0 }}>{resort.notes}</p>
               </div>
+            )}
+
+            {/* ── Säsongen ──
+                Högt upp, därför att det är vad den som söker "när öppnar"
+                eller "snö" kom för. Datumen är ortens egna, snödjupet
+                länkas och skrivs inte ut — se lib/sasongen.js. */}
+            {arets && (
+              <section aria-labelledby="sasongen-rubrik" style={{ ...card, padding: '18px 22px', marginBottom: 48 }}>
+                <h2 id="sasongen-rubrik" style={{ ...fieldLabel, fontWeight: 500, margin: '0 0 8px' }}>Säsongen {arets.sasong}</h2>
+                <p style={{ fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 500, color: '#f0ece4', lineHeight: 1.5, margin: 0 }}>
+                  {arets.oppning}. {arets.sistaDag}.
+                </p>
+                {(arets.snorapport || arets.webbkamera) && (
+                  <>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 28px', marginTop: 14 }}>
+                      {arets.snorapport && (
+                        <a href={arets.snorapport} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-body)', fontSize: 13.5, fontWeight: 600, color: '#D4A574', textDecoration: 'none', padding: '4px 0' }}>
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D4A574" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <line x1="12" y1="2" x2="12" y2="22" />
+                            <line x1="3.3" y1="7" x2="20.7" y2="17" />
+                            <line x1="3.3" y1="17" x2="20.7" y2="7" />
+                            <polyline points="9.5 3.5 12 6 14.5 3.5" />
+                            <polyline points="9.5 20.5 12 18 14.5 20.5" />
+                          </svg>
+                          Snörapport ›
+                        </a>
+                      )}
+                      {arets.webbkamera && (
+                        <a href={arets.webbkamera} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-body)', fontSize: 13.5, fontWeight: 600, color: '#D4A574', textDecoration: 'none', padding: '4px 0' }}>
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D4A574" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M23 7l-7 5 7 5V7z" />
+                            <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+                          </svg>
+                          Webbkamera ›
+                        </a>
+                      )}
+                    </div>
+                    <p style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(255,255,255,0.5)', lineHeight: 1.6, margin: '10px 0 0' }}>
+                      Länkarna går till ortens egen sajt, som uppdaterar snödjup och öppna nedfarter.
+                    </p>
+                  </>
+                )}
+              </section>
             )}
 
             {/* ── Bilder ──

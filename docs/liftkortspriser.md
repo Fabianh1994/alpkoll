@@ -749,3 +749,12 @@ Klicka fram SkiPass från ortens egen sida.
   kan användas i den andra orten (skistar.com), inte att två dagar ingår
   utöver.
 
+
+## 2026-12-07 — Vemdalen (migration 063)
+
+SkiStar Vemdalen läst i webbläsare (Playwright), SkiPass framklickat från
+ortens egen kategorisida (category=12, produkt 11131304). Vuxen, start
+lördag 27.2.2027: 655 / 3 193 SEK ("Online samma dag" 721 / 3 512). Start
+måndag 1.3 ger samma tal. Sälen (3 126) och Åre (3 744) lästes om samma
+dag och var oförändrade. En oberoende granskare läste samma tal igen.
+Påslaget samma dag är 10,0 % för alla tre.

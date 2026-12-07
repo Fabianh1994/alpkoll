@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { skrivDatum } from '../../lib/valuta'
-import { AR, kommunSlug, kommunerMed, nattagsresa, skidveckan, soldenLage, OTZTAL_VECKA_EUR } from '../../lib/sportlov'
+import { REFERENSSTART } from '../../lib/liftkortspriser'
+import { AR, kommunSlug, kommunerMed, nattagsresa, skidveckan, soldenLage, OTZTAL_VECKA_EUR, SOLDEN_HOGPRIS_SLUT } from '../../lib/sportlov'
 import { SVERIGE } from '../../lib/nattaget'
 import { STADER, TAGLINJER, bilresa, timmar } from '../../lib/restider'
 import { bookingSok, BOOKING_BLA } from '../../lib/booking'
@@ -206,7 +207,7 @@ export function Veckan({ v, tagetGar }) {
         </p>
         <p style={{ ...brod, fontSize: 15, margin: '14px 0 0' }}>
           Sölden och Obergurgl är undantagen. Där kostar veckan på Ötztal Superskipass{' '}
-          {euroExakt(OTZTAL_VECKA_EUR.hog)} till och med 26 februari och {euroExakt(OTZTAL_VECKA_EUR.lag)} efter det.{' '}{{
+          {euroExakt(OTZTAL_VECKA_EUR.hog)} till och med {dag(SOLDEN_HOGPRIS_SLUT)} och {euroExakt(OTZTAL_VECKA_EUR.lag)} efter det.{' '}{{
             fore: `Vecka ${v.nr} ligger helt i det dyrare bandet.`,
             over: `Vecka ${v.nr} spänner över gränsen: sänkningen kommer på veckans sista dag.`,
             efter: `Vecka ${v.nr} ligger helt efter sänkningen.`,
@@ -214,8 +215,8 @@ export function Veckan({ v, tagetGar }) {
         </p>
         <p style={{ ...brod, fontSize: 15, margin: '14px 0 0' }}>
           I Sverige och Norge är det tvärtom. Åre, Sälen, Hemsedal och Trysil sätter
-          priset efter vilken dag du startar. Talen på sajten gäller en vecka som börjar
-          lördag 27 februari 2027, så för en annan vecka kan de stämma dåligt.
+          priset efter vilken dag du startar. Talen för de orterna gäller en vecka som börjar
+          lördag {skrivDatum(REFERENSSTART)}, så för en annan vecka kan de stämma dåligt.
         </p>
         <p style={{ ...brod, fontSize: 13.5, margin: '16px 0 0', color: 'rgba(255,255,255,0.57)' }}>
           Liftkortspriserna ort för ort står i{' '}

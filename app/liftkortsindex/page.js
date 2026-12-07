@@ -115,7 +115,9 @@ export default async function Liftkortsindex() {
   // Orter vars kort gäller mer än pisttalen, utan belagt tal för hur
   // mycket (LIFTKORT med km null). De har pris men ingen rad per km, och
   // det ska stå varför, så att färre rader än orter inte ser ut som ett fel.
-  const utanKm = rader.filter((r) => !r.perKm)
+  const utanKm = rader
+    .filter((r) => r.kort && r.kort.km == null)
+    .sort((a, b) => a.ort.name.localeCompare(b.ort.name, 'sv'))
   const procent = (del, hel) => Math.round((1 - del / hel) * 100)
 
   const fynd = [

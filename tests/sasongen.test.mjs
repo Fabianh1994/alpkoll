@@ -10,7 +10,7 @@ test('ort utan datum får ingen ruta', () => {
 test('Hafjell före öppning: planerad öppning', () => {
   const s = sasongenFor('hafjell', new Date('2026-11-20T12:00:00Z'))
   assert.equal(s.oppning, 'Planerad öppning 27 november 2026')
-  assert.equal(s.sistaDag, 'Sista dag 11 april 2027')
+  assert.equal(s.sistaDag, 'Planerad sista dag 11 april 2027')
 })
 
 test('Hafjell efter öppning: öppnade, svensk tid avgör dagen', () => {
@@ -29,5 +29,5 @@ test('frågan "När öppnar Hafjell?" följer samma datum', () => {
   const fragor = vanligaFragor(ort, [ort], null, new Date('2026-12-07T12:00:00Z'))
   const f = fragor.find((x) => x.fraga === 'När öppnar Hafjell?')
   assert.ok(f)
-  assert.match(f.svar, /^Hafjell öppnade säsongen 2026\/27 den 27 november 2026\. Sista dag är 11 april 2027\./)
+  assert.match(f.svar, /^Hafjell öppnade säsongen 2026\/27 den 27 november 2026\. Säsongen planeras sluta 11 april 2027\.$/)
 })

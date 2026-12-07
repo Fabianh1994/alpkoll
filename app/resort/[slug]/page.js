@@ -564,9 +564,9 @@ export default async function ResortPage({ params }) {
                 </p>
                 {(arets.snorapport || arets.webbkamera) && (
                   <>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 28px', marginTop: 14 }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 28px', marginTop: 8 }}>
                       {arets.snorapport && (
-                        <a href={arets.snorapport} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-body)', fontSize: 13.5, fontWeight: 600, color: '#D4A574', textDecoration: 'none', padding: '4px 0' }}>
+                        <a href={arets.snorapport} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-body)', fontSize: 13.5, fontWeight: 600, color: '#D4A574', textDecoration: 'none', padding: '8px 0' }}>
                           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D4A574" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <line x1="12" y1="2" x2="12" y2="22" />
                             <line x1="3.3" y1="7" x2="20.7" y2="17" />
@@ -574,16 +574,16 @@ export default async function ResortPage({ params }) {
                             <polyline points="9.5 3.5 12 6 14.5 3.5" />
                             <polyline points="9.5 20.5 12 18 14.5 20.5" />
                           </svg>
-                          Snörapport ›
+                          Snörapport <span aria-hidden="true">›</span>
                         </a>
                       )}
                       {arets.webbkamera && (
-                        <a href={arets.webbkamera} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-body)', fontSize: 13.5, fontWeight: 600, color: '#D4A574', textDecoration: 'none', padding: '4px 0' }}>
+                        <a href={arets.webbkamera} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-body)', fontSize: 13.5, fontWeight: 600, color: '#D4A574', textDecoration: 'none', padding: '8px 0' }}>
                           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D4A574" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <path d="M23 7l-7 5 7 5V7z" />
                             <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
                           </svg>
-                          Webbkamera ›
+                          Webbkamera <span aria-hidden="true">›</span>
                         </a>
                       )}
                     </div>
@@ -596,7 +596,7 @@ export default async function ResortPage({ params }) {
             )}
 
             {/* ── Bilder ──
-                Direkt efter beskrivningen: det är där känslan av platsen
+                Efter beskrivningen och säsongsrutan: det är där känslan av platsen
                 hör hemma, före siffrorna. Se Bildgalleri.js. */}
             <Bildgalleri bilder={galleri} ortnamn={resort.name} />
 

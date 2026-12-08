@@ -302,12 +302,14 @@ function boendeText(b) {
   // Städning, linne och turistskatt är redan med i beloppet; "plus" lästes som en avgift till.
   const med = b.fjall ? ' Städning och linne är inräknade.' : b.stad ? ' Städning och turistskatt är inräknade.' : ' Turistskatten är inräknad.'
   // Ett par får priset för fyra där mindre boenden saknar pris, och det ska synas.
-  const minsta = b.antal <= 2 && b.enhet === 'fyra' ? ' (mindre boenden har vi inga priser för)' : ''
+  const minsta = b.antal <= 2 && b.enhet === 'fyra' ? (b.live ? ' (de mindre är nästan slut)' : ' (mindre boenden har vi inga priser för)') : ''
   // Sex personer är räknat ur priset för fyra, inte mätt.
   const sex = b.enhet === 'sex' && !b.live ? ' (uppskattat ur priset för fyra)' : ''
   // Hur nära liften de lediga ligger (bara från SkiStars bokning).
-  const nara = b.avstand ? ` Hälften av de lediga ligger inom ${heltal(b.avstand)}${NB}m från backen.` : ''
-  return `${fler ? vad.charAt(0).toUpperCase() + vad.slice(1) : vad}${minsta}${sex} ${b.periodNamn}.${med}${nara}${b.stiger ? ` ${b.stiger}` : ''} Källa: ${b.kalla}${b.matt ? `, ${b.matt}` : ''}.`
+  const nara = b.kvar ? '' : b.by && b.avstand ? ` De flesta lediga ligger i ${b.by}, hälften inom ${heltal(b.avstand)}${NB}m från backen.`
+    : b.by ? ` De flesta lediga ligger i ${b.by}.` : b.avstand ? ` Hälften av de lediga ligger inom ${heltal(b.avstand)}${NB}m från backen.` : ''
+  const rum = b.sovrum ? ` De flesta har ${b.sovrum === 1 ? 'ett sovrum' : `${b.sovrum} sovrum`}.` : ''
+  return `${fler ? vad.charAt(0).toUpperCase() + vad.slice(1) : vad}${minsta}${sex} ${b.periodNamn}.${med}${nara}${rum}${b.stiger ? ` ${b.stiger}` : ''} Källa: ${b.kalla}${b.matt ? `, ${b.matt}` : ''}.`
 }
 
 /** Bokningslistan: ett steg per sak att boka, i resans ordning. */
@@ -402,12 +404,13 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
     // Fullbokat: ett förslag på en SkiStar-ort i närheten med lediga samma vecka (hyra + städning + linne).
     const alt = live?.alternativ
     const altVar = alt ? `${alt.ort === ort.slug ? `Stugor för ${alt.enhet} finns det lediga` : `I ${ORTNAMN[alt.ort]} finns det lediga${alt.enhet !== 'två' && antal <= 2 ? ` stugor för ${alt.enhet}` : ''}`}` : ''
-    const altText = alt ? ` ${altVar} samma vecka för ${kr(Math.round((alt.lag + 1000 + 150 * antal) / 100) * 100, Math.round((alt.hog + 1000 + 150 * antal) / 100) * 100)} med städning och linne.` : ''
+    const plus = (x) => Math.round((x + 1000 + 150 * antal) / 100) * 100
+    const altText = alt ? ` ${altVar} samma vecka för ${kr(plus(alt.lag), plus(alt.hog))} med städning och linne.` : ''
     steg.push({
       id: 'boende',
       vad: 'Boendet',
       hur: datum
-        ? `${n} ${n === 1 ? 'natt' : 'nätter'}, ${antal} ${antal === 1 ? 'person' : 'personer'}. ${bd?.info ? boendeText(bd.info) : lage.fullt ? `Nästan allt är redan bokat i ${ort.namn} den här veckan, så vi har inget pris att visa.${altText} Det som är kvar i ${ort.namn} ser du hos SkiStar.` : `Vi har inget pris för boende i ${ort.namn} den här veckan, så det ingår inte i totalen. Priset ser du hos Booking.`}`
+        ? `${n} ${n === 1 ? 'natt' : 'nätter'}, ${antal} ${antal === 1 ? 'person' : 'personer'}. ${bd?.info ? boendeText(bd.info) : lage.fullt ? `Nästan allt hos SkiStar är redan bokat i ${ort.namn} den här veckan, så vi har inget pris för ${antal <= 2 ? 'två' : 'er'}.${altText} Det som är kvar ser du hos SkiStar.` : `Vi har inget pris för boende i ${ort.namn} den här veckan, så det ingår inte i totalen. Priset ser du hos Booking.`}`
         : 'Priset ser du hos Booking.',
       lank: bd?.info?.skistar || lage.skistar ? { partner: 'direkt', url: `https://www.skistar.com/sv/boka-online/boende/${ort.slug}/`, text: 'Boende hos SkiStar' } : null,
       d: bd || null,

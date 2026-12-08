@@ -25,7 +25,7 @@ export async function GET(request) {
   // så att en fullbokad ort kan få ett förslag på en ort i närheten.
   const { data, error } = await supabase
     .from('skistar_boende')
-    .select('hamtad, ankomst, ort, enhet, lediga, totalt, lag, hog, avstand')
+    .select('hamtad, ankomst, ort, enhet, lediga, totalt, lag, hog, avstand, billigast, by, sovrum')
     .in('enhet', enheter).eq('ankomst', ankomst)
     .gt('hamtad', new Date(Date.now() - 86400000).toISOString())
     .order('hamtad', { ascending: false })
@@ -42,14 +42,17 @@ export async function GET(request) {
     .order('totalt', { ascending: false }).limit(1000)
   const max = (k) => Math.max(senaste[k]?.totalt || 0, ...((maxar || []).filter((m) => `${m.ort}|${m.enhet}` === k).map((m) => m.totalt)))
   const fullt = (k) => { const a = max(k); return a > 0 && senaste[k].lediga / a < 0.4 }
-  const k = `${ort}|${enhet}`
-  const pris = { hamtad: rad.hamtad, ankomst: rad.ankomst, lediga: rad.lediga, totalt: max(k), lag: rad.lag, hog: rad.hog, avstand: rad.avstand, enhet, fullt: fullt(k) }
-  // Fullbokat: en större stuga i samma ort, annars närmaste SkiStar-ort med lediga samma vecka.
-  if (pris.fullt || pris.lag == null) {
-    const forslag = [[ort, 'fyra'], ...NARMAST[ort].flatMap((o) => enheter.map((e) => [o, e]))]
-      .filter(([o, e]) => o !== ort || e !== enhet)
-      .filter(([o, e]) => enheter.includes(e))
-      .map(([o, e]) => `${o}|${e}`)
+  // Ett par där de små stugorna nästan är slut (för få för ett spann) får priset
+  // för en stuga för fyra i samma ort, om den är billigare än det som är kvar.
+  const fyra = senaste[`${ort}|fyra`]
+  const storre = enhet === 'två' && rad.lag == null && fyra && (fyra.lag != null || fyra.billigast != null)
+    && (rad.billigast == null || (fyra.lag ?? fyra.billigast) < rad.billigast)
+  const [kEnhet, r] = storre ? ['fyra', fyra] : [enhet, rad]
+  const k = `${ort}|${kEnhet}`
+  const pris = { hamtad: r.hamtad, ankomst: r.ankomst, lediga: r.lediga, totalt: max(k), lag: r.lag, hog: r.hog, avstand: r.avstand, billigast: r.billigast, by: r.by, sovrum: r.sovrum, enhet: kEnhet, storre, fullt: fullt(k) }
+  // Inget pris alls i orten: närmaste SkiStar-ort med lediga samma vecka.
+  if (pris.lag == null && pris.billigast == null) {
+    const forslag = NARMAST[ort].flatMap((o) => enheter.map((e) => `${o}|${e}`))
       .find((x) => senaste[x] && senaste[x].lag != null && senaste[x].hog != null && !fullt(x))
     if (forslag) {
       const [o, e] = forslag.split('|')

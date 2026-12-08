@@ -32,7 +32,7 @@ så kvoten vecka/dag kollapsade — spannet är 2,19–7,00 och tolv av trettio
 ligger under fyra dagar. skiresort.com publicerar bara dagspris, så
 veckopriset måste hämtas från ortens egen sida. Beslut av Fabian 2026-08-12.
 
-Definition: vuxen, sexdagarskort, ordinarie pris (ej onlinerabatt).
+Definition: vuxen, sexdagarskort. I Norden förköpspriset på nätet, i Alperna och Andorra listpriset (beslut av Fabian 2026-12-08, migration 064; före det: ordinarie pris, ej onlinerabatt, utom SkiStar).
 Referensveckor 2027: v2 (9–16 jan), v9 (27 feb–6 mar, sportlov), v13 (27 mar–3 apr).
 Huvudtal = v9. Dynamiska priser fångade 2026-08-12 för startdag 2027-03-01.
 Sedan omgång 5 läses dynamiska priser för start lördag 2027-02-27, regeln
@@ -758,3 +758,13 @@ lördag 27.2.2027: 655 / 3 193 SEK ("Online samma dag" 721 / 3 512). Start
 måndag 1.3 ger samma tal. Sälen (3 126) och Åre (3 744) lästes om samma
 dag och var oförändrade. En oberoende granskare läste samma tal igen.
 Påslaget samma dag är 10,0 % för alla tre.
+
+## 2026-12-08 — Förköpspris i Norden (migration 064)
+
+Fabian valde förköpspris för alla nordiska orter, eftersom SkiStar redan
+visades så och Idre, Kläppen, Funäsfjällen och Levi med ordinarie pris.
+Lästa i dag för start 27.2.2027: Idre 671 / 2 827 (ord. 745 / 3 142),
+Kläppen 621 / 2 961 (ord. 690 / 3 290), Funäsfjällen 655 / 2 661 (Early
+Bird på veckokortet; ord. 3 130), Levi 57,00 / 255,60 € (online >14 dagar;
+kassa 60 / 269). Branäs och Riksgränsen har ingen förköpsrabatt. Hemavan
+och Ruka står bakom Cloudflare och läses av Fabian.

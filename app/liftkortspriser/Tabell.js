@@ -166,7 +166,7 @@ export default function Tabell({ rader }) {
       </div>
 
       <p style={{ ...underrad, fontSize: 12.5, lineHeight: 1.6, margin: '0 0 12px' }}>
-        Vuxen, sex dagar i följd, högsäsong. Priset som orten anger det, i kassan eller på nätet. Hos SkiStar är det priset vid köp i förväg; samma dag kostar kortet ungefär tio procent mer.{' '}
+        Vuxen, sex dagar i följd, högsäsong. Norden: priset på nätet vid köp i god tid. Alperna och Andorra: ortens listpris.{' '}
         <b style={{ fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>ca</b> = omräknat från €, CHF eller NOK.{' '}
         <b style={{ fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>Per km</b> = sexdagarspriset delat med kilometer pist.
         Dolomiti Superski räknas inte per km, eftersom områdena inte hänger ihop.

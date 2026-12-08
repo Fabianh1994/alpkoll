@@ -571,10 +571,37 @@ test('skistarlive: läser katalogen och räknar pris och bokningsläge', async (
   assert.equal(Math.round(r2.lag), 4225)
   assert.equal(allaRader(fri).length, 1)
   const m = medLive('salen', '2027-02-21', 7, 4, { ...r2, hamtad: '2026-12-08T12:00:00Z' })
-  assert.equal(m.lag, Math.round((r2.lag + 1000 + 4 * 150) / 100) * 100)
+  // Ett pris att räkna med (medianen); kvartilerna står kvar som spann i texten.
+  assert.equal(m.lag, Math.round((r2.mitt + 1000 + 4 * 150) / 100) * 100)
+  assert.equal(m.hog, m.lag)
+  assert.deepEqual(m.spann, [Math.round((r2.lag + 1600) / 100) * 100, Math.round((r2.hog + 1600) / 100) * 100])
+  // Bara några få kvar: priset för det billigaste och hur långt det ligger från backen.
+  const k = medLive('salen', '2027-02-21', 7, 4, { ...r, billigastM: 300, hamtad: '2026-12-08T12:00:00Z' })
+  assert.equal(k.kvar, true)
+  assert.equal(k.lag, Math.round((5000 + 1600) / 100) * 100)
+  assert.equal(k.avstand, 300)
   assert.equal(m.matt, '8 dec kl. 13:00')
   assert.equal(medLive('salen', '2027-02-21', 3, 4, r2), null)
   assert.equal(medLive('ischgl', '2027-02-21', 7, 4, r2), null)
+})
+
+test('skistarlive: fyra får veta vad två sovrum kostar, sex räknas på tre sovrum', async () => {
+  const { lasKatalog, livePris } = await import('../lib/resa/skistarlive.js')
+  const boende = (id, tb, br, p) => `{"Id":${id},"SubAreaId":1,"tb":${tb},"br":${br},"lat":61.15,"lon":13.2,"cb":true}{"i":"1_2_3_4_S_5","a":${id},"p":${p}}`
+  const html = [
+    ...Array.from({ length: 8 }, (_, i) => boende(300 + i, 4, 1, 10000 + i * 100)),
+    ...Array.from({ length: 6 }, (_, i) => boende(400 + i, 7, 3, 20000 + i * 100)),
+    ...Array.from({ length: 4 }, (_, i) => boende(500 + i, 6, 1, 15000)),
+  ].join(',')
+  const b = lasKatalog(html)
+  const fyra = livePris(b, 'salen', 4)
+  assert.equal(fyra.rumMin, null)
+  assert.equal(fyra.sovrum, 1)
+  assert.equal(Math.round(fyra.tvaRum), 20250)
+  const sex = livePris(b, 'salen', 6)
+  assert.equal(sex.rumMin, 3)
+  assert.equal(Math.round(sex.mitt), 20250)
+  assert.equal(sex.lediga, 10)
 })
 
 test('rådet: med bil vinner bilen när den sparar minst 500 kr per extra timme', async () => {

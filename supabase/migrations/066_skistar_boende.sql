@@ -29,7 +29,11 @@ create table if not exists public.skistar_boende (
   avstand int,                                 -- meter till lift eller backe som hälften av de lediga ligger inom
   billigast int,                               -- hyran för det billigaste lediga (kr)
   by text,                                     -- byn där de flesta lediga ligger, om någon
-  sovrum int                                   -- vanligaste antalet sovrum bland de lediga
+  sovrum int,                                  -- vanligaste antalet sovrum bland de lediga
+  mitt int,                                    -- hyran, medianen av de lediga (kr)
+  tva_rum int,                                 -- fyra: hyran för minst två sovrum (median, fyra till åtta bäddar)
+  billigast_m int,                             -- meter till lift eller backe för det billigaste lediga
+  rum_min int                                  -- räknat bara på stugor med minst så många sovrum (fyra: 2, sex: 3), annars null
 );
 create index if not exists skistar_boende_senaste
   on public.skistar_boende (ort, enhet, ankomst, hamtad desc);
@@ -74,10 +78,11 @@ begin
     klara := klara || f.id;
     if f.status_code = 200 then
       begin
-        insert into public.skistar_boende (ankomst, ort, enhet, lediga, totalt, lag, hog, avstand, billigast, by, sovrum)
+        insert into public.skistar_boende (ankomst, ort, enhet, lediga, totalt, lag, hog, avstand, billigast, by, sovrum, mitt, rum_min, billigast_m, tva_rum)
         select f.ankomst, x->>'ort', x->>'enhet', (x->>'lediga')::int, (x->>'totalt')::int,
                (x->>'lag')::int, (x->>'hog')::int, (x->>'avstand')::int,
-               (x->>'billigast')::int, left(x->>'by', 40), (x->>'sovrum')::int
+               (x->>'billigast')::int, left(x->>'by', 40), (x->>'sovrum')::int,
+               (x->>'mitt')::int, (x->>'rum_min')::int, (x->>'billigast_m')::int, (x->>'tva_rum')::int
         from jsonb_array_elements(f.content::jsonb->'rader') x
         where x->>'ort' in ('salen', 'are', 'vemdalen', 'trysil', 'hemsedal')
           and x->>'enhet' in ('två', 'fyra', 'sex');

@@ -25,7 +25,7 @@ export async function GET(request) {
   // så att en fullbokad ort kan få ett förslag på en ort i närheten.
   const { data, error } = await supabase
     .from('skistar_boende')
-    .select('hamtad, ankomst, ort, enhet, lediga, totalt, lag, hog, avstand, billigast, by, sovrum')
+    .select('hamtad, ankomst, ort, enhet, lediga, totalt, lag, hog, avstand, billigast, by, sovrum, mitt, rum_min, billigast_m, tva_rum')
     .in('enhet', enheter).eq('ankomst', ankomst)
     .gt('hamtad', new Date(Date.now() - 86400000).toISOString())
     .order('hamtad', { ascending: false })
@@ -49,7 +49,7 @@ export async function GET(request) {
     && (rad.billigast == null || (fyra.lag ?? fyra.billigast) < rad.billigast)
   const [kEnhet, r] = storre ? ['fyra', fyra] : [enhet, rad]
   const k = `${ort}|${kEnhet}`
-  const pris = { hamtad: r.hamtad, ankomst: r.ankomst, lediga: r.lediga, totalt: max(k), lag: r.lag, hog: r.hog, avstand: r.avstand, billigast: r.billigast, by: r.by, sovrum: r.sovrum, enhet: kEnhet, storre, fullt: fullt(k) }
+  const pris = { hamtad: r.hamtad, ankomst: r.ankomst, lediga: r.lediga, totalt: max(k), lag: r.lag, hog: r.hog, mitt: r.mitt, rumMin: r.rum_min, billigastM: r.billigast_m, tvaRum: r.tva_rum, avstand: r.avstand, billigast: r.billigast, by: r.by, sovrum: r.sovrum, enhet: kEnhet, storre, fullt: fullt(k) }
   // Inget pris alls i orten: närmaste SkiStar-ort med lediga samma vecka.
   if (pris.lag == null && pris.billigast == null) {
     const forslag = NARMAST[ort].flatMap((o) => enheter.map((e) => `${o}|${e}`))

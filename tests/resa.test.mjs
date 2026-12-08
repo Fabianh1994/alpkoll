@@ -328,10 +328,11 @@ test('barnens liftkort: gratis för de minsta, okänt pris ger null', async () =
   const sek = (b) => b
   assert.deepEqual(barnensLiftkort('branas', [5, 9], sek).kr, 2080)
   assert.equal(barnensLiftkort('branas', [5, 9], sek).gratis, 1)
-  assert.equal(barnensLiftkort('salen', [9], sek), null)
+  assert.equal(barnensLiftkort('salen', [9], sek).kr, 2505)
   assert.equal(barnensLiftkort('salen', [4], sek).kr, 0)
-  // Sexåringen gratis, niåringens pris står bara hos SkiStar.
-  const delvis = barnensLiftkort('salen', [6, 9], sek)
+  // Kläppen visar inget fast veckopris: sexåringen gratis, niåringen okänd.
+  assert.equal(barnensLiftkort('klappen', [9], sek), null)
+  const delvis = barnensLiftkort('klappen', [6, 9], sek)
   assert.equal(delvis.kr, 0)
   assert.equal(delvis.gratis, 1)
   assert.deepEqual(delvis.okanda, [9])

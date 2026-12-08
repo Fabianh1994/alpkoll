@@ -20,7 +20,7 @@ export async function GET(request) {
   const enhet = antal <= 2 ? 'två' : antal <= 4 ? 'fyra' : 'sex'
   const { data, error } = await supabase
     .from('skistar_boende')
-    .select('hamtad, ankomst, lediga, totalt, lag, hog')
+    .select('hamtad, ankomst, lediga, totalt, lag, hog, avstand')
     .eq('ort', ort).eq('enhet', enhet).eq('ankomst', sondag(checkin))
     // Bara läsningar från det senaste dygnet räknas som aktuella.
     .gt('hamtad', new Date(Date.now() - 86400000).toISOString())

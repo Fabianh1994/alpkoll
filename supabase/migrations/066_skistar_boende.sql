@@ -25,7 +25,8 @@ create table if not exists public.skistar_boende (
   lediga int not null,                         -- lediga stugor av den storleken
   totalt int not null,                         -- alla stugor av den storleken
   lag int,                                     -- hyran, lägre kvartilen av de lediga (kr)
-  hog int                                      -- hyran, övre kvartilen (kr); null om för få lediga
+  hog int,                                     -- hyran, övre kvartilen (kr); null om för få lediga
+  avstand int                                  -- meter till lift eller backe som hälften av de lediga ligger inom
 );
 create index if not exists skistar_boende_senaste
   on public.skistar_boende (ort, enhet, ankomst, hamtad desc);
@@ -70,9 +71,9 @@ begin
     klara := klara || f.id;
     if f.status_code = 200 then
       begin
-        insert into public.skistar_boende (ankomst, ort, enhet, lediga, totalt, lag, hog)
+        insert into public.skistar_boende (ankomst, ort, enhet, lediga, totalt, lag, hog, avstand)
         select f.ankomst, x->>'ort', x->>'enhet', (x->>'lediga')::int, (x->>'totalt')::int,
-               (x->>'lag')::int, (x->>'hog')::int
+               (x->>'lag')::int, (x->>'hog')::int, (x->>'avstand')::int
         from jsonb_array_elements(f.content::jsonb->'rader') x
         where x->>'ort' in ('salen', 'are', 'vemdalen', 'trysil', 'hemsedal')
           and x->>'enhet' in ('två', 'fyra', 'sex');

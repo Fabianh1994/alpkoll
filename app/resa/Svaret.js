@@ -305,7 +305,9 @@ function boendeText(b) {
   const minsta = b.antal <= 2 && b.enhet === 'fyra' ? ' (mindre boenden har vi inga priser för)' : ''
   // Sex personer är räknat ur priset för fyra, inte mätt.
   const sex = b.enhet === 'sex' && !b.live ? ' (uppskattat ur priset för fyra)' : ''
-  return `${fler ? vad.charAt(0).toUpperCase() + vad.slice(1) : vad}${minsta}${sex} ${b.periodNamn}.${med}${b.stiger ? ` ${b.stiger}` : ''} Källa: ${b.kalla}${b.matt ? `, ${b.matt}` : ''}.`
+  // Hur nära liften de lediga ligger (bara från SkiStars bokning).
+  const nara = b.avstand ? ` Hälften av de lediga ligger högst ${heltal(b.avstand)}${NB}m från lift eller backe.` : ''
+  return `${fler ? vad.charAt(0).toUpperCase() + vad.slice(1) : vad}${minsta}${sex} ${b.periodNamn}.${med}${nara}${b.stiger ? ` ${b.stiger}` : ''} Källa: ${b.kalla}${b.matt ? `, ${b.matt}` : ''}.`
 }
 
 /** Bokningslistan: ett steg per sak att boka, i resans ordning. */

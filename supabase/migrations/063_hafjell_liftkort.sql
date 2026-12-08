@@ -10,9 +10,9 @@
 --
 -- Förut null, null, 'NOK' och orten i UTAN_PRIS (se 044 och
 -- docs/liftkortspriser.md). Koden i samma PR (#127) lägger Hafjell i
--- VERIFIERADE. Körordning: valfri. Före merge visas priset inte, eftersom
--- VERIFIERADE saknar orten; efter merge utan SQL står skälet i UTAN_PRIS kvar
--- tills talen finns. Kör helst SQL:en först.
+-- VERIFIERADE och tar bort den ur UTAN_PRIS. Körordning: kör SQL:en FÖRE
+-- merge. Före merge syns talen inte (VERIFIERADE saknar orten). Mergas koden
+-- utan SQL står Hafjell utan både pris och skäl.
 
 begin;
 

@@ -588,7 +588,7 @@ granskningen av omgång 6 samma dag. Se migration 044. Orterna ligger dolda
   startdagen spelar ingen roll. Premiärhelgen 11–13 december kostar halva,
   och kampanjpriset 2 440 för 6–8 dagar gällde till 31 oktober 2026 och
   används inte. Kvot 4,55.
-- **hafjell** — **OKÄNT.** Alpinco sätter priset per startdag i en
+- **hafjell** — **OKÄNT** (löst 2026-12-08 i 063, se längst ner). Alpinco sätter priset per startdag i en
   Citybreak-kalender bakom Cloudflare (curl 403, webbläsaren fastnar på
   säkerhetskontrollen). Läst bara för 27–30 november 2026: 599 NOK.
   skiresorts och Snowtheres 699 NOK har okänt datum och används inte.

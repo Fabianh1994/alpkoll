@@ -91,14 +91,15 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
   const [egnaSkidor, setEgnaSkidorState] = useState(true)
   // Alla i sällskapet under 26: ungdomsrabatt på tåget där bolagen har en.
   const [unga, setUngaState] = useState(false)
-  const setUnga = (v) => { setUngaState(v); skrivParam('unga', v ? '1' : null) }
+  // Under 26 och 65+ kan inte gälla samma sällskap: det ena nollar det andra.
+  const setUnga = (v) => { setUngaState(v); skrivParam('unga', v ? '1' : null); if (v) { setSeniorerState(0); skrivParam('senior', null) } }
   const setEgnaSkidor = (v) => { setEgnaSkidorState(v); skrivParam('skidor', v ? null : 'hyr') }
   // Utan bil föreslås aldrig bilen (lib/resa/rad.js).
   const [harBil, setHarBilState] = useState(true)
   const setHarBil = (v) => { setHarBilState(v); skrivParam('bil', v ? null : '0') }
   // Hur många av de vuxna som är 65 eller äldre: ortens seniorpris på liftkortet.
   const [seniorerVal, setSeniorerState] = useState(0)
-  const setSeniorer = (n) => { setSeniorerState(n); skrivParam('senior', n ? String(n) : null) }
+  const setSeniorer = (n) => { setSeniorerState(n); skrivParam('senior', n ? String(n) : null); if (n) { setUngaState(false); skrivParam('unga', null) } }
   const seniorer = Math.min(seniorerVal, antal - barn)
   // Efter sökningen fälls formuläret ihop till en rad, och detaljerna under svaret.
   const [visaForm, setVisaForm] = useState(true)
@@ -295,7 +296,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
       if (q.get('unga') === '1') setUngaState(true)
       if (q.get('bil') === '0') setHarBilState(false)
       const sn = Number(q.get('senior'))
-      if (Number.isInteger(sn) && sn >= 1 && sn <= 9) setSeniorerState(sn)
+      if (Number.isInteger(sn) && sn >= 1 && sn <= 9 && q.get('unga') !== '1') setSeniorerState(sn)
       const md = Number(q.get('maxdag')), pv = Number(q.get('paus'))
       const bv = {}
       if (Number.isInteger(md) && md >= 0 && md <= 1440 && q.get('maxdag') !== null) bv.maxDag = md
@@ -733,7 +734,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
           <div className="resa-kryss">
             <label><input type="checkbox" checked={harBil} onChange={(e) => setHarBil(e.target.checked)} /> {antal === 1 ? 'Jag har bil' : 'Vi har bil'}</label>
             <label><input type="checkbox" checked={unga} onChange={(e) => setUnga(e.target.checked)} /> {antal === 1 ? 'Jag är under 26' : barn ? 'De vuxna är under 26' : 'Alla är under 26'}</label>
-            {antal - barn > 0 && (
+            {antal - barn > 0 && !unga && (
               <span className="resa-senior">
                 <span id="resa-senior-form" onClick={fokuseraValjare}>Varav 65 år eller äldre</span>
                 <Valjare etikettId="resa-senior-form" className="valj-liten" value={String(seniorer)} alternativ={Array.from({ length: antal - barn + 1 }, (_, i) => ({ value: String(i), label: i === 0 ? 'ingen' : String(i) }))} onChange={(v) => setSeniorer(Number(v))} />
@@ -742,7 +743,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
           </div>
           {delad && !resor && (
             <p className="resa-notis" style={{ gridColumn: '1 / -1', margin: 0 }}>
-              Resan är ifylld från länken. Tryck på Visa resan, så räknas den med bil, tåg och flyg. Kartan och restiderna hämtas från Google.
+              Resan är ifylld. Tryck på Visa resan.
             </p>
           )}
           <button type="submit" disabled={!hem || soker} className="resa-knapp">

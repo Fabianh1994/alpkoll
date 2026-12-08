@@ -768,3 +768,5 @@ Kläppen 621 / 2 961 (ord. 690 / 3 290), Funäsfjällen 655 / 2 661 (Early
 Bird på veckokortet; ord. 3 130), Levi 57,00 / 255,60 € (online >14 dagar;
 kassa 60 / 269). Branäs och Riksgränsen har ingen förköpsrabatt. Hemavan
 och Ruka står bakom Cloudflare och läses av Fabian.
+
+Myrkdalen kontrollerad samma dag: "Hverdagskupp" gäller bara 1–3-dagarskort på vardagar och rör inte sexdagarspriset. Funäsfjällens barn- och seniorpris i reseplaneraren (lib/resa/aldersliftkort.js) följer: 2 129 med Early Bird (2 505 ordinarie).

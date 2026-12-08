@@ -33,9 +33,12 @@
 -- veckokortet. Voss och Geilo visar redan nätpris. Hemavan och Ruka läggs
 -- till när Fabian läst dem (Cloudflare stoppar oss).
 --
--- Ordning: kör SQL:en före merge. Priserna slår igenom direkt på sajten,
--- men noterna i lib/liftkortspriser.js säger fortfarande "pris i kassan"
--- för Levi tills koden är ute. Kör därför SQL:en och slå ihop samma kväll.
+-- Myrkdalen: "Hverdagskupp" gäller bara 1–3-dagarskort på vardagar och
+-- rör inte sexdagarspriset.
+--
+-- Ordning: kör SQL:en och slå ihop direkt efter varandra. Priserna slår
+-- igenom på sajten inom en timme, och den gamla koden kallar dem
+-- ordinarie pris och beskriver Idres och Levis rabatt som om den kom ovanpå.
 
 begin;
 
@@ -48,7 +51,9 @@ where slug = 'klappen' and lift_pass_day_eur = 690 and lift_pass_week_eur = 3290
 update resorts set lift_pass_week_eur = 2661
 where slug = 'funasfjallen' and lift_pass_day_eur = 655 and lift_pass_week_eur = 3130;
 
-update resorts set lift_pass_day_eur = 57.00, lift_pass_week_eur = 255.60
+-- resorts lagrar heltal (019, 042: "464,50 står som 465"), så 255,60 blir
+-- 256 här och står exakt i lift_pass_prices.
+update resorts set lift_pass_day_eur = 57, lift_pass_week_eur = 256
 where slug = 'levi' and lift_pass_day_eur = 60 and lift_pass_week_eur = 269;
 
 update public.lift_pass_prices
@@ -84,9 +89,9 @@ begin
     on p.resort_slug = r.slug and p.season = '2026/2027'
   where (r.slug, r.lift_pass_day_eur, r.lift_pass_week_eur) in (
           ('idre-fjall', 671, 2827), ('klappen', 621, 2961),
-          ('funasfjallen', 655, 2661), ('levi', 57.00, 255.60))
-    and p.day_price = r.lift_pass_day_eur
-    and p.week_price = r.lift_pass_week_eur
+          ('funasfjallen', 655, 2661), ('levi', 57, 256))
+    and round(p.day_price) = r.lift_pass_day_eur
+    and round(p.week_price) = r.lift_pass_week_eur
     and p.captured_on = '2026-12-08';
 
   if ratt <> 4 then

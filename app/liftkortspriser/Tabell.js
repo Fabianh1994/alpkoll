@@ -123,7 +123,7 @@ function sortera(rader, nyckel, stigande) {
   })
 }
 
-export default function Tabell({ rader }) {
+export default function Tabell({ rader, pristyp }) {
   const [ordning, setOrdning] = useState({ nyckel: 'vecka', stigande: true })
   const [omrade, setOmrade] = useState(ALLA)
   const urval = omrade === ALLA ? rader : rader.filter((r) => r.omrade === omrade)
@@ -166,7 +166,7 @@ export default function Tabell({ rader }) {
       </div>
 
       <p style={{ ...underrad, fontSize: 12.5, lineHeight: 1.6, margin: '0 0 12px' }}>
-        Vuxen, sex dagar i följd, högsäsong. Norden: priset på nätet vid köp i god tid. Alperna och Andorra: ortens listpris.{' '}
+        Vuxen, sex dagar i följd, huvudsäsong. {pristyp}{' '}
         <b style={{ fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>ca</b> = omräknat från €, CHF eller NOK.{' '}
         <b style={{ fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>Per km</b> = sexdagarspriset delat med kilometer pist.
         Dolomiti Superski räknas inte per km, eftersom områdena inte hänger ihop.

@@ -7,7 +7,7 @@ import { land } from '../../lib/countries'
 import { arNordisk } from '../../lib/jamfor'
 import { pris, kronorTal } from '../../lib/pris'
 import { hamtaKurser, skrivDatum } from '../../lib/valuta'
-import { DEFINITION, VERIFIERADE, LIFTKORT, harPris, kortKm } from '../../lib/liftkortspriser'
+import { DEFINITION, pristypRegel, VERIFIERADE, LIFTKORT, harPris, kortKm } from '../../lib/liftkortspriser'
 
 // Liftkortsindex — samma priser som /liftkortspriser, men läst som en
 // rapport: vad priserna säger om Sverige mot Alperna, och vad man får för
@@ -167,7 +167,7 @@ export default async function Liftkortsindex() {
         <p style={{ ...brod, margin: '0 0 14px' }}>
           Vad en veckas liftkort kostar i kronor på {rader.length} skidorter i Sverige, Norge,
           Finland, Alperna och Andorra. Varje pris är hämtat ur ortens egen prislista och avser samma sak:
-          vuxen, sex dagar i följd, huvudsäsong. I Norden är det priset på nätet vid köp i god tid.
+          vuxen, sex dagar i följd, huvudsäsong. {pristypRegel(orter)}
         </p>
         <p style={{ ...brod, fontSize: 14, margin: '0 0 34px', color: 'rgba(255,255,255,0.55)' }}>
           Omräknat mot ECB:s kurs den {skrivDatum(kurser.datum)}. Fritt att citera med länk till

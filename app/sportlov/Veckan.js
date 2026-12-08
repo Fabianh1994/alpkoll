@@ -28,7 +28,7 @@ export const rubrik = (storlek) => ({
   letterSpacing: '0.03em', margin: '0 0 18px',
 })
 
-// Orterna som sätter priset efter startdagen, samma fyra som stycket om
+// SkiStar-orterna som sätter priset efter startdagen, de fyra av sex i stycket om
 // priset nämner. För dem ändrar veckan vad boendet kostar, och där gör
 // datumen i sökningen nytta.
 export const BOENDE_ORTER = [
@@ -214,7 +214,7 @@ export function Veckan({ v, tagetGar }) {
           }[soldenLage(v.nr)]}
         </p>
         <p style={{ ...brod, fontSize: 15, margin: '14px 0 0' }}>
-          I Sverige och Norge är det tvärtom. Åre, Sälen, Hemsedal och Trysil sätter
+          I Sverige och Norge är det tvärtom. Åre, Sälen, Hemsedal, Trysil, Idre och Kläppen sätter
           priset efter vilken dag du startar. Talen för de orterna gäller en vecka som börjar
           lördag {skrivDatum(REFERENSSTART)}, så för en annan vecka kan de stämma dåligt.
         </p>

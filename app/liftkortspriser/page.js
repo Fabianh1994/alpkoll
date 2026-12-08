@@ -7,7 +7,7 @@ import { SITE_URL } from '../../lib/lang'
 import { land } from '../../lib/countries'
 import { pris, kronorTal, perSkiddag, talet } from '../../lib/pris'
 import { hamtaKurser, skrivDatum } from '../../lib/valuta'
-import { DEFINITION, VERIFIERADE, UTAN_PRIS, LIFTKORT, STORRE_KORT, harPris, kortKm } from '../../lib/liftkortspriser'
+import { DEFINITION, pristypRegel, VERIFIERADE, UTAN_PRIS, LIFTKORT, STORRE_KORT, harPris, kortKm } from '../../lib/liftkortspriser'
 
 // Samma intervall som ortsidorna. Ett rättat pris i Supabase slår igenom
 // här inom en timme, utan ny deploy.
@@ -18,7 +18,7 @@ const SASONG = '2026/2027'
 const titel = `Liftkortspriser ${SASONG} — vad sex skiddagar kostar | Alpkoll`
 const beskrivning =
   'Sexdagarspriset för liftkort i Alperna, Andorra och Norden, i kronor, hämtat från ' +
-  'varje orts egen prislista. Samma definition för alla orter.'
+  'varje orts egen prislista.'
 
 export const metadata = {
   title: titel,
@@ -140,8 +140,8 @@ export default async function Liftkortspriser() {
           Dagskort, sex dagar och pris per kilometer pist, i kronor, för{' '}
           {rader.length} skidorter i Alperna, Andorra och Norden — och det större kortet där
           orten ingår i ett. Varje pris är hämtat från ortens egen prislista, inte från en
-          sammanställning — och alla avser samma sak, så att talen går att ställa
-          bredvid varandra.
+          sammanställning, och avser samma kort: vuxen, sex dagar i följd. I Norden är det
+          priset vid köp i god tid, i Alperna ortens listpris.
         </p>
 
         {billigast && dyrast && (
@@ -164,7 +164,7 @@ export default async function Liftkortspriser() {
         {/* ── Tabellen ──
             Sorterad på kronbeloppet, inte på namn. Den som läser en prislista
             vill veta vad som är billigt, och ordningen är svaret. */}
-        <Tabell rader={tabellrader} />
+        <Tabell rader={tabellrader} pristyp={pristypRegel(orter)} />
 
         <p style={{
           fontFamily: 'var(--font-body)', fontSize: 12.5, lineHeight: 1.7,
@@ -261,7 +261,7 @@ export default async function Liftkortspriser() {
           <p style={{
             fontFamily: 'var(--font-body)', fontSize: 14, lineHeight: 1.75,
             color: 'rgba(255,255,255,0.55)', margin: '0 0 12px',
-          }}>{DEFINITION}</p>
+          }}>{DEFINITION} {pristypRegel(orter)}</p>
           <p style={{
             fontFamily: 'var(--font-body)', fontSize: 14, lineHeight: 1.75,
             color: 'rgba(255,255,255,0.55)', margin: '0 0 12px',

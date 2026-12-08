@@ -20,7 +20,7 @@ import { nattagFor, restidText, sasongenSlut, stationFor } from '../../../lib/na
 import { restid } from '../../../lib/travel'
 import { STADER, bilresa, linjeMeningar, linjerFor } from '../../../lib/restider'
 import { land, region } from '../../../lib/countries'
-import { OMFATTNING, REFERENSVECKA, VERIFIERADE, harPris, UTAN_PRIS } from '../../../lib/liftkortspriser'
+import { OMFATTNING, pristyp, REFERENSVECKA, VERIFIERADE, harPris, UTAN_PRIS } from '../../../lib/liftkortspriser'
 import { vanligaFragor } from '../../../lib/vanligaFragor'
 import { delomraden, fallhojd as fallhojdFor, pistadeDelar, spannMening, summaText, tal } from '../../../lib/delomraden'
 import { getOrtbilder } from '../../../lib/ortbilder'
@@ -906,7 +906,7 @@ export default async function ResortPage({ params }) {
                     {prisAttVisa ? (
                       <>
                         {sasongen ? <>{sasongen}{' '}</> : null}
-                        {OMFATTNING}{' '}
+                        {OMFATTNING}{' '}{pristyp(resort)}{' '}
                         {/* Referensveckan ligger i februari 2027 och gäller
                             därför bara 26/27-priser — se lib/liftkortspriser.js. */}
                         {prismeta?.sasong === '26/27' ? <>{REFERENSVECKA}{' '}</> : null}

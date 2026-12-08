@@ -539,3 +539,11 @@ test('typpris: ett par får mätt pris för två i Sälen, inget pris i Schweiz'
   assert.equal(typpris('zermatt', '2027-02-20', 7, 2), null)
   assert.ok(typpris('zermatt', '2027-02-20', 7, 4))
 })
+
+test('typpris: nästan fullbokade veckor märks', async () => {
+  const { typpris, boendeLage } = await import('../lib/resa/boendepris.js')
+  assert.equal(typpris('trysil', '2027-01-17', 7, 4).fullt, true)
+  assert.equal(typpris('salen', '2027-01-17', 7, 4).fullt, false)
+  assert.deepEqual(boendeLage('trysil', '2027-03-07'), { skistar: true, fullt: true })
+  assert.deepEqual(boendeLage('branas', '2027-03-07'), { skistar: false, fullt: false })
+})

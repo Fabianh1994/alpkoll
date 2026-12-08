@@ -1,5 +1,6 @@
 'use client'
 
+import { boendeLage } from '../../lib/resa/boendepris'
 import { useState } from 'react'
 import Image from 'next/image'
 import Partnerlank from '../Partnerlank'
@@ -391,13 +392,14 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
     const checkin = bd?.checkin || (datum && framDag > datum && framTimme >= 5 && (!hemDatum || framDag < hemDatum) ? framDag : datum)
     const natter = checkin && hemDatum ? Math.round((Date.parse(hemDatum) - Date.parse(checkin)) / 86400000) : nattAntal
     const n = bd?.natter || natter
+    const lage = boendeLage(ort.slug, checkin)
     steg.push({
       id: 'boende',
       vad: 'Boendet',
       hur: datum
-        ? `${n} ${n === 1 ? 'natt' : 'nätter'}, ${antal} ${antal === 1 ? 'person' : 'personer'}. ${bd?.info ? boendeText(bd.info) : `Vi har inget pris för boende i ${ort.namn} den här veckan, så det ingår inte i totalen. Priset ser du hos Booking.`}`
+        ? `${n} ${n === 1 ? 'natt' : 'nätter'}, ${antal} ${antal === 1 ? 'person' : 'personer'}. ${bd?.info ? boendeText(bd.info) : lage.fullt ? `Nästan allt är redan bokat i ${ort.namn} den här veckan, så vi har inget pris att visa. Det som är kvar ser du hos SkiStar.` : `Vi har inget pris för boende i ${ort.namn} den här veckan, så det ingår inte i totalen. Priset ser du hos Booking.`}`
         : 'Priset ser du hos Booking.',
-      lank: bd?.info?.skistar ? { partner: 'direkt', url: `https://www.skistar.com/sv/boka-online/boende/${ort.slug}/`, text: 'Boende hos SkiStar' } : null,
+      lank: bd?.info?.skistar || lage.skistar ? { partner: 'direkt', url: `https://www.skistar.com/sv/boka-online/boende/${ort.slug}/`, text: 'Boende hos SkiStar' } : null,
       d: bd || null,
       booking: { destination: boende, ...(datum ? { checkin, checkout: hemDatum } : {}), vuxna, barn, alder },
     })

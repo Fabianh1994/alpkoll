@@ -91,6 +91,8 @@ const CSS = `
     .lk-dold { display: none; }
     .lk-mobil { display: block; }
     .lk-tabell { min-width: 0; }
+    .lk-tabell td, .lk-tabell th { padding-left: 7px !important; padding-right: 7px !important; }
+    .lk-tabell td:first-child, .lk-tabell th:first-child { padding-left: 10px !important; }
     .lk-chip { padding: 9px 13px !important; font-size: 12.5px !important; }
     .lk-gruppnamn { display: none; }
   }
@@ -225,6 +227,7 @@ export default function Tabell({ rader, pristyp }) {
                   <td style={{ ...siffra, color: '#f0ece4' }}>
                     <div style={{ fontSize: 15, fontWeight: 600 }}>{rad.pris.kr}</div>
                     {rad.pris.ursprung && <div style={underrad}>{rad.pris.ursprung}</div>}
+                    {rad.forkop && <div style={{ ...underrad, color: 'rgba(212,165,116,0.85)' }}>på nätet i förväg {rad.forkop.kr}</div>}
                   </td>
                   <td className="lk-dold" style={siffra}>{rad.perDag ? krTal(rad.perDag) : '—'}</td>
                   <td className="lk-dold" style={siffra}>{rad.kmText || '—'}</td>

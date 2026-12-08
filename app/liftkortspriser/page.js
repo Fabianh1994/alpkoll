@@ -8,7 +8,7 @@ import { SITE_URL } from '../../lib/lang'
 import { land } from '../../lib/countries'
 import { pris, kronorTal, perSkiddag, talet } from '../../lib/pris'
 import { hamtaKurser, skrivDatum } from '../../lib/valuta'
-import { DEFINITION, pristypRegel, VERIFIERADE, UTAN_PRIS, LIFTKORT, STORRE_KORT, harPris, kortKm } from '../../lib/liftkortspriser'
+import { DEFINITION, forkop, pristypRegel, VERIFIERADE, UTAN_PRIS, LIFTKORT, STORRE_KORT, harPris, kortKm } from '../../lib/liftkortspriser'
 
 // Samma intervall som ortsidorna. Ett rättat pris i Supabase slår igenom
 // här inom en timme, utan ny deploy.
@@ -110,6 +110,7 @@ export default async function Liftkortspriser() {
     dag: r.dag,
     dagTal: r.dagTal,
     pris: r.pris,
+    forkop: forkop(r.ort) ? pris(forkop(r.ort).vecka, r.ort.lift_pass_currency || 'EUR', kurser) : null,
     tal: r.tal,
     perDag: r.perDag,
     km: r.km,
@@ -124,6 +125,14 @@ export default async function Liftkortspriser() {
     .sort((a, b) => a.ort.name.localeCompare(b.ort.name, 'sv'))
 
   const billigast = rader[0]
+  const billigastForkop = rader
+    .filter((r) => forkop(r.ort))
+    .map((r) => {
+      const v = r.ort.lift_pass_currency || 'EUR'
+      return { ort: r.ort, tal: kronorTal(forkop(r.ort).vecka, v, kurser), forkop: pris(forkop(r.ort).vecka, v, kurser) }
+    })
+    .filter((r) => r.tal < rader[0].tal)
+    .sort((a, b) => a.tal - b.tal)[0] || null
   const dyrast = rader[rader.length - 1]
 
   return (
@@ -144,7 +153,7 @@ export default async function Liftkortspriser() {
           fontFamily: 'var(--font-body)', fontSize: 16, lineHeight: 1.75,
           color: 'rgba(255,255,255,0.62)', maxWidth: 660, margin: '0 0 16px',
         }}>
-          Liftkort för en vuxen i sex dagar, vecka 9 2027, på {rader.length} skidorter.
+          Liftkort för en vuxen i sex dagar från lördag 27 februari 2027, sportlovsveckan, på {rader.length} skidorter.{' '}
           {lastSpann ? `Priserna är lästa på ortens egen sida, ${lastSpann}.` : 'Priserna är lästa på ortens egen sida.'}
         </p>
 
@@ -161,7 +170,7 @@ export default async function Liftkortspriser() {
             <Link href={`/resort/${dyrast.ort.slug}`} style={{ color: ACCENT, textDecoration: 'none' }}>
               {dyrast.ort.name}
             </Link>{' '}
-            med {dyrast.pris.kr}. Resa och boende kommer till.
+            med {dyrast.pris.kr}.{billigastForkop ? ` Köpt på nätet i förväg är ${billigastForkop.ort.name} billigast med ${billigastForkop.forkop.kr}.` : ''} Resa och boende kommer till.
           </p>
         )}
 

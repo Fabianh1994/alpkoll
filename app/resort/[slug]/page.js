@@ -21,7 +21,7 @@ import { nattagFor, restidText, sasongenSlut, stationFor } from '../../../lib/na
 import { restid } from '../../../lib/travel'
 import { STADER, bilresa, linjeMeningar, linjerFor } from '../../../lib/restider'
 import { land, region } from '../../../lib/countries'
-import { barnPris, forkopsRabatt, gratisUnder, kortRad, prissida, seniorPris, VERIFIERADE, harPris, UTAN_PRIS } from '../../../lib/liftkortspriser'
+import { barnPris, dagOchManad, forkop, gratisUnder, kortRad, prissida, seniorPris, VERIFIERADE, harPris, UTAN_PRIS } from '../../../lib/liftkortspriser'
 import { vanligaFragor } from '../../../lib/vanligaFragor'
 import { delomraden, fallhojd as fallhojdFor, pistadeDelar, spannMening, summaText, tal } from '../../../lib/delomraden'
 import { getOrtbilder } from '../../../lib/ortbilder'
@@ -202,10 +202,12 @@ export default async function ResortPage({ params }) {
   /** Sant när kronbeloppet är omräknat ur en annan valuta och alltså avrundat. */
   const omraknat = Boolean(dagskort?.ursprung || veckokort?.ursprung)
 
-  // Förköpspriset bredvid ordinarie, så att läsaren ser hur stor rabatten
-  // är och att Alpernas tal är ordinarie pris (granskning 2026-12-08).
-  const ordinarie = prismeta?.ordinarie && forkopsRabatt(resort) != null
-    ? pris(prismeta.ordinarie, valuta, kurser) : null
+  // Fjällortens lägre pris på nätet i förväg, bredvid ordinarie pris
+  // (Fabians val 2026-12-08: ordinarie för alla, förköp bredvid).
+  const fk = prisAttVisa ? forkop(resort) : null
+  const forkopRad = fk
+    ? `På nätet senast ${dagOchManad(fk.senast)}: ${pris(fk.vecka, valuta, kurser).kr}${fk.dag ? `, dagskort ${pris(fk.dag, valuta, kurser).kr}` : ''}.`
+    : null
 
   // Barnens pris och ortens egen köpsida: det föräldrarna i granskningen
   // letade efter först (2026-12-08).
@@ -218,12 +220,12 @@ export default async function ResortPage({ params }) {
     if (!prisAttVisa) return null
     const gratisText = gratis ? `Under ${gratis} år åker man gratis.` : ''
     if (barnKr && seniorKr && barnKr.kr === seniorKr.kr) {
-      return `Barn ${barn.fran}–${barn.till} år och senior från ${senior.fran} år ${barnKr.kr}. ${gratisText}`.trim()
+      return `Sex dagar för barn ${barn.fran}–${barn.till} år och senior från ${senior.fran} år: ${barnKr.kr}. ${gratisText}`.trim()
     }
     const delar = []
-    if (barnKr) delar.push(`Barn ${barn.fran}–${barn.till} år ${barnKr.kr}.`)
+    if (barnKr) delar.push(`Sex dagar för barn ${barn.fran}–${barn.till} år: ${barnKr.kr}.`)
     if (gratisText) delar.push(gratisText)
-    if (seniorKr) delar.push(`Senior från ${senior.fran} år ${seniorKr.kr}.`)
+    if (seniorKr) delar.push(`Senior från ${senior.fran} år: ${seniorKr.kr}.`)
     else if (senior?.ingen) delar.push('Inget seniorpris.')
     if (!barnKr || (!seniorKr && !senior?.ingen)) {
       delar.push(!barnKr && !seniorKr && !senior?.ingen ? 'Pris för barn och senior står på ortens sida.'
@@ -949,7 +951,8 @@ export default async function ResortPage({ params }) {
                             priset kändes som AI. En rad syns; villkoren
                             fälls ut för den som vill, och resten står i
                             prislistan. */}
-                        {kortRad(resort, { omraknat: omraknat && !lastRad })}{ordinarie ? ` Ordinarie pris ${ordinarie.kr}.` : ''}
+                        {kortRad(resort, { omraknat: omraknat && !lastRad })}
+                        {forkopRad ? <><br /><span style={{ color: 'rgba(255,255,255,0.75)' }}>{forkopRad}</span></> : null}
                         {aldersRad ? <><br />{aldersRad}</> : null}
                         {lastRad ? <><br />{lastRad}</> : null}
                         <span style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 18px', marginTop: 6 }}>

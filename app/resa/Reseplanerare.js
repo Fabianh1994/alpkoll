@@ -18,7 +18,7 @@ import { kostnad, ditOchHem, bilarFor, STANDARD_FORBRUKNING, STANDARD_LITERPRIS 
 import { veckan } from '../../lib/resa/veckan'
 import { boendeDagar } from '../../lib/resa/boende'
 import { typpris, medLive } from '../../lib/resa/boendepris'
-import { SKISTAR_ORTER } from '../../lib/resa/skistarlive'
+import { SKISTAR_ORTER, sondag } from '../../lib/resa/skistarlive'
 import { radet } from '../../lib/resa/rad'
 import Svaret from './Svaret'
 import { nattag } from '../../lib/resa/nattag'
@@ -551,7 +551,8 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
   const boendeFor = (r) => {
     const d = datumValt ? boendeDagar(r, visDatum, visHem, ortZon) : null
     if (!d) return null
-    if (boendeLive) return medLive(ort.slug, d.checkin, d.natter, antal, boendeLive) || (boendeLive.fullt ? null : typpris(ort.slug, d.checkin, d.natter, antal, antal - barn))
+    // Läsningen gäller veckan för avresedagen; framme en dag senare kan vara en annan vecka.
+    if (boendeLive && sondag(d.checkin) === boendeLive.ankomst) return medLive(ort.slug, d.checkin, d.natter, antal, boendeLive) || (boendeLive.fullt ? null : typpris(ort.slug, d.checkin, d.natter, antal, antal - barn))
     return typpris(ort.slug, d.checkin, d.natter, antal, antal - barn)
   }
   const veckaFor = (s) => (ditResor?.[s] && !ditResor[s].saknas
@@ -777,7 +778,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
               datum={datumValt ? visDatum : null}
               hemDatum={datumValt ? visHem : null}
               boende={boende}
-              boendeFullt={boendeLive ? Boolean(boendeLive.fullt) : undefined}
+              boendeLive={boendeLive}
               bilar={bilTal(bilInst, antal).bilar}
               rubrik={`${ort.namn} ${kortDatum(visDatum)}–${kortDatum(visHem)}`}
               delaLank={() => delaLank(svarSatt)}
@@ -1220,10 +1221,6 @@ function Nattaget({ ort, hem, datum, hemDatum, hemat, antal, barn = 0, alder = n
 
 // ── Vad resan kostar ────────────────────────────────────────────────────
 
-/**
- * Lägsta priset tur och retur för utresans flygplatser, med hemdagen.
- * Hämtas en gång per flygplatspar och datum.
- */
 /** SkiStars senaste pris och bokningsläge för veckan (app/api/boende), eller null. */
 function useBoendeLive(slug, checkin, antal) {
   const [svar, setSvar] = useState(null)
@@ -1239,6 +1236,10 @@ function useBoendeLive(slug, checkin, antal) {
   return fraga && svar?.fraga === fraga ? svar.pris : null
 }
 
+/**
+ * Lägsta priset tur och retur för utresans flygplatser, med hemdagen.
+ * Hämtas en gång per flygplatspar och datum.
+ */
 function useTurRetur(flyget, datum, retur) {
   const [svar, setSvar] = useState(null)
   const fraga = flyget ? `/api/flyg?fran=${flyget.fran}&till=${flyget.till}&datum=${datum}&retur=${retur}` : null

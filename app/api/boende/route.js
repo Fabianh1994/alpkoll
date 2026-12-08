@@ -1,5 +1,5 @@
 import { supabase } from '../../../lib/supabase'
-import { SKISTAR_ORTER } from '../../../lib/resa/skistarlive'
+import { SKISTAR_ORTER, sondag } from '../../../lib/resa/skistarlive'
 
 // Senaste priset och bokningsläget hos SkiStar för en ort, vecka och
 // stugstorlek, ur tabellen skistar_boende (fylls var sjätte timme, se
@@ -7,14 +7,6 @@ import { SKISTAR_ORTER } from '../../../lib/resa/skistarlive'
 // veckan inte är läst ännu; då visar planeraren de sparade priserna.
 
 const DATUM = /^\d{4}-\d{2}-\d{2}$/
-
-/** Närmaste söndag, högst tre dagar bort: SkiStars veckor börjar på söndag. */
-function sondag(datum) {
-  const t = new Date(`${datum}T00:00:00Z`)
-  const d = t.getUTCDay()
-  const steg = d <= 3 ? -d : 7 - d
-  return new Date(t.getTime() + steg * 86400000).toISOString().slice(0, 10)
-}
 
 export async function GET(request) {
   const url = new URL(request.url)

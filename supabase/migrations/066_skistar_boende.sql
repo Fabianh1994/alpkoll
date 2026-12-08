@@ -34,7 +34,8 @@ create index if not exists skistar_boende_senaste
 alter table public.skistar_boende enable row level security;
 drop policy if exists "alla läser" on public.skistar_boende;
 create policy "alla läser" on public.skistar_boende for select to anon, authenticated using (true);
-revoke insert, update, delete on public.skistar_boende from anon, authenticated;
+revoke all on public.skistar_boende from anon, authenticated;
+grant select on public.skistar_boende to anon, authenticated;
 
 -- Frågor som skickats men inte besvarats än.
 create table if not exists public.skistar_fragor (
@@ -57,27 +58,35 @@ declare
   sondagar date[];
   plats int;
   a date;
+  klara bigint[] := '{}';
 begin
-  -- 1. Spara svaren som kommit.
+  -- 1. Spara svaren som kommit. Ett svar som inte går att läsa hoppas över
+  -- (med en varning i loggen) i stället för att stoppa jobbet.
   for f in
-    select q.id, q.ankomst, r.content
+    select q.id, q.ankomst, r.status_code, r.content
     from public.skistar_fragor q
     join net._http_response r on r.id = q.id
-    where r.status_code = 200
   loop
-    insert into public.skistar_boende (ankomst, ort, enhet, lediga, totalt, lag, hog)
-    select f.ankomst, x->>'ort', x->>'enhet', (x->>'lediga')::int, (x->>'totalt')::int,
-           (x->>'lag')::int, (x->>'hog')::int
-    from jsonb_array_elements(f.content::jsonb->'rader') x
-    where x->>'ort' in ('salen', 'are', 'vemdalen', 'trysil', 'hemsedal')
-      and x->>'enhet' in ('två', 'fyra', 'sex');
+    klara := klara || f.id;
+    if f.status_code = 200 then
+      begin
+        insert into public.skistar_boende (ankomst, ort, enhet, lediga, totalt, lag, hog)
+        select f.ankomst, x->>'ort', x->>'enhet', (x->>'lediga')::int, (x->>'totalt')::int,
+               (x->>'lag')::int, (x->>'hog')::int
+        from jsonb_array_elements(f.content::jsonb->'rader') x
+        where x->>'ort' in ('salen', 'are', 'vemdalen', 'trysil', 'hemsedal')
+          and x->>'enhet' in ('två', 'fyra', 'sex');
+      exception when others then
+        raise warning 'skistar_kor: svaret för % gick inte att läsa: %', f.ankomst, sqlerrm;
+      end;
+    end if;
   end loop;
-  -- Besvarade (också med fel) och för gamla frågor tas bort.
+  -- Bara de svar som lästes ovan tas bort (ett svar som kommer under tiden
+  -- väntar till nästa körning), och frågor som aldrig fått svar.
   delete from public.skistar_fragor q
-  where exists (select 1 from net._http_response r where r.id = q.id)
-     or q.skickad < now() - interval '1 hour';
+  where q.id = any(klara) or q.skickad < now() - interval '1 hour';
 
-  -- 2. Fråga om nästa söndag i turordningen, från nästa söndag till sista april.
+  -- 2. Fråga om nästa söndag i turordningen, från i dag (eller nästa söndag) till sista april.
   slut := make_date(extract(year from current_date)::int + case when extract(month from current_date) >= 5 then 1 else 0 end, 4, 30);
   select array_agg(d::date order by d) into sondagar
   from generate_series(current_date + ((7 - extract(dow from current_date)::int) % 7), slut, interval '7 days') d

@@ -76,6 +76,13 @@ set day_price = 57.00, week_price = 255.60, captured_on = '2026-12-08',
     note = 'Pris på nätet minst 14 dagar före, 5 % under kassapriset 60,00 / 269,00. Nätet utan förköp: 58,80 / 263,60.'
 where resort_slug = 'levi' and season = '2026/2027' and product = 'Levi';
 
+-- SkiStar: talen lästes om 2026-12-08 (start 27.2.2027, förköp) och är
+-- oförändrade. Ortsidan visar nu när priset lästes, så datumet flyttas
+-- fram, men bara där talet i tabellen är det som lästes i dag.
+update public.lift_pass_prices set captured_on = '2026-12-08'
+where season = '2026/2027' and (resort_slug, round(week_price)) in (
+  ('salen', 3126), ('are', 3744), ('vemdalen', 3193), ('trysil', 3806), ('hemsedal', 3769));
+
 -- ── Kontroll före commit ──────────────────────────────────────────────
 -- Alla fyra orterna ska ha de nya talen i båda tabellerna. Annars
 -- avbryts transaktionen och ingenting ändras.

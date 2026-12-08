@@ -167,7 +167,7 @@ export default function Tabell({ rader, pristyp }) {
 
       <p style={{ ...underrad, fontSize: 12.5, lineHeight: 1.6, margin: '0 0 12px' }}>
         {pristyp}{' '}
-        Priser med <b style={{ fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>ca</b> är omräknade till kronor.
+        Priser med <b style={{ fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>ca</b> är omräknade till kronor. Streck under Per km pist: kortet gäller fler områden än orten, och ingen har räknat hur mycket pist det blir.
       </p>
 
       <div style={{ ...kort, overflowX: 'auto', marginBottom: 18 }}>

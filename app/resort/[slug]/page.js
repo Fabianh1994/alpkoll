@@ -13,14 +13,15 @@ import { bookingSok, BOOKING_BLA } from '../../../lib/booking'
 import { SITE_URL } from '../../../lib/lang'
 import { manadVersal } from '../../../lib/months'
 import { pris } from '../../../lib/pris'
-import { hamtaKurser } from '../../../lib/valuta'
+import { hamtaKurser, skrivDatum } from '../../../lib/valuta'
+import { getPrisLast } from '../../../lib/prislast'
 import { arNordisk, motparten, naraOrter, parFor } from '../../../lib/jamfor'
 import { alpsidaFor, NATTAG_SASONG } from '../../../lib/ellerAlperna'
 import { nattagFor, restidText, sasongenSlut, stationFor } from '../../../lib/nattaget'
 import { restid } from '../../../lib/travel'
 import { STADER, bilresa, linjeMeningar, linjerFor } from '../../../lib/restider'
 import { land, region } from '../../../lib/countries'
-import { forkopsRabatt, kortRad, VERIFIERADE, harPris, UTAN_PRIS } from '../../../lib/liftkortspriser'
+import { barnPris, forkopsRabatt, gratisUnder, kortRad, prissida, seniorPris, VERIFIERADE, harPris, UTAN_PRIS } from '../../../lib/liftkortspriser'
 import { vanligaFragor } from '../../../lib/vanligaFragor'
 import { delomraden, fallhojd as fallhojdFor, pistadeDelar, spannMening, summaText, tal } from '../../../lib/delomraden'
 import { getOrtbilder } from '../../../lib/ortbilder'
@@ -205,6 +206,36 @@ export default async function ResortPage({ params }) {
   // är och att Alpernas tal är ordinarie pris (granskning 2026-12-08).
   const ordinarie = prismeta?.ordinarie && forkopsRabatt(resort) != null
     ? pris(prismeta.ordinarie, valuta, kurser) : null
+
+  // Barnens pris och ortens egen köpsida: det föräldrarna i granskningen
+  // letade efter först (2026-12-08).
+  const barn = prisAttVisa ? barnPris(resort) : null
+  const barnKr = barn ? pris(barn.pris, valuta, kurser) : null
+  const gratis = prisAttVisa ? (barn?.gratisUnder ?? gratisUnder(resort)) : null
+  const senior = prisAttVisa ? seniorPris(resort) : null
+  const seniorKr = senior?.pris ? pris(senior.pris, valuta, kurser) : null
+  const aldersRad = (() => {
+    if (!prisAttVisa) return null
+    const gratisText = gratis ? `Under ${gratis} år åker man gratis.` : ''
+    if (barnKr && seniorKr && barnKr.kr === seniorKr.kr) {
+      return `Barn ${barn.fran}–${barn.till} år och senior från ${senior.fran} år ${barnKr.kr}. ${gratisText}`.trim()
+    }
+    const delar = []
+    if (barnKr) delar.push(`Barn ${barn.fran}–${barn.till} år ${barnKr.kr}.`)
+    if (gratisText) delar.push(gratisText)
+    if (seniorKr) delar.push(`Senior från ${senior.fran} år ${seniorKr.kr}.`)
+    else if (senior?.ingen) delar.push('Inget seniorpris.')
+    if (!barnKr || (!seniorKr && !senior?.ingen)) {
+      delar.push(!barnKr && !seniorKr && !senior?.ingen ? 'Pris för barn och senior står på ortens sida.'
+        : !barnKr ? 'Barnpriset står på ortens sida.' : 'Seniorpriset står på ortens sida.')
+    }
+    return delar.join(' ')
+  })()
+  const kopsida = prisAttVisa ? prissida(resort) : null
+  const prisLast = prisAttVisa ? (await getPrisLast())[resort.slug] : null
+  const lastRad = prisLast
+    ? `Läst på ortens sida ${skrivDatum(prisLast)}${omraknat && kurser?.datum ? `, omräknat med kursen den ${skrivDatum(kurser.datum)}` : ''}.`
+    : null
 
   /** "ca 5 150 kr (469 €)" som ren sträng, för rutor utan egen styling. */
   const rakt = (p) => (p ? (p.ursprung ? `${p.kr} (${p.ursprung})` : p.kr) : '—')
@@ -514,7 +545,7 @@ export default async function ResortPage({ params }) {
               // hjältebilden ser ut som saknad data i en tabell som annars
               // är full; skälet står i prissektionen längre ner.
               ...(dagskort ? [{ label: 'Dagskort', value: dagskort.kr }] : []),
-              ...(veckokort ? [{ label: 'Veckokort', value: veckokort.kr }] : []),
+              ...(veckokort ? [{ label: 'Sex dagar', value: veckokort.kr }] : []),
             ].map(s => (
               <div key={s.label} style={{ background: 'rgba(18,17,16,0.75)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 6, padding: '8px 14px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                 <span style={{ fontFamily: 'var(--font-heading)', fontSize: 17, color: '#f0ece4', lineHeight: 1 }}>{s.value}</span>
@@ -901,7 +932,7 @@ export default async function ResortPage({ params }) {
                       // Kvar står de två tal som kommer ur samma källa som
                       // resten av sifferrutorna.
                       { label: 'Dagskort',      value: rakt(dagskort) },
-                      { label: 'Veckokort',     value: rakt(veckokort) },
+                      { label: 'Sex dagar',     value: rakt(veckokort) },
                     ].map(item => (
                       <div key={item.label} style={{ background: 'rgba(255,255,255,0.03)', borderRadius: 8, padding: '12px 14px' }}>
                         <div style={fieldLabel}>{item.label}</div>
@@ -918,8 +949,15 @@ export default async function ResortPage({ params }) {
                             priset kändes som AI. En rad syns; villkoren
                             fälls ut för den som vill, och resten står i
                             prislistan. */}
-                        {kortRad(resort, { omraknat })}{ordinarie ? ` Ordinarie pris ${ordinarie.kr}.` : ''}{' '}
-                        <Link href="/liftkortspriser" style={{ color: '#D4A574', textDecoration: 'none' }}>Jämför alla orter ›</Link>
+                        {kortRad(resort, { omraknat: omraknat && !lastRad })}{ordinarie ? ` Ordinarie pris ${ordinarie.kr}.` : ''}
+                        {aldersRad ? <><br />{aldersRad}</> : null}
+                        {lastRad ? <><br />{lastRad}</> : null}
+                        <span style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 18px', marginTop: 6 }}>
+                          {kopsida ? (
+                            <a href={kopsida} target="_blank" rel="noopener noreferrer" style={{ color: '#D4A574', textDecoration: 'none' }}>Köp på ortens sida ›</a>
+                          ) : null}
+                          <Link href="/liftkortspriser" style={{ color: '#D4A574', textDecoration: 'none' }}>Jämför alla orter ›</Link>
+                        </span>
                         {prismeta?.not ? (
                           <details style={{ marginTop: 8 }}>
                             <summary style={{ cursor: 'pointer', color: 'rgba(255,255,255,0.7)' }}>Vad kortet gäller</summary>
@@ -1077,7 +1115,7 @@ export default async function ResortPage({ params }) {
                   // samma skäl som i hjältebilden: ett streck läses som
                   // "vi vet inte" i en lista där allt annat står ifyllt.
                   ...(dagskort ? [{ label: 'Dagskort', value: dagskort.kr }] : []),
-                  ...(veckokort ? [{ label: 'Veckokort', value: veckokort.kr }] : []),
+                  ...(veckokort ? [{ label: 'Sex dagar', value: veckokort.kr }] : []),
                   // "Snöfall i snitt" läste avg_snowfall_cm — se kommentaren
                   // under Snö och förhållanden om varför fältet inte visas.
                   { label: 'Konstsnö',       value: Number.isFinite(resort.snowmaking_coverage_pct) ? `${resort.snowmaking_coverage_pct} %` : '—' },

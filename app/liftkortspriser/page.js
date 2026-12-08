@@ -3,6 +3,7 @@ import Tabell from './Tabell'
 import SiteHeader from '../SiteHeader'
 import SiteFooter from '../SiteFooter'
 import { getResorts } from '../../lib/resorts'
+import { getPrisLast } from '../../lib/prislast'
 import { SITE_URL } from '../../lib/lang'
 import { land } from '../../lib/countries'
 import { pris, kronorTal, perSkiddag, talet } from '../../lib/pris'
@@ -44,7 +45,13 @@ const etikett = {
 }
 
 export default async function Liftkortspriser() {
-  const [orter, kurser] = await Promise.all([getResorts(), hamtaKurser()])
+  const [orter, kurser, prisLast] = await Promise.all([getResorts(), hamtaKurser(), getPrisLast()])
+
+  // När priserna lästes, som ett spann över orterna i listan.
+  const datum = orter.filter(harPris).map((o) => prisLast[o.slug]).filter(Boolean).sort()
+  const lastSpann = !datum.length ? null
+    : datum[0] === datum.at(-1) ? skrivDatum(datum[0])
+      : `mellan ${skrivDatum(datum[0]).replace(/ \d{4}$/, datum[0].slice(0, 4) === datum.at(-1).slice(0, 4) ? '' : '$&')} och ${skrivDatum(datum.at(-1))}`
 
   // Bara orter vi kan stå för — se lib/liftkortspriser.js. Orter som bär
   // värden som aldrig hämtats visas inte med pris.
@@ -138,7 +145,7 @@ export default async function Liftkortspriser() {
           color: 'rgba(255,255,255,0.62)', maxWidth: 660, margin: '0 0 16px',
         }}>
           Liftkort för en vuxen i sex dagar, vecka 9 2027, på {rader.length} skidorter.
-          Priserna är lästa på ortens egen sida.
+          {lastSpann ? `Priserna är lästa på ortens egen sida, ${lastSpann}.` : 'Priserna är lästa på ortens egen sida.'}
         </p>
 
         {billigast && dyrast && (

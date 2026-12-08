@@ -8,7 +8,7 @@ import { SITE_URL } from '../../lib/lang'
 import { land } from '../../lib/countries'
 import { pris, kronorTal, perSkiddag, talet } from '../../lib/pris'
 import { hamtaKurser, skrivDatum } from '../../lib/valuta'
-import { DEFINITION, barnPris, forkop, pristypRegel, VERIFIERADE, UTAN_PRIS, LIFTKORT, STORRE_KORT, harPris, kortKm } from '../../lib/liftkortspriser'
+import { DEFINITION, barnPris, forkop, pristypRegel, VERIFIERADE, UTAN_PRIS, LIFTKORT, STORRE_KORT, harPris, kortKm, perKmKm, seniorPris, gratisUnder, dagOchManad } from '../../lib/liftkortspriser'
 
 // Samma intervall som ortsidorna. Ett rättat pris i Supabase slår igenom
 // här inom en timme, utan ny deploy.
@@ -74,7 +74,7 @@ export default async function Liftkortspriser() {
         perDag: perSkiddag(tal),
         km,
         kmText: km ? `${talet(km)} km` : null,
-        perKm: km && tal ? Math.round(tal / km) : null,
+        perKm: perKmKm(ort) && tal ? Math.round(tal / perKmKm(ort)) : null,
         stort: stort && stortTal
           ? {
               namn: stort.namn,
@@ -115,7 +115,19 @@ export default async function Liftkortspriser() {
       const b = barnPris(r.ort)
       if (!b) return {}
       const v = r.ort.lift_pass_currency || 'EUR'
-      return { barn: { pris: pris(b.pris, v, kurser), alder: `${b.fran}–${b.till} år` }, barnTal: kronorTal(b.pris, v, kurser) }
+      const g = b.gratisUnder ?? gratisUnder(r.ort)
+      const sp = seniorPris(r.ort)
+      const barnKr = pris(b.pris, v, kurser)
+      // Seniorn står i samma cell: "senior 65+ samma", eget pris, gratis eller inget.
+      const senior = !sp ? null
+        : sp.ingen ? 'inget seniorpris'
+          : sp.pris === 0 ? `senior ${sp.fran}+ gratis`
+            : pris(sp.pris, v, kurser).kr === barnKr.kr ? `senior ${sp.fran}+ samma`
+              : `senior ${sp.fran}+ ${pris(sp.pris, v, kurser).kr}`
+      return {
+        barn: { pris: barnKr, alder: `${b.fran}–${b.till} år`, gratis: g ? `under ${g} gratis` : null, senior },
+        barnTal: kronorTal(b.pris, v, kurser),
+      }
     })(),
     tal: r.tal,
     perDag: r.perDag,
@@ -135,7 +147,7 @@ export default async function Liftkortspriser() {
     .filter((r) => forkop(r.ort))
     .map((r) => {
       const v = r.ort.lift_pass_currency || 'EUR'
-      return { ort: r.ort, tal: kronorTal(forkop(r.ort).vecka, v, kurser), forkop: pris(forkop(r.ort).vecka, v, kurser) }
+      return { ort: r.ort, tal: kronorTal(forkop(r.ort).vecka, v, kurser), forkop: pris(forkop(r.ort).vecka, v, kurser), ordinarie: r.pris, senast: forkop(r.ort).senast }
     })
     .filter((r) => r.tal < rader[0].tal)
     .sort((a, b) => a.tal - b.tal)[0] || null
@@ -159,8 +171,9 @@ export default async function Liftkortspriser() {
           fontFamily: 'var(--font-body)', fontSize: 16, lineHeight: 1.75,
           color: 'rgba(255,255,255,0.62)', maxWidth: 660, margin: '0 0 16px',
         }}>
-          Liftkort för en vuxen i sex dagar från lördag 27 februari 2027, sportlovsveckan, på {rader.length} skidorter.{' '}
-          {lastSpann ? `Priserna är lästa på ortens egen sida, ${lastSpann}.` : 'Priserna är lästa på ortens egen sida.'}
+          Liftkort för en vuxen i sex dagar från lördag 27 februari 2027, Stockholms sportlov, på {rader.length} skidorter.{' '}
+          {lastSpann ? `Priserna är lästa på ortens egen sida, ${lastSpann}.` : 'Priserna är lästa på ortens egen sida.'}{' '}
+          Orter som ändrar priset med datum kan kosta något annat andra veckor.
         </p>
 
         {billigast && dyrast && (
@@ -176,7 +189,7 @@ export default async function Liftkortspriser() {
             <Link href={`/resort/${dyrast.ort.slug}`} style={{ color: ACCENT, textDecoration: 'none' }}>
               {dyrast.ort.name}
             </Link>{' '}
-            med {dyrast.pris.kr}.{billigastForkop ? ` Köpt på nätet i förväg är ${billigastForkop.ort.name} billigast med ${billigastForkop.forkop.kr}.` : ''} Resa och boende kommer till.
+            med {dyrast.pris.kr}.{billigastForkop ? ` ${billigastForkop.ort.name} kostar ${billigastForkop.ordinarie.kr}, men ${billigastForkop.forkop.kr} om du köper på nätet senast ${dagOchManad(billigastForkop.senast)}.` : ''}
           </p>
         )}
 

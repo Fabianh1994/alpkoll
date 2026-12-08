@@ -30,9 +30,9 @@ const KOLUMNER = [
   { nyckel: 'dag', rubrik: 'Dagskort', stigande: true, dold: true },
   { nyckel: 'vecka', rubrik: 'Sex dagar', stigande: true },
   { nyckel: 'perDag', rubrik: 'Per dag', stigande: true, dold: true },
-  { nyckel: 'barn', rubrik: 'Barn, sex dagar', stigande: true, dold: true },
+  { nyckel: 'barn', rubrik: 'Barn och senior', stigande: true, dold: true },
   { nyckel: 'km', rubrik: 'Km', stigande: false, dold: true },
-  { nyckel: 'perKm', rubrik: 'Per km pist', stigande: true },
+  { nyckel: 'perKm', rubrik: 'Per km pist', mobil: 'Per km', stigande: true },
 ]
 
 const SNABBVAL = [
@@ -76,8 +76,11 @@ function varde(rad, nyckel) {
 // På mobilen ryms bara ort, sex dagar och per km. Resten står under namnet.
 function detaljer(r) {
   return [
-    r.dag && `Dag ${r.dag.kr}`,
+    r.forkop && `På nätet i förväg ${r.forkop.kr}`,
+    r.dag && `Dagskort ${r.dag.kr}`,
     r.barn && `Barn ${r.barn.alder} ${r.barn.pris.kr}`,
+    r.barn?.senior,
+    r.barn?.gratis,
     r.kmText,
     r.sasong && r.sasong !== '26/27' && `pris ${r.sasong}`,
   ].filter(Boolean).join(' · ')
@@ -98,6 +101,11 @@ const CSS = `
     .lk-tabell td:first-child, .lk-tabell th:first-child { padding-left: 10px !important; }
     .lk-chip { padding: 9px 13px !important; font-size: 12.5px !important; }
     .lk-gruppnamn { display: none; }
+    .lk-nr { display: none; }
+    .lk-tabell td:nth-child(2), .lk-tabell th:nth-child(2) { padding-left: 12px !important; }
+    .lk-tabell th button { padding: 14px 7px !important; letter-spacing: 0.06em !important; }
+    .lk-lang { display: none; }
+    .lk-kort { display: inline !important; }
   }
 `
 
@@ -152,13 +160,6 @@ export default function Tabell({ rader, pristyp }) {
               >{v.etikett}</button>
             )
           })}
-          <button
-            type="button"
-            title="Vänd ordningen"
-            aria-label={`Vänd ordningen, nu ${ordning.stigande ? 'lägst först' : 'högst först'}`}
-            onClick={() => setOrdning((o) => ({ ...o, stigande: !o.stigande }))}
-            className="lk-chip" style={chip(false)}
-          >{ordning.stigande ? '↑ Lägst först' : '↓ Högst först'}</button>
         </div>
         <div role="group" aria-label="Visa skidorter i" style={grupp}>
           <span className="lk-gruppnamn" style={gruppnamn} aria-hidden="true">Visa</span>
@@ -179,7 +180,7 @@ export default function Tabell({ rader, pristyp }) {
         <table className="lk-tabell" style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr>
-              <th style={{ ...etikett, padding: '16px 6px 16px 14px', borderBottom: '1px solid rgba(255,255,255,0.07)' }} />
+              <th className="lk-nr" style={{ ...etikett, padding: '16px 6px 16px 14px', borderBottom: '1px solid rgba(255,255,255,0.07)' }} />
               {KOLUMNER.map((k, i) => {
                 const aktiv = ordning.nyckel === k.nyckel
                 return (
@@ -202,7 +203,7 @@ export default function Tabell({ rader, pristyp }) {
                         padding: '16px 12px', width: '100%', textAlign: 'inherit',
                       }}
                     >
-                      {k.rubrik}
+                      {k.mobil ? <><span className="lk-lang">{k.rubrik}</span><span className="lk-kort" style={{ display: 'none' }}>{k.mobil}</span></> : k.rubrik}
                       <span aria-hidden="true" style={{ display: 'inline-block', width: 12, marginLeft: 4, opacity: aktiv ? 1 : 0.3 }}>
                         {aktiv ? (ordning.stigande ? '↑' : '↓') : '↕'}
                       </span>
@@ -217,7 +218,7 @@ export default function Tabell({ rader, pristyp }) {
             {sorterade.map((rad, i) => (
               <Fragment key={rad.slug}>
                 <tr style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                  <td style={{ ...siffra, fontSize: 12, color: 'rgba(255,255,255,0.47)', padding: '14px 6px 14px 14px', width: 30 }}>{i + 1}</td>
+                  <td className="lk-nr" style={{ ...siffra, fontSize: 12, color: 'rgba(255,255,255,0.47)', padding: '14px 6px 14px 14px', width: 30 }}>{i + 1}</td>
                   <td style={{ padding: '14px 12px', ...klistrad }}>
                     <Link href={`/resort/${rad.slug}`} className="lk-ort" style={{
                       fontFamily: 'var(--font-body)', fontSize: 14.5, fontWeight: 500,
@@ -230,11 +231,15 @@ export default function Tabell({ rader, pristyp }) {
                   <td style={{ ...siffra, color: '#f0ece4' }}>
                     <div style={{ fontSize: 15, fontWeight: 600 }}>{rad.pris.kr}</div>
                     {rad.pris.ursprung && <div style={underrad}>{rad.pris.ursprung}</div>}
-                    {rad.forkop && <div style={{ ...underrad, color: 'rgba(212,165,116,0.85)' }}>på nätet i förväg {rad.forkop.kr}</div>}
+                    {rad.forkop && <div className="lk-dold" style={{ ...underrad, color: 'rgba(212,165,116,0.85)' }}>på nätet i förväg {rad.forkop.kr}</div>}
                   </td>
                   <td className="lk-dold" style={siffra}>{rad.perDag ? krTal(rad.perDag) : '—'}</td>
                   <td className="lk-dold" style={siffra}>
-                    {rad.barn ? <>{rad.barn.pris.kr}<div style={underrad}>{rad.barn.alder}</div></> : '—'}
+                    {rad.barn ? <>
+                      {rad.barn.pris.kr}<div style={underrad}>{rad.barn.alder}</div>
+                      {rad.barn.gratis && <div style={underrad}>{rad.barn.gratis}</div>}
+                      {rad.barn.senior && <div style={underrad}>{rad.barn.senior}</div>}
+                    </> : '—'}
                   </td>
                   <td className="lk-dold" style={siffra}>{rad.kmText || '—'}</td>
                   <td style={{ ...siffra, color: ACCENT, fontWeight: 600 }}>{rad.perKm ? krTal(rad.perKm) : '—'}</td>
@@ -249,7 +254,7 @@ export default function Tabell({ rader, pristyp }) {
                 </tr>
                 {rad.stort && (
                   <tr>
-                    <td />
+                    <td className="lk-nr" />
                     <td style={{ padding: '0 12px 14px 22px', verticalAlign: 'top', ...klistrad }}>
                       <div style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(255,255,255,0.75)' }}>
                         <span aria-hidden="true" style={{ color: ACCENT }}>↳ </span>Större kort: {rad.stort.namn}

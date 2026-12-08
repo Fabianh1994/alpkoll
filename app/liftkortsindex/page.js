@@ -7,7 +7,8 @@ import { land } from '../../lib/countries'
 import { arNordisk } from '../../lib/jamfor'
 import { pris, kronorTal } from '../../lib/pris'
 import { hamtaKurser, skrivDatum } from '../../lib/valuta'
-import { DEFINITION, forkop, pristypRegel, PRISTYP_NATET, VERIFIERADE, LIFTKORT, harPris, kortKm } from '../../lib/liftkortspriser'
+import { KONTAKT } from '../../lib/kontakt'
+import { DEFINITION, forkop, pristypRegel, PRISTYP_NATET, VERIFIERADE, LIFTKORT, harPris, kortKm, perKmKm } from '../../lib/liftkortspriser'
 
 // Liftkortsindex — samma priser som /liftkortspriser, men läst som en
 // rapport: vad priserna säger om Sverige mot Alperna, och vad man får för
@@ -87,7 +88,7 @@ export default async function Liftkortsindex() {
         km: Number.isFinite(pistKm) && pistKm > 0 ? pistKm : null,
         kortKm: km,
         kort: LIFTKORT[ort.slug] || null,
-        perKm: km ? tal / km : null,
+        perKm: perKmKm(ort) ? tal / perKmKm(ort) : null,
         // Ordinarie pris, samma som tal sedan migration 064. Fältet står
         // kvar så att rubrikerna säger vilket pris de räknar på.
         ord: tal,
@@ -103,8 +104,6 @@ export default async function Liftkortsindex() {
   const ordinarieRader = rader.filter((r) => VERIFIERADE[r.ort.slug]?.pristyp !== PRISTYP_NATET)
   // Grandvalira ligger i Pyrenéerna och räknas inte som alport.
   const alper = rader.filter((r) => !r.nordisk && r.ort.country !== 'Andorra')
-  const sverige = rader.filter((r) => r.ort.country === 'Sweden')
-  const norge = rader.filter((r) => r.ort.country === 'Norway')
   const alperOrd = alper.filter((r) => ordinarieRader.includes(r))
   const alpMedian = median(alperOrd.map((r) => r.tal))
   const billigastAlp = alper.find((r) => ordinarieRader.includes(r))
@@ -117,6 +116,8 @@ export default async function Liftkortsindex() {
     ? [...alper].sort((a, b) => Math.abs(a.tal - are.ord) - Math.abs(b.tal - are.ord))[0]
     : null
   // Nordiska orter som kostar mer än den billigaste alporten.
+  // Billigare alport med bara nätpris, som rubriken ovan inte räknar med.
+  const natetAlp = billigastAlp ? alper.find((r) => r.tal < billigastAlp.tal && !ordinarieRader.includes(r)) : null
   const dyrareAnAlp = billigastAlp ? ordinarieRader.filter((r) => r.nordisk && r.ord > billigastAlp.tal) : []
 
   const perKm = rader.filter((r) => r.perKm).sort((a, b) => a.perKm - b.perKm)
@@ -124,7 +125,7 @@ export default async function Liftkortsindex() {
   // mycket (LIFTKORT med km null). De har pris men ingen rad per km, och
   // det ska stå varför, så att färre rader än orter inte ser ut som ett fel.
   const utanKm = rader
-    .filter((r) => r.kort && r.kort.km == null)
+    .filter((r) => r.kort && !r.perKm)
     .sort((a, b) => a.ort.name.localeCompare(b.ort.name, 'sv'))
   const procent = (del, hel) => Math.round((1 - del / hel) * 100)
 
@@ -134,7 +135,7 @@ export default async function Liftkortsindex() {
     salen && alpMedian && {
       rubrik: `Sälen är ${procent(salen.ord, alpMedian)} procent billigare än en vanlig alport`,
       text: `En vecka i Sälen kostar ${krExakt(salen.ord)} till ordinarie pris${salen.forkop ? `, ${salen.forkop.kr} köpt på nätet i förväg` : ''}. ` +
-        `Medianen för de ${alperOrd.length} alporterna med ordinarie pris är ${krExakt(alpMedian)}.`,
+        `Medianen för de ${alperOrd.length} alporterna med ordinarie pris är ca ${kr(alpMedian)}.`,
     },
     // Bara när priserna ligger inom fem procent — annars är "lika mycket" fel.
     are && areTvilling && areTvilling.km && are.km && Math.abs(areTvilling.tal - are.ord) / are.ord <= 0.05 && {
@@ -143,21 +144,11 @@ export default async function Liftkortsindex() {
         `För pengarna får du ${are.km} kilometer pist i Åre och ${areTvilling.km} i ${areTvilling.ort.name}.`,
     },
     dyrareAnAlp.length > 0 && billigastAlp && {
-      rubrik: `${dyrareAnAlp.length === 1 ? 'En nordisk ort kostar' : `${dyrareAnAlp.length} nordiska orter kostar`} mer än den billigaste alporten`,
+      rubrik: `${dyrareAnAlp.length === 1 ? 'En nordisk ort kostar' : `${dyrareAnAlp.length} nordiska orter kostar`} mer än den billigaste alporten, till ordinarie pris`,
       text: `${dyrareAnAlp.map((r) => r.ort.name).join(', ').replace(/, ([^,]*)$/, ' och $1')} ` +
-        `tar mer för en vecka än ${billigastAlp.ort.name} (${billigastAlp.visat.kr}), räknat på ordinarie pris.`,
+        `tar mer för en vecka än ${billigastAlp.ort.name} (${billigastAlp.visat.kr}).` +
+        (natetAlp ? ` ${natetAlp.ort.name} är billigare, ${natetAlp.visat.kr}, men visar bara pris på nätet och är inte med.` : ''),
     },
-    norge.length > 0 && sverige.length > 0 && (() => {
-      const no = median(norge.filter((r) => ordinarieRader.includes(r)).map((r) => r.ord))
-      const se = median(sverige.filter((r) => ordinarieRader.includes(r)).map((r) => r.ord))
-      return {
-        // Jämförs på det avrundade beloppet som visas, så att rubriken aldrig
-        // säger dyrare om två tal som står lika.
-        rubrik: krExakt(no) === krExakt(se) ? 'Liftkortet kostar lika mycket i Norge som i Sverige'
-          : no > se ? 'Liftkortet är dyrare i Norge än i Sverige' : 'Liftkortet är billigare i Norge än i Sverige',
-        text: `Medianen för en vecka till ordinarie pris är ${krExakt(no)} i Norge och ${krExakt(se)} i Sverige. Orter som bara visar nätpris är inte med.`,
-      }
-    })(),
     perKm.length > 2 && (() => {
       // Alla som delar förstaplatsen (samma kronor per km) nämns. Orter i
       // samma skidområde slås ihop under områdets namn.
@@ -193,11 +184,12 @@ export default async function Liftkortsindex() {
         <p style={{ ...brod, margin: '0 0 14px' }}>
           Vad en veckas liftkort kostar i kronor på {rader.length} skidorter i Sverige, Norge,
           Finland, Alperna och Andorra. Varje pris är hämtat ur ortens egen prislista och gäller
-          vuxen, sex dagar i följd från lördag 27 februari 2027, sportlovsveckan. {pristypRegel(orter)}
+          vuxen, sex dagar i följd från lördag 27 februari 2027, Stockholms sportlov. {pristypRegel(orter)}
         </p>
         <p style={{ ...brod, fontSize: 14, margin: '0 0 34px', color: 'rgba(255,255,255,0.55)' }}>
-          Omräknat mot ECB:s kurs den {skrivDatum(kurser.datum)}. Fritt att citera med länk till
-          alpkoll.se/liftkortsindex.
+          Omräknat mot ECB:s kurs den {skrivDatum(kurser.datum)}. Alperna är {alper.length} orter i
+          Österrike, Frankrike, Schweiz och Italien; Andorra räknas inte dit. Fritt att citera med länk till
+          alpkoll.se/liftkortsindex. Frågor: <a href={`mailto:${KONTAKT}`} style={{ color: ACCENT, textDecoration: 'none' }}>{KONTAKT}</a>.
         </p>
 
         <section style={{ marginBottom: 44 }}>
@@ -223,8 +215,8 @@ export default async function Liftkortsindex() {
             <p style={{ ...brod, fontSize: 15, margin: '0 0 18px' }}>
               {perKm.length} av de {rader.length} orterna står här.{' '}
               {utanKm.map((r) => r.ort.name).join(', ').replace(/, ([^,]*)$/, ' och $1')}{' '}
-              saknas, eftersom kortet gäller fler områden än orten och det inte
-              finns något belagt tal för hur många kilometer pist det blir.
+              saknas, eftersom deras kort gäller flera områden som inte hänger
+              ihop med lift.
             </p>
           )}
           <div style={{ ...kort, overflowX: 'auto' }}>

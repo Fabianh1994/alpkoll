@@ -21,7 +21,7 @@ import { nattagFor, restidText, sasongenSlut, stationFor } from '../../../lib/na
 import { restid } from '../../../lib/travel'
 import { STADER, bilresa, linjeMeningar, linjerFor } from '../../../lib/restider'
 import { land, region } from '../../../lib/countries'
-import { barnPris, dagOchManad, forkop, gratisUnder, kortRad, prissida, seniorPris, VERIFIERADE, harPris, UTAN_PRIS } from '../../../lib/liftkortspriser'
+import { barnPris, dagOchManad, FAMILJ, familjPris, forkop, gratisUnder, kortRad, prissida, seniorPris, VERIFIERADE, harPris, UTAN_PRIS } from '../../../lib/liftkortspriser'
 import { vanligaFragor } from '../../../lib/vanligaFragor'
 import { delomraden, fallhojd as fallhojdFor, pistadeDelar, spannMening, summaText, tal } from '../../../lib/delomraden'
 import { getOrtbilder } from '../../../lib/ortbilder'
@@ -230,11 +230,14 @@ export default async function ResortPage({ params }) {
     else if (senior?.pris === 0) delar.push(`Från ${senior.fran} år åker man gratis.`)
     else if (senior?.ingen) delar.push('Inget seniorpris.')
     if (!barnKr || !seniorKand) {
-      delar.push(!barnKr && !seniorKand ? 'Pris för barn och senior står på ortens sida.'
-        : !barnKr ? 'Barnpriset står på ortens sida.' : 'Seniorpriset står på ortens sida.')
+      delar.push(!barnKr && !seniorKand ? 'Barn- och seniorpris har vi inte fått fram än. Orten säljer dem på sin egen sida.'
+        : !barnKr ? 'Barnpriset har vi inte fått fram än.' : 'Seniorpriset har vi inte fått fram än.')
     }
     return delar.join(' ')
   })()
+  // Två vuxna och två barn: föräldrarna ville inte räkna själva.
+  const familj = prisAttVisa ? familjPris(resort) : null
+  const familjRad = familj ? `Två vuxna och två barn, ${FAMILJ.join(' och ')} år: ${pris(familj, valuta, kurser).kr}.` : null
   const kopsida = prisAttVisa ? prissida(resort) : null
   const prisLast = prisAttVisa ? (await getPrisLast())[resort.slug] : null
   const lastRad = prisLast
@@ -956,10 +959,11 @@ export default async function ResortPage({ params }) {
                         {kortRad(resort, { omraknat: omraknat && !lastRad })}
                         {forkopRad ? <><br /><span style={{ color: 'rgba(255,255,255,0.75)' }}>{forkopRad}</span></> : null}
                         {aldersRad ? <><br />{aldersRad}</> : null}
+                        {familjRad ? <><br /><span style={{ color: 'rgba(255,255,255,0.75)' }}>{familjRad}</span></> : null}
                         {lastRad ? <><br />{lastRad}</> : null}
                         <span style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 18px', marginTop: 6 }}>
                           {kopsida ? (
-                            <a href={kopsida} target="_blank" rel="noopener noreferrer" style={{ color: '#D4A574', textDecoration: 'none' }}>Köp på ortens sida ›</a>
+                            <a href={kopsida} target="_blank" rel="noopener noreferrer" style={{ color: '#D4A574', textDecoration: 'none' }}>Ortens egen prissida ›</a>
                           ) : null}
                           <Link href="/liftkortspriser" style={{ color: '#D4A574', textDecoration: 'none' }}>Jämför alla orter ›</Link>
                         </span>

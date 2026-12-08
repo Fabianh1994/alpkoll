@@ -309,15 +309,16 @@ function boendeText(b) {
   // Sex personer är räknat ur priset för fyra, inte mätt.
   const sex = b.enhet === 'sex' && !b.live ? ' (uppskattat ur priset för fyra)' : ''
   // Hur nära liften de lediga ligger (bara från SkiStars bokning).
-  const nara = b.kvar ? (b.avstand ? ` Det ligger ${heltal(b.avstand)}${NB}m från backen.` : '')
-    : b.by && b.avstand ? ` De flesta lediga ligger i ${b.by}, hälften inom ${heltal(b.avstand)}${NB}m från backen.`
-    : b.by ? ` De flesta lediga ligger i ${b.by}.` : b.avstand ? ` Hälften av de lediga ligger inom ${heltal(b.avstand)}${NB}m från backen.` : ''
+  // Kort: var det ligger, vad det kostar nära backen och hur många sovrum.
+  const m = (x) => (x >= 1000 ? `${String(Math.round(x / 100) / 10).replace('.', ',')}${NB}km` : `${heltal(x)}${NB}m`)
+  const lag = b.lag
+  const naraBacken = b.naraPris && Math.abs(b.naraPris - lag) >= lag * 0.05 ? ` Inom 300${NB}m från backen ca ${heltal(b.naraPris)}${NB}kr.` : ''
+  const nara = b.kvar ? (b.avstand ? ` Det ligger ${m(b.avstand)} från backen.` : '')
+    : `${b.by ? ` De flesta ligger i ${b.by}.` : ''}${naraBacken || (b.avstand && b.avstand <= 300 ? ` De flesta ligger inom ${m(b.avstand)} från backen.` : '')}`
   const rum = b.rumMin || b.sovrum == null ? ''
-    : b.sovrum <= 1 && b.tvaRum ? ` Nästan alla har ${b.sovrum ? 'ett sovrum' : 'inget eget sovrum'}. Med två sovrum eller fler, oftast stugor för sex, kostar det ca ${heltal(b.tvaRum)}${NB}kr.`
+    : b.sovrum <= 1 && b.tvaRum ? ` Nästan alla har ${b.sovrum ? 'ett sovrum' : 'inget eget sovrum'}. Med två sovrum ca ${heltal(b.tvaRum)}${NB}kr.`
     : b.sovrum === 0 ? ' De flesta har inget eget sovrum.' : ` De flesta har ${rumNamn(b.sovrum)}.`
-  // Priset ovan är mitten av de lediga; spannet visar hur mycket det skiljer.
-  const spann = b.spann && b.spann[1] > b.spann[0] ? ` Hälften av de lediga kostar ${heltal(b.spann[0])}–${heltal(b.spann[1])}${NB}kr.` : ''
-  return `${fler ? vad.charAt(0).toUpperCase() + vad.slice(1) : vad}${minsta}${sex} ${b.periodNamn}.${med}${spann}${nara}${rum}${b.stiger ? ` ${b.stiger}` : ''} Källa: ${b.kalla}${b.matt ? `, ${b.matt}` : ''}.`
+  return `${fler ? vad.charAt(0).toUpperCase() + vad.slice(1) : vad}${minsta}${sex} ${b.periodNamn}.${med}${nara}${rum}${b.stiger ? ` ${b.stiger}` : ''} Källa: ${b.kalla}${b.matt ? `, ${b.matt}` : ''}.`
 }
 
 /** Bokningslistan: ett steg per sak att boka, i resans ordning. */

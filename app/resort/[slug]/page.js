@@ -30,7 +30,7 @@ import Bildgalleri from './Bildgalleri'
 import Partnerlank from '../../Partnerlank'
 import { VAR_BO } from '../../../lib/varbo'
 import { sasongenFor } from '../../../lib/sasongen'
-import { SasongenIBilden, SasongenMening, SasongenRuta } from './Sasongen'
+import Sasongen from './Sasongen'
 
 // Ortsidorna genereras statiskt vid bygget och byggs om en gång i timmen.
 // Möjligt först sedan rotlayouten slutade läsa request-headers (se lib/lang.js).
@@ -249,10 +249,9 @@ export default async function ResortPage({ params }) {
   const fragor = vanligaFragor(resort, allaOrter, kurser)
 
   // Årets öppning och stängning, och länkar till ortens egen snörapport
-  // och webbkamera. Bara orterna i lib/sasongen.js; efter sista dagen
-  // försvinner rutan.
+  // och webbkamera, som en rad i hjältebilden. Bara orterna i
+  // lib/sasongen.js; efter sista dagen försvinner raden.
   const arets = sasongenFor(resort.slug)
-  const UTKAST = process.env.SASONG_UTKAST || 'A'
 
   // Placering bland de publicerade orterna, så att ett tal får ett
   // sammanhang: "89 km" säger lite, "plats 9 av 29" säger om det är mycket.
@@ -522,15 +521,12 @@ export default async function ResortPage({ params }) {
               </div>
             ))}
           </div>
-          {arets && UTKAST === 'A' && <SasongenIBilden s={arets} />}
+          {arets && <Sasongen s={arets} />}
         </div>
       </div>
 
       {/* ── Main content ── */}
       <div style={{ maxWidth: 1100, margin: '0 auto', padding: '60px clamp(24px, 4vw, 40px) 120px' }}>
-
-        {arets && UTKAST === 'B' && <SasongenMening s={arets} namn={resort.name} />}
-        {arets && UTKAST === 'C' && <SasongenRuta s={arets} />}
 
         {/* Mobile-only CTA — shows above content on small screens */}
         <div className="resort-sidebar-mobile-cta">
@@ -559,7 +555,7 @@ export default async function ResortPage({ params }) {
             )}
 
             {/* ── Bilder ──
-                Efter beskrivningen och säsongsrutan: det är där känslan av platsen
+                Direkt efter beskrivningen: det är där känslan av platsen
                 hör hemma, före siffrorna. Se Bildgalleri.js. */}
             <Bildgalleri bilder={galleri} ortnamn={resort.name} />
 

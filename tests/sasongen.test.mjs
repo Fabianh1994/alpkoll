@@ -7,16 +7,14 @@ test('ort utan datum får ingen ruta', () => {
   assert.equal(sasongenFor('salen', new Date('2026-12-07T12:00:00Z')), null)
 })
 
-test('Hafjell före öppning: planerad öppning', () => {
-  const s = sasongenFor('hafjell', new Date('2026-11-20T12:00:00Z'))
-  assert.equal(s.oppning, 'Planerad öppning 27 november 2026')
-  assert.equal(s.sistaDag, 'Planerad sista dag 11 april 2027')
+test('Hafjell före öppning: "Öppnar 27 november"', () => {
+  assert.equal(sasongenFor('hafjell', new Date('2026-11-20T12:00:00Z')).kort, 'Öppnar 27 november')
 })
 
-test('Hafjell efter öppning: öppnade, svensk tid avgör dagen', () => {
+test('Hafjell efter öppning: "Öppet till 11 april", svensk tid avgör dagen', () => {
   // 23.30 UTC 26 nov är 00.30 svensk tid 27 nov.
-  assert.equal(sasongenFor('hafjell', new Date('2026-11-26T23:30:00Z')).oppning, 'Öppnade 27 november 2026')
-  assert.equal(sasongenFor('hafjell', new Date('2026-11-26T22:30:00Z')).oppning, 'Planerad öppning 27 november 2026')
+  assert.equal(sasongenFor('hafjell', new Date('2026-11-26T23:30:00Z')).kort, 'Öppet till 11 april')
+  assert.equal(sasongenFor('hafjell', new Date('2026-11-26T22:30:00Z')).kort, 'Öppnar 27 november')
 })
 
 test('sista dagen visas, dagen efter försvinner rutan', () => {

@@ -17,7 +17,8 @@ import { SKIDHYRA } from '../../lib/resa/skidhyra'
 import { kostnad, ditOchHem, bilarFor, STANDARD_FORBRUKNING, STANDARD_LITERPRIS } from '../../lib/resa/kostnad'
 import { veckan } from '../../lib/resa/veckan'
 import { boendeDagar } from '../../lib/resa/boende'
-import { typpris } from '../../lib/resa/boendepris'
+import { typpris, medLive } from '../../lib/resa/boendepris'
+import { SKISTAR_ORTER } from '../../lib/resa/skistarlive'
 import { radet } from '../../lib/resa/rad'
 import Svaret from './Svaret'
 import { nattag } from '../../lib/resa/nattag'
@@ -545,9 +546,13 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
   const natterNu = Math.max(1, Math.round((Date.parse(visHem) - Date.parse(visDatum)) / 86400000) || 7)
   // Boendet: ortens typpris för veckan och sällskapet (lib/resa/boendepris.js).
   // Nätterna räknas per färdsätt från dagen resan är framme (natt på vägen, nattåg).
+  // SkiStar-orterna: senaste läsningen av SkiStars lediga stugor (var sjätte timme) går före.
+  const boendeLive = useBoendeLive(datumValt && SKISTAR_ORTER.includes(ort.slug) ? ort.slug : null, visDatum, antal)
   const boendeFor = (r) => {
     const d = datumValt ? boendeDagar(r, visDatum, visHem, ortZon) : null
-    return d ? typpris(ort.slug, d.checkin, d.natter, antal, antal - barn) : null
+    if (!d) return null
+    if (boendeLive) return medLive(ort.slug, d.checkin, d.natter, antal, boendeLive) || (boendeLive.fullt ? null : typpris(ort.slug, d.checkin, d.natter, antal, antal - barn))
+    return typpris(ort.slug, d.checkin, d.natter, antal, antal - barn)
   }
   const veckaFor = (s) => (ditResor?.[s] && !ditResor[s].saknas
     ? veckan({ resa: ditResor[s], andra: hemResor?.[s] || null, personer: { vuxna: antal - barn, barn, alder: alderKlar, seniorer, unga, egnaSkidor }, ort: { slug: ort.slug, land: ort.land, liftkort: ort.liftkort }, natter: natterNu, bil: bilTal(bilInst, antal), kurser, turRetur: s === 'flyg' ? turRetur : null, boende: boendeFor(ditResor[s]) })
@@ -772,6 +777,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
               datum={datumValt ? visDatum : null}
               hemDatum={datumValt ? visHem : null}
               boende={boende}
+              boendeFullt={boendeLive ? Boolean(boendeLive.fullt) : undefined}
               bilar={bilTal(bilInst, antal).bilar}
               rubrik={`${ort.namn} ${kortDatum(visDatum)}–${kortDatum(visHem)}`}
               delaLank={() => delaLank(svarSatt)}
@@ -1218,6 +1224,21 @@ function Nattaget({ ort, hem, datum, hemDatum, hemat, antal, barn = 0, alder = n
  * Lägsta priset tur och retur för utresans flygplatser, med hemdagen.
  * Hämtas en gång per flygplatspar och datum.
  */
+/** SkiStars senaste pris och bokningsläge för veckan (app/api/boende), eller null. */
+function useBoendeLive(slug, checkin, antal) {
+  const [svar, setSvar] = useState(null)
+  const fraga = slug && checkin && antal <= 6 ? `/api/boende?ort=${slug}&checkin=${checkin}&antal=${antal}` : null
+  useEffect(() => {
+    if (!fraga) return undefined
+    let aktuell = true
+    fetch(fraga).then((r) => r.json())
+      .then((d) => aktuell && setSvar({ fraga, pris: d.pris || null }))
+      .catch(() => aktuell && setSvar({ fraga, pris: null }))
+    return () => { aktuell = false }
+  }, [fraga])
+  return fraga && svar?.fraga === fraga ? svar.pris : null
+}
+
 function useTurRetur(flyget, datum, retur) {
   const [svar, setSvar] = useState(null)
   const fraga = flyget ? `/api/flyg?fran=${flyget.fran}&till=${flyget.till}&datum=${datum}&retur=${retur}` : null

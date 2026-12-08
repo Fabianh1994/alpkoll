@@ -133,7 +133,7 @@ function punkter(r, ortNamn) {
  * @param rad          radet(); null när inget gick att föreslå
  * @param valt         färdsättet som visas (läsaren kan välja ett annat)
  */
-export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, rad, valt, onValj, antal, barn, alder, datum, hemDatum, boende, bilar = 1, rubrik, delaLank, harBil = true, unga = false }) {
+export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, rad, valt, onValj, antal, barn, alder, datum, hemDatum, boende, boendeFullt, bilar = 1, rubrik, delaLank, harBil = true, unga = false }) {
   if (!dit || !v) return null
   const framSammaDag = !dagarSenare(dit.start, dit.slut)
   const resanKand = v.resa.hog > 0 && !v.delar.some((d) => ['tag'].includes(d.id) && d.hog === 0)
@@ -243,7 +243,7 @@ export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, 
         <Dela text={delaText} lank={delaLank} />
       </div>
 
-      <Bokningslista ort={ort} ortZon={ortZon} dit={dit} hem={hem} v={v} antal={antal} barn={barn} alder={alder} datum={datum} hemDatum={hemDatum} natter={natter} boende={boende} perPerson={perPerson} harBil={harBil} unga={unga} />
+      <Bokningslista ort={ort} ortZon={ortZon} dit={dit} hem={hem} v={v} antal={antal} barn={barn} alder={alder} datum={datum} hemDatum={hemDatum} natter={natter} boende={boende} boendeFullt={boendeFullt} perPerson={perPerson} harBil={harBil} unga={unga} />
     </section>
   )
 }
@@ -308,7 +308,7 @@ function boendeText(b) {
 }
 
 /** Bokningslistan: ett steg per sak att boka, i resans ordning. */
-function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, hemDatum, natter: nattAntal, boende, perPerson, harBil, unga }) {
+function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, hemDatum, natter: nattAntal, boende, boendeFullt, perPerson, harBil, unga }) {
   const del = (id) => v.delar.find((d) => d.id === id)
   const prisText = (d) => (d && d.hog > 0 ? `${d.uppskattad ? kr(d.lag, d.hog) : `${heltal(Math.round(d.lag))}${NB}kr`}` : null)
   const perText = (d) => (perPerson && d && d.hog > 0 ? `${kr(d.lag, d.hog, antal)} per person` : null)
@@ -393,6 +393,7 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
     const natter = checkin && hemDatum ? Math.round((Date.parse(hemDatum) - Date.parse(checkin)) / 86400000) : nattAntal
     const n = bd?.natter || natter
     const lage = boendeLage(ort.slug, checkin)
+    if (boendeFullt !== undefined) lage.fullt = boendeFullt
     steg.push({
       id: 'boende',
       vad: 'Boendet',

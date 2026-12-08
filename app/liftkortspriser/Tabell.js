@@ -31,7 +31,7 @@ const KOLUMNER = [
   { nyckel: 'vecka', rubrik: 'Sex dagar', stigande: true },
   { nyckel: 'perDag', rubrik: 'Per dag', stigande: true, dold: true },
   { nyckel: 'km', rubrik: 'Km', stigande: false, dold: true },
-  { nyckel: 'perKm', rubrik: 'Per km', stigande: true },
+  { nyckel: 'perKm', rubrik: 'Per km pist', stigande: true },
 ]
 
 const SNABBVAL = [
@@ -166,10 +166,8 @@ export default function Tabell({ rader, pristyp }) {
       </div>
 
       <p style={{ ...underrad, fontSize: 12.5, lineHeight: 1.6, margin: '0 0 12px' }}>
-        Vuxen, sex dagar i följd, huvudsäsong. {pristyp}{' '}
-        <b style={{ fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>ca</b> = omräknat från €, CHF eller NOK.{' '}
-        <b style={{ fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>Per km</b> = sexdagarspriset delat med kilometer pist.
-        Dolomiti Superski räknas inte per km, eftersom områdena inte hänger ihop.
+        {pristyp}{' '}
+        Priser med <b style={{ fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>ca</b> är omräknade till kronor.
       </p>
 
       <div style={{ ...kort, overflowX: 'auto', marginBottom: 18 }}>

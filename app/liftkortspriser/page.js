@@ -137,11 +137,8 @@ export default async function Liftkortspriser() {
           fontFamily: 'var(--font-body)', fontSize: 16, lineHeight: 1.75,
           color: 'rgba(255,255,255,0.62)', maxWidth: 660, margin: '0 0 16px',
         }}>
-          Dagskort, sex dagar och pris per kilometer pist, i kronor, för{' '}
-          {rader.length} skidorter i Alperna, Andorra och Norden — och det större kortet där
-          orten ingår i ett. Varje pris är hämtat från ortens egen prislista, inte från en
-          sammanställning, och avser samma kort: vuxen, sex dagar i följd. I Norden är det
-          priset vid köp i god tid, i Alperna ortens listpris.
+          Liftkort för en vuxen i sex dagar, vecka 9 2027, på {rader.length} skidorter.
+          Priserna är lästa på ortens egen sida.
         </p>
 
         {billigast && dyrast && (
@@ -149,15 +146,15 @@ export default async function Liftkortspriser() {
             fontFamily: 'var(--font-body)', fontSize: 16, lineHeight: 1.75,
             color: 'rgba(255,255,255,0.62)', maxWidth: 660, margin: '0 0 40px',
           }}>
-            Spannet går från{' '}
+            Billigast är{' '}
             <Link href={`/resort/${billigast.ort.slug}`} style={{ color: ACCENT, textDecoration: 'none' }}>
               {billigast.ort.name}
             </Link>{' '}
-            på {billigast.pris.kr} till{' '}
+            med {billigast.pris.kr}, dyrast{' '}
             <Link href={`/resort/${dyrast.ort.slug}`} style={{ color: ACCENT, textDecoration: 'none' }}>
               {dyrast.ort.name}
             </Link>{' '}
-            på {dyrast.pris.kr} — innan resa och boende är räknade.
+            med {dyrast.pris.kr}. Resa och boende kommer till.
           </p>
         )}
 
@@ -171,6 +168,7 @@ export default async function Liftkortspriser() {
           color: 'rgba(255,255,255,0.57)', margin: '0 0 60px',
         }}>
           Per km är sexdagarspriset delat med hur många kilometer pist kortet ger.
+          Dolomiti Superski räknas inte per km, eftersom områdena inte hänger ihop.
           Per dag är sexdagarspriset delat med sex. Större kort står med en pil under
           orten och räknas inte in i ordningen.{' '}
           Kronbeloppet är omräknat mot Europeiska centralbankens kurs den{' '}
@@ -191,11 +189,15 @@ export default async function Liftkortspriser() {
             en mening om alla trettio hade dränkt de fem som betyder något. */}
         {rader.some((r) => r.meta.not) && (
           <section style={{ marginBottom: 60 }}>
-            <h2 style={{
+            {/* Hopfällt sedan 2026-12-08: Fabian tyckte att sidan gav för
+                mycket information. Den som vill veta vad ett kort gäller
+                fäller ut listan. */}
+            <details>
+            <summary style={{
               fontFamily: 'var(--font-heading)', fontSize: 26, fontWeight: 400,
-              letterSpacing: '0.04em', margin: '0 0 18px',
-            }}>Värt att veta om enskilda priser</h2>
-            <div style={{ display: 'grid', gap: 8 }}>
+              letterSpacing: '0.04em', margin: '0 0 18px', cursor: 'pointer',
+            }}>Vad korten gäller, ort för ort</summary>
+            <div style={{ display: 'grid', gap: 8, marginTop: 14 }}>
               {rader.filter((r) => r.meta.not).map((rad) => (
                 <div key={rad.ort.slug} style={{ ...kort, padding: '14px 18px' }}>
                   <Link href={`/resort/${rad.ort.slug}`} style={{
@@ -209,6 +211,7 @@ export default async function Liftkortspriser() {
                 </div>
               ))}
             </div>
+            </details>
           </section>
         )}
 

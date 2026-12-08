@@ -13,14 +13,14 @@ import { bookingSok, BOOKING_BLA } from '../../../lib/booking'
 import { SITE_URL } from '../../../lib/lang'
 import { manadVersal } from '../../../lib/months'
 import { pris } from '../../../lib/pris'
-import { hamtaKurser, skrivDatum } from '../../../lib/valuta'
+import { hamtaKurser } from '../../../lib/valuta'
 import { arNordisk, motparten, naraOrter, parFor } from '../../../lib/jamfor'
 import { alpsidaFor, NATTAG_SASONG } from '../../../lib/ellerAlperna'
 import { nattagFor, restidText, sasongenSlut, stationFor } from '../../../lib/nattaget'
 import { restid } from '../../../lib/travel'
 import { STADER, bilresa, linjeMeningar, linjerFor } from '../../../lib/restider'
 import { land, region } from '../../../lib/countries'
-import { OMFATTNING, pristyp, REFERENSVECKA, VERIFIERADE, harPris, UTAN_PRIS } from '../../../lib/liftkortspriser'
+import { forkopsRabatt, kortRad, VERIFIERADE, harPris, UTAN_PRIS } from '../../../lib/liftkortspriser'
 import { vanligaFragor } from '../../../lib/vanligaFragor'
 import { delomraden, fallhojd as fallhojdFor, pistadeDelar, spannMening, summaText, tal } from '../../../lib/delomraden'
 import { getOrtbilder } from '../../../lib/ortbilder'
@@ -195,13 +195,14 @@ export default async function ResortPage({ params }) {
   // rad; ortsidan gjorde det inte alls, och visade alltså förra årets
   // pris som om det vore årets.
   const prismeta = prisAttVisa ? VERIFIERADE[resort.slug] : null
-  const sasongen =
-    prismeta?.sasong === '26/27' ? 'Säsongen 2026/2027.'
-      : prismeta?.sasong === '25/26' ? 'Säsongen 2025/2026.'
-        : null
 
   /** Sant när kronbeloppet är omräknat ur en annan valuta och alltså avrundat. */
   const omraknat = Boolean(dagskort?.ursprung || veckokort?.ursprung)
+
+  // Förköpspriset bredvid ordinarie, så att läsaren ser hur stor rabatten
+  // är och att Alpernas tal är ordinarie pris (granskning 2026-12-08).
+  const ordinarie = prismeta?.ordinarie && forkopsRabatt(resort) != null
+    ? pris(prismeta.ordinarie, valuta, kurser) : null
 
   /** "ca 5 150 kr (469 €)" som ren sträng, för rutor utan egen styling. */
   const rakt = (p) => (p ? (p.ursprung ? `${p.kr} (${p.ursprung})` : p.kr) : '—')
@@ -905,16 +906,18 @@ export default async function ResortPage({ params }) {
                   <div style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(255,255,255,0.57)', lineHeight: 1.6 }}>
                     {prisAttVisa ? (
                       <>
-                        {sasongen ? <>{sasongen}{' '}</> : null}
-                        {OMFATTNING}{' '}{pristyp(resort)}{' '}
-                        {/* Referensveckan ligger i februari 2027 och gäller
-                            därför bara 26/27-priser — se lib/liftkortspriser.js. */}
-                        {prismeta?.sasong === '26/27' ? <>{REFERENSVECKA}{' '}</> : null}
-                        {prismeta?.not ? <>{prismeta.not}{' '}</> : null}
-                        Hämtat ur ortens egen prislista.{' '}
-                        {omraknat
-                          ? <>Kronbeloppen är omräknade mot Europeiska centralbankens kurs den {skrivDatum(kurser.datum)} och avrundade till närmaste femtio.{' '}</>
-                          : null}
+                        {/* Fabian 2026-12-08: åtta meningar villkor under
+                            priset kändes som AI. En rad syns; villkoren
+                            fälls ut för den som vill, och resten står i
+                            prislistan. */}
+                        {kortRad(resort, { omraknat })}{ordinarie ? ` Ordinarie pris ${ordinarie.kr}.` : ''}{' '}
+                        <Link href="/liftkortspriser" style={{ color: '#D4A574', textDecoration: 'none' }}>Jämför alla orter ›</Link>
+                        {prismeta?.not ? (
+                          <details style={{ marginTop: 8 }}>
+                            <summary style={{ cursor: 'pointer', color: 'rgba(255,255,255,0.7)' }}>Vad kortet gäller</summary>
+                            <p style={{ margin: '6px 0 0' }}>{prismeta.not}</p>
+                          </details>
+                        ) : null}
                       </>
                     ) : (
                       <>

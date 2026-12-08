@@ -30,6 +30,7 @@ const KOLUMNER = [
   { nyckel: 'dag', rubrik: 'Dagskort', stigande: true, dold: true },
   { nyckel: 'vecka', rubrik: 'Sex dagar', stigande: true },
   { nyckel: 'perDag', rubrik: 'Per dag', stigande: true, dold: true },
+  { nyckel: 'barn', rubrik: 'Barn, sex dagar', stigande: true, dold: true },
   { nyckel: 'km', rubrik: 'Km', stigande: false, dold: true },
   { nyckel: 'perKm', rubrik: 'Per km pist', stigande: true },
 ]
@@ -67,6 +68,7 @@ function varde(rad, nyckel) {
     case 'perDag': return rad.tal
     case 'km': return rad.km
     case 'perKm': return rad.perKm
+    case 'barn': return rad.barnTal ?? null
     default: return null
   }
 }
@@ -75,6 +77,7 @@ function varde(rad, nyckel) {
 function detaljer(r) {
   return [
     r.dag && `Dag ${r.dag.kr}`,
+    r.barn && `Barn ${r.barn.alder} ${r.barn.pris.kr}`,
     r.kmText,
     r.sasong && r.sasong !== '26/27' && `pris ${r.sasong}`,
   ].filter(Boolean).join(' · ')
@@ -230,6 +233,9 @@ export default function Tabell({ rader, pristyp }) {
                     {rad.forkop && <div style={{ ...underrad, color: 'rgba(212,165,116,0.85)' }}>på nätet i förväg {rad.forkop.kr}</div>}
                   </td>
                   <td className="lk-dold" style={siffra}>{rad.perDag ? krTal(rad.perDag) : '—'}</td>
+                  <td className="lk-dold" style={siffra}>
+                    {rad.barn ? <>{rad.barn.pris.kr}<div style={underrad}>{rad.barn.alder}</div></> : '—'}
+                  </td>
                   <td className="lk-dold" style={siffra}>{rad.kmText || '—'}</td>
                   <td style={{ ...siffra, color: ACCENT, fontWeight: 600 }}>{rad.perKm ? krTal(rad.perKm) : '—'}</td>
                   <td className="lk-dold" style={{ ...siffra, paddingRight: 16 }}>
@@ -257,6 +263,7 @@ export default function Tabell({ rader, pristyp }) {
                       {rad.stort.pris.ursprung && <div style={underrad}>{rad.stort.pris.ursprung}</div>}
                     </td>
                     <td className="lk-dold" style={{ ...siffra, paddingTop: 0, verticalAlign: 'top' }}>{rad.stort.perDag ? krTal(rad.stort.perDag) : '—'}</td>
+                    <td className="lk-dold" />
                     <td className="lk-dold" style={{ ...siffra, paddingTop: 0, verticalAlign: 'top' }}>{rad.stort.kmText || '—'}</td>
                     <td style={{ ...siffra, paddingTop: 0, verticalAlign: 'top', color: 'rgba(212,165,116,0.75)' }}>{rad.stort.perKm ? krTal(rad.stort.perKm) : '—'}</td>
                     <td className="lk-dold" />

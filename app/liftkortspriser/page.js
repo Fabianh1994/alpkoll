@@ -8,7 +8,7 @@ import { SITE_URL } from '../../lib/lang'
 import { land } from '../../lib/countries'
 import { pris, kronorTal, perSkiddag, talet } from '../../lib/pris'
 import { hamtaKurser, skrivDatum } from '../../lib/valuta'
-import { DEFINITION, forkop, pristypRegel, VERIFIERADE, UTAN_PRIS, LIFTKORT, STORRE_KORT, harPris, kortKm } from '../../lib/liftkortspriser'
+import { DEFINITION, barnPris, forkop, pristypRegel, VERIFIERADE, UTAN_PRIS, LIFTKORT, STORRE_KORT, harPris, kortKm } from '../../lib/liftkortspriser'
 
 // Samma intervall som ortsidorna. Ett rättat pris i Supabase slår igenom
 // här inom en timme, utan ny deploy.
@@ -111,6 +111,12 @@ export default async function Liftkortspriser() {
     dagTal: r.dagTal,
     pris: r.pris,
     forkop: forkop(r.ort) ? pris(forkop(r.ort).vecka, r.ort.lift_pass_currency || 'EUR', kurser) : null,
+    ...(() => {
+      const b = barnPris(r.ort)
+      if (!b) return {}
+      const v = r.ort.lift_pass_currency || 'EUR'
+      return { barn: { pris: pris(b.pris, v, kurser), alder: `${b.fran}–${b.till} år` }, barnTal: kronorTal(b.pris, v, kurser) }
+    })(),
     tal: r.tal,
     perDag: r.perDag,
     km: r.km,

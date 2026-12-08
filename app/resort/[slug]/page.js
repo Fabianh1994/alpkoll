@@ -225,10 +225,12 @@ export default async function ResortPage({ params }) {
     const delar = []
     if (barnKr) delar.push(`Sex dagar för barn ${barn.fran}–${barn.till} år: ${barnKr.kr}.`)
     if (gratisText) delar.push(gratisText)
+    const seniorKand = seniorKr || senior?.ingen || senior?.pris === 0
     if (seniorKr) delar.push(`Senior från ${senior.fran} år: ${seniorKr.kr}.`)
+    else if (senior?.pris === 0) delar.push(`Från ${senior.fran} år åker man gratis.`)
     else if (senior?.ingen) delar.push('Inget seniorpris.')
-    if (!barnKr || (!seniorKr && !senior?.ingen)) {
-      delar.push(!barnKr && !seniorKr && !senior?.ingen ? 'Pris för barn och senior står på ortens sida.'
+    if (!barnKr || !seniorKand) {
+      delar.push(!barnKr && !seniorKand ? 'Pris för barn och senior står på ortens sida.'
         : !barnKr ? 'Barnpriset står på ortens sida.' : 'Seniorpriset står på ortens sida.')
     }
     return delar.join(' ')

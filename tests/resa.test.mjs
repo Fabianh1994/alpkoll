@@ -576,3 +576,18 @@ test('skistarlive: läser katalogen och räknar pris och bokningsläge', async (
   assert.equal(medLive('salen', '2027-02-21', 3, 4, r2), null)
   assert.equal(medLive('ischgl', '2027-02-21', 7, 4, r2), null)
 })
+
+test('rådet: med bil vinner bilen när den sparar minst 500 kr per extra timme', async () => {
+  const { radet } = await import('../lib/resa/rad.js')
+  // Malmö–Trysil: flyget 6 tim, bilen 9 tim 45 med pauser, 2 600 kr billigare för två.
+  const resor = {
+    bil: { satt: 'bil', min: 585, korMin: 500, pausMin: 85, pauser: [] },
+    tag: { satt: 'tag', min: 1400 },
+    flyg: { satt: 'flyg', min: 360 },
+  }
+  const pris = { bil: { lag: 1800, hog: 1800 }, tag: null, flyg: { lag: 4400, hog: 4400 } }
+  assert.equal(radet(resor, pris, { harBil: true, antal: 2 }).satt, 'bil')
+  assert.equal(radet(resor, pris, { harBil: false, antal: 2 }).satt, 'flyg')
+  // Sparar bilen bara 1 000 kr på nästan fyra timmar blir det flyget.
+  assert.equal(radet(resor, { ...pris, flyg: { lag: 2800, hog: 2800 } }, { harBil: true, antal: 2 }).satt, 'flyg')
+})

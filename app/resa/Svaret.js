@@ -1,7 +1,7 @@
 'use client'
 
 import { boendeLage } from '../../lib/resa/boendepris'
-import { sondag } from '../../lib/resa/skistarlive'
+import { sondag, ORTNAMN } from '../../lib/resa/skistarlive'
 import { useState } from 'react'
 import Image from 'next/image'
 import Partnerlank from '../Partnerlank'
@@ -306,7 +306,7 @@ function boendeText(b) {
   // Sex personer är räknat ur priset för fyra, inte mätt.
   const sex = b.enhet === 'sex' && !b.live ? ' (uppskattat ur priset för fyra)' : ''
   // Hur nära liften de lediga ligger (bara från SkiStars bokning).
-  const nara = b.avstand ? ` Hälften av de lediga ligger högst ${heltal(b.avstand)}${NB}m från lift eller backe.` : ''
+  const nara = b.avstand ? ` Hälften av de lediga ligger inom ${heltal(b.avstand)}${NB}m från backen.` : ''
   return `${fler ? vad.charAt(0).toUpperCase() + vad.slice(1) : vad}${minsta}${sex} ${b.periodNamn}.${med}${nara}${b.stiger ? ` ${b.stiger}` : ''} Källa: ${b.kalla}${b.matt ? `, ${b.matt}` : ''}.`
 }
 
@@ -397,12 +397,16 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
     const n = bd?.natter || natter
     const lage = boendeLage(ort.slug, checkin)
     // SkiStars senaste läsning gäller bara om den avser just den här veckan.
-    if (boendeLive && sondag(checkin) === boendeLive.ankomst) lage.fullt = Boolean(boendeLive.fullt)
+    const live = boendeLive && sondag(checkin) === boendeLive.ankomst ? boendeLive : null
+    if (live) lage.fullt = Boolean(live.fullt)
+    // Fullbokat: ett förslag på en SkiStar-ort i närheten med lediga samma vecka (hyra + städning + linne).
+    const alt = live?.alternativ
+    const altText = alt ? ` I ${ORTNAMN[alt.ort]} finns det lediga samma vecka för ${kr(Math.round((alt.lag + 1000 + 150 * antal) / 100) * 100, Math.round((alt.hog + 1000 + 150 * antal) / 100) * 100)} med städning och linne.` : ''
     steg.push({
       id: 'boende',
       vad: 'Boendet',
       hur: datum
-        ? `${n} ${n === 1 ? 'natt' : 'nätter'}, ${antal} ${antal === 1 ? 'person' : 'personer'}. ${bd?.info ? boendeText(bd.info) : lage.fullt ? `Nästan allt är redan bokat i ${ort.namn} den här veckan, så vi har inget pris att visa. Det som är kvar ser du hos SkiStar.` : `Vi har inget pris för boende i ${ort.namn} den här veckan, så det ingår inte i totalen. Priset ser du hos Booking.`}`
+        ? `${n} ${n === 1 ? 'natt' : 'nätter'}, ${antal} ${antal === 1 ? 'person' : 'personer'}. ${bd?.info ? boendeText(bd.info) : lage.fullt ? `Nästan allt är redan bokat i ${ort.namn} den här veckan, så vi har inget pris att visa.${altText} Det som är kvar i ${ort.namn} ser du hos SkiStar.` : `Vi har inget pris för boende i ${ort.namn} den här veckan, så det ingår inte i totalen. Priset ser du hos Booking.`}`
         : 'Priset ser du hos Booking.',
       lank: bd?.info?.skistar || lage.skistar ? { partner: 'direkt', url: `https://www.skistar.com/sv/boka-online/boende/${ort.slug}/`, text: 'Boende hos SkiStar' } : null,
       d: bd || null,

@@ -29,6 +29,8 @@ import { jamforOrdning, ortBeskrivning, ortTitel, resanKort } from '../../../lib
 import Bildgalleri from './Bildgalleri'
 import Partnerlank from '../../Partnerlank'
 import { VAR_BO } from '../../../lib/varbo'
+import { sasongenFor } from '../../../lib/sasongen'
+import Sasongen from './Sasongen'
 
 // Ortsidorna genereras statiskt vid bygget och byggs om en gång i timmen.
 // Möjligt först sedan rotlayouten slutade läsa request-headers (se lib/lang.js).
@@ -246,6 +248,11 @@ export default async function ResortPage({ params }) {
   // Frågorna som når sidan i Search Console, besvarade ur samma fält som
   // sifferrutorna — se lib/vanligaFragor.js.
   const fragor = vanligaFragor(resort, allaOrter, kurser)
+
+  // Årets öppning och stängning, och länkar till ortens egen snörapport
+  // och webbkamera, som en rad i hjältebilden. Bara orterna i
+  // lib/sasongen.js; efter sista dagen försvinner raden.
+  const arets = sasongenFor(resort.slug)
 
   // Placering bland de publicerade orterna, så att ett tal får ett
   // sammanhang: "89 km" säger lite, "plats 9 av 29" säger om det är mycket.
@@ -515,6 +522,7 @@ export default async function ResortPage({ params }) {
               </div>
             ))}
           </div>
+          {arets && <Sasongen s={arets} />}
         </div>
       </div>
 

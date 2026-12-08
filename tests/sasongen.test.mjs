@@ -4,7 +4,49 @@ import { SASONGEN, sasongenFor } from '../lib/sasongen.js'
 import { vanligaFragor } from '../lib/vanligaFragor.js'
 
 test('ort utan datum får ingen rad', () => {
-  assert.equal(sasongenFor('salen', new Date('2026-12-07T12:00:00Z')), null)
+  assert.equal(sasongenFor('zermatt', new Date('2026-12-07T12:00:00Z')), null)
+})
+
+const D8 = new Date('2026-12-08T12:00:00Z')
+
+test('8 december: öppna orter visar sista dag, kommande visar öppningsdag', () => {
+  const vantat = {
+    salen: 'Öppet till 18 april', trysil: 'Öppet till 18 april', hemsedal: 'Öppet till 2 maj',
+    are: 'Öppet till 2 maj', hemavan: 'Öppet till 2 maj', funasfjallen: 'Öppet till 3 maj',
+    'idre-fjall': 'Öppnar 11 december', klappen: 'Öppnar 11 december', branas: 'Öppnar 11 december',
+  }
+  for (const [slug, kort] of Object.entries(vantat)) assert.equal(sasongenFor(slug, D8).kort, kort, slug)
+})
+
+test('varje rad har två https-länkar och en källa', () => {
+  for (const [slug, s] of Object.entries(SASONGEN)) {
+    assert.match(s.snorapport, /^https:\/\//, slug)
+    assert.match(s.webbkamera, /^https:\/\//, slug)
+    assert.ok(s.kalla, slug)
+    assert.ok(!s.stanger || s.stanger > s.oppnar, slug)
+  }
+})
+
+test('Branäs utan sista dag: efter bekräftad öppning bara länkar, frågan utan slutdatum', () => {
+  const gammal = SASONGEN.branas.oppnade
+  SASONGEN.branas.oppnade = true
+  try {
+    const s = sasongenFor('branas', new Date('2027-01-10T12:00:00Z'))
+    assert.equal(s.kort, null)
+    assert.ok(s.snorapport)
+    const ort = { slug: 'branas', name: 'Branäs', country: 'Sweden', altitude_top: 600, altitude_base: 185, total_pistes_km: 20, nearest_airport: 'Oslo (OSL)' }
+    const f = vanligaFragor(ort, [ort], null, new Date('2027-01-10T12:00:00Z')).find((x) => x.fraga === 'När öppnar Branäs?')
+    assert.equal(f.svar, 'Branäs öppnade 11 december 2026.')
+    assert.equal(sasongenFor('branas', new Date('2027-06-01T12:00:00Z')), null)
+  } finally {
+    SASONGEN.branas.oppnade = gammal
+  }
+})
+
+test('Funäsfjällen får egen text till frågan', () => {
+  const ort = { slug: 'funasfjallen', name: 'Funäsfjällen', country: 'Sweden', altitude_top: 1000, altitude_base: 600, total_pistes_km: 100, nearest_airport: 'Östersund (OSD)' }
+  const f = vanligaFragor(ort, [ort], null, D8).find((x) => x.fraga === 'När öppnar Funäsfjällen?')
+  assert.match(f.svar, /^Funäsfjällen är sex anläggningar/)
 })
 
 test('Hafjell före öppning: "Öppnar 27 november"', () => {

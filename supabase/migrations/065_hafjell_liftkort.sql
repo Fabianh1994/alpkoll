@@ -1,4 +1,4 @@
--- 063 · Hafjells liftkortspris för säsongen 2026/27
+-- 065 · Hafjells liftkortspris för säsongen 2026/27
 --
 -- Läst 2026-12-08 i Alpincos bokningskalender (alpinco.com/sv/hafjell/skipass,
 -- "SkiPass 1–8 dagar Hafjell") i en vanlig webbläsare, start lördag 27

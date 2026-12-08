@@ -58,7 +58,7 @@ nedan.
 | trysil | NOK | 775 | **3 806** | 4,91 | 26/27 | hämtat på SkiStars norska sida, i NOK — se not nedan. Lika för 27.2 och 1.3 |
 | hemsedal | NOK | 775 | **3 769** | 4,86 | 26/27 | hämtat på SkiStars norska sida, i NOK. Dagskortet 775 lördag 27.2, 745 måndag 1.3; sexdagarskortet lika (049) |
 | myrkdalen | NOK | 660 | **2 620** | 3,97 | gällande 26/27 | bekräftad mot ortens egen prislista 2026-08-25. Kapat pris: 6, 7 och 8 sammanhängande dagar kostar alla 2 620. Valfria dagar kostar 3 050 |
-| hafjell | NOK | 729 | **3 589** | 4,92 | 26/27 | nätpris ur Alpincos bokningskalender, start 27.2.2027; produkten heter "6–8 dagar". Läst 2026-12-08 (063) |
+| hafjell | NOK | 729 | **3 589** | 4,92 | 26/27 | nätpris ur Alpincos bokningskalender, start 27.2.2027; produkten heter "6–8 dagar". Läst 2026-12-08 (065) |
 | voss | NOK | 675 | **2 750** | 4,07 | 26/27 | "6-8 dagerskort", sammanhängande, kväll och gondol ingår. Nätpris ur bokningskalendern, 2 750 för varje startdag 8.2–7.3.2027 och dagskortet 675 varje dag (049). 2026-08-25 visade kalendern 2 990 och 675 / 720 |
 | riksgransen | SEK | 546 | **2 673** | 4,90 | 26/27 | 5 dagar 2 304 + extra dag 369; ingen egen sexdagarsrad finns. Ett pris hela säsongen (049). **Kortet gäller Björkliden OCH Riksgränsen** — se not nedan |
 | zermatt | CHF | 122 | **574** | 4,70 | 26/27 | Internationellt kort Zermatt–Cervinia = våra 322 km. Dynamiskt, start 27.2.2027 (036, bekräftat i omgång 9). Zermatt ensamt: 104/510 |
@@ -588,7 +588,7 @@ granskningen av omgång 6 samma dag. Se migration 044. Orterna ligger dolda
   startdagen spelar ingen roll. Premiärhelgen 11–13 december kostar halva,
   och kampanjpriset 2 440 för 6–8 dagar gällde till 31 oktober 2026 och
   används inte. Kvot 4,55.
-- **hafjell** — **OKÄNT** (löst 2026-12-08 i 063, se längst ner). Alpinco sätter priset per startdag i en
+- **hafjell** — **OKÄNT** (löst 2026-12-08 i 065, se längst ner). Alpinco sätter priset per startdag i en
   Citybreak-kalender bakom Cloudflare (curl 403, webbläsaren fastnar på
   säkerhetskontrollen). Läst bara för 27–30 november 2026: 599 NOK.
   skiresorts och Snowtheres 699 NOK har okänt datum och används inte.
@@ -750,7 +750,7 @@ Klicka fram SkiPass från ortens egen sida.
   utöver.
 
 
-## 2026-12-08, Hafjell (migration 063)
+## 2026-12-08, Hafjell (migration 065)
 
 - **hafjell** — läst i Alpincos bokningskalender (alpinco.com/sv/hafjell/skipass,
   "SkiPass 1–8 dagar Hafjell") i en vanlig webbläsare. Säkerhetskontrollen

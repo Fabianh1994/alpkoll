@@ -19,33 +19,42 @@ export async function GET(request) {
   }
   const enhet = antal <= 2 ? 'två' : antal <= 4 ? 'fyra' : 'sex'
   const ankomst = sondag(checkin)
-  // Alla orters senaste läsning för veckan och storleken (det senaste dygnet räknas som aktuellt),
+  // Ett par kan också hyra en stuga för fyra när de små är slut.
+  const enheter = enhet === 'två' ? ['två', 'fyra'] : [enhet]
+  // Alla orters senaste läsning för veckan (det senaste dygnet räknas som aktuellt),
   // så att en fullbokad ort kan få ett förslag på en ort i närheten.
   const { data, error } = await supabase
     .from('skistar_boende')
-    .select('hamtad, ankomst, ort, lediga, totalt, lag, hog, avstand')
-    .eq('enhet', enhet).eq('ankomst', ankomst)
+    .select('hamtad, ankomst, ort, enhet, lediga, totalt, lag, hog, avstand')
+    .in('enhet', enheter).eq('ankomst', ankomst)
     .gt('hamtad', new Date(Date.now() - 86400000).toISOString())
     .order('hamtad', { ascending: false })
   const senaste = {}
-  for (const r of (!error && data) || []) if (!senaste[r.ort]) senaste[r.ort] = r
-  const rad = senaste[ort]
+  for (const r of (!error && data) || []) if (!senaste[`${r.ort}|${r.enhet}`]) senaste[`${r.ort}|${r.enhet}`] = r
+  const rad = senaste[`${ort}|${enhet}`]
   if (!rad) return Response.json({ pris: null }, { headers: { 'Cache-Control': 'public, s-maxage=600' } })
   // SkiStars sida visar bara stugor som går att boka kring datumet. Ortens alla
   // stugor av storleken är därför det högsta antalet som syns någon vecka.
   const { data: maxar } = await supabase
-    .from('skistar_boende').select('ort, totalt')
-    .eq('enhet', enhet)
+    .from('skistar_boende').select('ort, enhet, totalt')
+    .in('enhet', enheter)
     .gt('hamtad', new Date(Date.now() - 2 * 86400000).toISOString())
-    .order('totalt', { ascending: false }).limit(500)
-  const max = (o) => Math.max(senaste[o]?.totalt || 0, ...((maxar || []).filter((m) => m.ort === o).map((m) => m.totalt)))
-  const fullt = (o) => { const a = max(o); return a > 0 && senaste[o].lediga / a < 0.4 }
-  const { ort: _o, ...utanOrt } = rad
-  const pris = { ...utanOrt, totalt: max(ort), enhet, fullt: fullt(ort) }
-  // Fullbokat: närmaste SkiStar-ort med lediga och pris samma vecka.
+    .order('totalt', { ascending: false }).limit(1000)
+  const max = (k) => Math.max(senaste[k]?.totalt || 0, ...((maxar || []).filter((m) => `${m.ort}|${m.enhet}` === k).map((m) => m.totalt)))
+  const fullt = (k) => { const a = max(k); return a > 0 && senaste[k].lediga / a < 0.4 }
+  const k = `${ort}|${enhet}`
+  const pris = { hamtad: rad.hamtad, ankomst: rad.ankomst, lediga: rad.lediga, totalt: max(k), lag: rad.lag, hog: rad.hog, avstand: rad.avstand, enhet, fullt: fullt(k) }
+  // Fullbokat: en större stuga i samma ort, annars närmaste SkiStar-ort med lediga samma vecka.
   if (pris.fullt || pris.lag == null) {
-    const annan = NARMAST[ort].find((o) => senaste[o] && senaste[o].lag != null && senaste[o].hog != null && !fullt(o))
-    if (annan) pris.alternativ = { ort: annan, lag: senaste[annan].lag, hog: senaste[annan].hog }
+    const forslag = [[ort, 'fyra'], ...NARMAST[ort].flatMap((o) => enheter.map((e) => [o, e]))]
+      .filter(([o, e]) => o !== ort || e !== enhet)
+      .filter(([o, e]) => enheter.includes(e))
+      .map(([o, e]) => `${o}|${e}`)
+      .find((x) => senaste[x] && senaste[x].lag != null && senaste[x].hog != null && !fullt(x))
+    if (forslag) {
+      const [o, e] = forslag.split('|')
+      pris.alternativ = { ort: o, enhet: e, lag: senaste[forslag].lag, hog: senaste[forslag].hog }
+    }
   }
   return Response.json({ pris }, { headers: { 'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=600' } })
 }

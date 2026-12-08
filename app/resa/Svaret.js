@@ -401,7 +401,8 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
     if (live) lage.fullt = Boolean(live.fullt)
     // Fullbokat: ett förslag på en SkiStar-ort i närheten med lediga samma vecka (hyra + städning + linne).
     const alt = live?.alternativ
-    const altText = alt ? ` I ${ORTNAMN[alt.ort]} finns det lediga samma vecka för ${kr(Math.round((alt.lag + 1000 + 150 * antal) / 100) * 100, Math.round((alt.hog + 1000 + 150 * antal) / 100) * 100)} med städning och linne.` : ''
+    const altVar = alt ? `${alt.ort === ort.slug ? `Stugor för ${alt.enhet} finns det lediga` : `I ${ORTNAMN[alt.ort]} finns det lediga${alt.enhet !== 'två' && antal <= 2 ? ` stugor för ${alt.enhet}` : ''}`}` : ''
+    const altText = alt ? ` ${altVar} samma vecka för ${kr(Math.round((alt.lag + 1000 + 150 * antal) / 100) * 100, Math.round((alt.hog + 1000 + 150 * antal) / 100) * 100)} med städning och linne.` : ''
     steg.push({
       id: 'boende',
       vad: 'Boendet',

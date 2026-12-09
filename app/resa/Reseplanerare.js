@@ -37,6 +37,26 @@ const KORT = '#1c1a17'
 const SATT = ['bil', 'tag', 'flyg']
 // Ett färdsättskort går att välja när resan är klar och finns.
 const kanValjas = (r) => r !== undefined && !r?.saknas
+const SALLSKAP = [
+  { id: 'en', namn: 'Jag själv' },
+  { id: 'tva', namn: 'Vi två' },
+  { id: 'gang', namn: 'Kompisgäng' },
+  { id: 'familj', namn: 'Familj med barn' },
+  { id: 'senior', namn: '65+' },
+]
+
+/** Ett antal med minus och plus, stora nog för tummen. */
+function Raknare({ etikett, value, min, max, onChange }) {
+  return (
+    <div className="resa-raknare" role="group" aria-label={etikett}>
+      <span>{etikett}</span>
+      <button type="button" aria-label={`Färre, ${etikett.toLowerCase()}`} disabled={value <= min} onClick={() => onChange(value - 1)}>–</button>
+      <output aria-live="polite">{value}</output>
+      <button type="button" aria-label={`Fler, ${etikett.toLowerCase()}`} disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
+    </div>
+  )
+}
+
 const RESENARER = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ value: n, label: `${n} ${n === 1 ? 'person' : 'personer'}` }))
 const HEMTIDER = ['06:00', '07:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00']
 const SATTNAMN = { bil: 'Bil', tag: 'Tåg och buss', flyg: 'Flyg' }
@@ -101,6 +121,21 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
   const [seniorerVal, setSeniorerState] = useState(0)
   const setSeniorer = (n) => { setSeniorerState(n); skrivParam('senior', n ? String(n) : null); if (n) { setUngaState(false); skrivParam('unga', null) } }
   const seniorer = Math.min(seniorerVal, antal - barn)
+  // Sällskapet väljs med en knapp; följdfrågorna visas bara för det valda.
+  const harledd = barn > 0 ? 'familj' : seniorer > 0 ? 'senior' : antal === 1 ? 'en' : antal === 2 ? 'tva' : 'gang'
+  const [typVal, setTyp] = useState(null)
+  const typ = typVal ?? harledd
+  const valjTyp = (t) => {
+    setTyp(t)
+    if (t !== 'familj') setBarn(0)
+    if (t !== 'senior') setSeniorer(0)
+    if (t === 'en') setAntal(1)
+    else if (t === 'tva') setAntal(2)
+    else if (t === 'gang') setAntal(antal - barn >= 3 ? antal - barn : 4)
+    else if (t === 'familj') { if (!barn) { setAntal(4); setBarn(2) } setUnga(false) }
+    else if (t === 'senior') { const n = antal - barn || 2; setAntal(n); setSeniorer(n) }
+  }
+  const [flerVal, setFlerVal] = useState(false)
   // Efter sökningen fälls formuläret ihop till en rad, och detaljerna under svaret.
   const [visaForm, setVisaForm] = useState(true)
   const [visaDetaljer, setVisaDetaljer] = useState(false)
@@ -657,11 +692,6 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
             <div style={{ fontFamily: 'var(--font-heading)', fontSize: 26, letterSpacing: '0.04em', color: TEXT, lineHeight: 1.2, marginTop: 6 }}>
               {stuga ? stuga.namn : ort.namn}
             </div>
-            {!visaStuga && (
-              <button type="button" className="resa-lank" onClick={() => setVisaStuga(true)}>
-                + Lägg till stugans eller hotellets adress
-              </button>
-            )}
           </div>
         </div>
 
@@ -683,7 +713,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
 
         <div className="resa-falt-rad resa-tid" style={{ marginTop: 14 }}>
           <div className="resa-falt resa-datumfalt">
-            <span style={etikett} id="resa-datum-etikett">Datum</span>
+            <span style={etikett} id="resa-datum-etikett">Vecka</span>
             <button type="button" className="resa-input resa-datumknapp" ref={datumKnapp} aria-labelledby="resa-datum-etikett resa-datum-text" aria-haspopup="dialog" aria-expanded={kalender} onClick={() => setKalender((k) => !k)}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={ACCENT} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
               <span id="resa-datum-text" style={datumValt ? undefined : { color: ACCENT }}>{datumValt ? datumSpann(datum, hemDatum) : 'Välj datum'}</span>
@@ -700,45 +730,67 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
               />
             </div>
           )}
-          <div className="resa-falt">
-            <span style={etikett} id="resa-tid-etikett" onClick={fokuseraValjare}>Åk tidigast</span>
-            <Valjare
-              etikettId="resa-tid-etikett"
-              value={tid}
-              alternativ={KVARTAR.some((k) => k.value === tid) ? KVARTAR : [...KVARTAR, { value: tid, label: tid.replace(':', '.') }].sort((a, b) => a.value.localeCompare(b.value))}
-              onChange={setTid}
-              ikon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>}
-            />
-          </div>
           {hemDatumVal && hemDatumVal <= datum && (
             <p role="status" style={{ gridColumn: '1 / -1', order: 9, fontFamily: 'var(--font-body)', fontSize: 14.5, color: 'rgba(240,236,228,0.66)', margin: 0 }}>
               Hemresan måste vara efter avresan, så vi räknar med {dag(svenskTid(hemDatum, '10:00'))}.
             </p>
           )}
-          <div className="resa-falt">
-            <span style={etikett} id="resa-antal-etikett" onClick={fokuseraValjare}>Resenärer</span>
-            <Valjare etikettId="resa-antal-etikett" value={antal} alternativ={RESENARER} onChange={setAntal} />
+          <div className="resa-sallskap">
+            <span style={etikett} id="resa-vilka">Vilka åker?</span>
+            <div className="resa-chips" role="group" aria-labelledby="resa-vilka">
+              {SALLSKAP.map((x) => (
+                <button type="button" key={x.id} className="resa-chip" aria-pressed={typ === x.id} onClick={() => valjTyp(x.id)}>{x.namn}</button>
+              ))}
+            </div>
+            <div className="resa-foljd">
+              {typ === 'gang' && <Raknare etikett="Hur många" value={antal} min={3} max={9} onChange={setAntal} />}
+              {typ === 'senior' && <Raknare etikett="Hur många" value={antal} min={1} max={9} onChange={(n) => { setAntal(n); setSeniorer(n) }} />}
+              {typ === 'familj' && (
+                <>
+                  <Raknare etikett="Vuxna" value={antal - barn} min={1} max={9 - barn} onChange={(n) => setAntal(n + barn)} />
+                  <Raknare etikett="Barn 2–11 år" value={barn} min={1} max={9 - (antal - barn)} onChange={(n) => { setAntal(antal - barn + n); setBarn(n) }} />
+                </>
+              )}
+            </div>
+            {typ === 'familj' && (
+              <div className="resa-alder">
+            {barn > 0 && Array.from({ length: barn }, (_, i) => (
+              <div className="resa-falt" key={`alder-${i}`}>
+                <span style={etikett} id={`resa-alder-${i}`} onClick={fokuseraValjare}>{barn === 1 ? 'Barnets ålder' : `Barn ${i + 1}, ålder`}</span>
+                <Valjare etikettId={`resa-alder-${i}`} value={alder[i] ?? ''} alternativ={[{ value: '', label: 'Välj ålder' }, ...Array.from({ length: 10 }, (_, a) => ({ value: a + 2, label: `${a + 2} år` }))]} onChange={(v) => { const ny = [...alder]; ny[i] = v === '' ? null : Number(v); setAlder(ny); skrivParam('alder', ny.every((x) => Number.isInteger(x)) ? ny.join('.') : null) }} />
+              </div>
+            ))}
+              </div>
+            )}
+            <div className="resa-chips">
+              {['en', 'tva', 'gang'].includes(typ) && (
+                <button type="button" className="resa-chip" aria-pressed={unga} onClick={() => setUnga(!unga)}>{unga ? '✓ ' : ''}{antal === 1 ? 'Jag är under 26' : typ === 'tva' ? 'Båda under 26' : 'Alla under 26'}</button>
+              )}
+              <button type="button" className="resa-chip" aria-pressed={harBil} onClick={() => setHarBil(!harBil)}>{harBil ? '✓ ' : ''}{antal === 1 ? 'Jag har bil' : 'Vi har bil'}</button>
+            </div>
           </div>
-          {antal > 1 && (
-            <div className="resa-falt">
-              <span style={etikett} id="resa-barn-etikett" onClick={fokuseraValjare}>Varav barn 2–11 år</span>
-              <Valjare etikettId="resa-barn-etikett" value={barn} alternativ={Array.from({ length: antal }, (_, i) => ({ value: i, label: i ? `${i} ${i === 1 ? 'barn' : 'barn'}` : 'Inga barn' }))} onChange={setBarn} />
-            </div>
-          )}
-          {barn > 0 && Array.from({ length: barn }, (_, i) => (
-            <div className="resa-falt" key={`alder-${i}`}>
-              <span style={etikett} id={`resa-alder-${i}`} onClick={fokuseraValjare}>{barn === 1 ? 'Barnets ålder' : `Barn ${i + 1}, ålder`}</span>
-              <Valjare etikettId={`resa-alder-${i}`} value={alder[i] ?? ''} alternativ={[{ value: '', label: 'Välj ålder' }, ...Array.from({ length: 10 }, (_, a) => ({ value: a + 2, label: `${a + 2} år` }))]} onChange={(v) => { const ny = [...alder]; ny[i] = v === '' ? null : Number(v); setAlder(ny); skrivParam('alder', ny.every((x) => Number.isInteger(x)) ? ny.join('.') : null) }} />
-            </div>
-          ))}
-          <div className="resa-kryss">
-            <label><input type="checkbox" checked={harBil} onChange={(e) => setHarBil(e.target.checked)} /> {antal === 1 ? 'Jag har bil' : 'Vi har bil'}</label>
-            <label><input type="checkbox" checked={unga} onChange={(e) => setUnga(e.target.checked)} /> {antal === 1 ? 'Jag är under 26' : barn ? 'De vuxna är under 26' : 'Alla är under 26'}</label>
-            {antal - barn > 0 && !unga && (
-              <span className="resa-senior">
-                <span id="resa-senior-form" onClick={fokuseraValjare}>Varav 65 år eller äldre</span>
-                <Valjare etikettId="resa-senior-form" className="valj-liten" value={String(seniorer)} alternativ={Array.from({ length: antal - barn + 1 }, (_, i) => ({ value: String(i), label: i === 0 ? 'ingen' : String(i) }))} onChange={(v) => setSeniorer(Number(v))} />
-              </span>
+          <div className="resa-fler">
+            <button type="button" className="resa-lank" aria-expanded={flerVal} onClick={() => setFlerVal((v) => !v)}>
+              {flerVal ? 'Färre val' : `Fler val: avresetid${tid !== '07:00' ? ` (${tid.replace(':', '.')})` : ''}, stugans adress`} {flerVal ? '‹' : '›'}
+            </button>
+            {flerVal && (
+              <div className="resa-fler-innehall">
+              <div className="resa-falt">
+                <span style={etikett} id="resa-tid-etikett" onClick={fokuseraValjare}>Åk tidigast</span>
+                <Valjare
+                  etikettId="resa-tid-etikett"
+                  value={tid}
+                  alternativ={KVARTAR.some((k) => k.value === tid) ? KVARTAR : [...KVARTAR, { value: tid, label: tid.replace(':', '.') }].sort((a, b) => a.value.localeCompare(b.value))}
+                  onChange={setTid}
+                  ikon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>}
+                />
+              </div>
+                {!visaStuga && (
+                  <button type="button" className="resa-lank" onClick={() => setVisaStuga(true)}>
+                    + Lägg till stugans eller hotellets adress
+                  </button>
+                )}
+              </div>
             )}
           </div>
           {delad && !resor && (
@@ -2527,6 +2579,21 @@ export const CSS = VALJ_CSS + `
 .resa-kryss { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; font-family: var(--font-body); font-size: 15px; color: #f0ece4; }
 .resa-kryss label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .resa-kryss input { width: 22px; height: 22px; accent-color: #D4A574; flex-shrink: 0; }
+.resa-sallskap { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; }
+.resa-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.resa-chip { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); background: #121110; color: #f0ece4; font-family: var(--font-body); font-size: 16px; cursor: pointer; }
+.resa-chip[aria-pressed="true"] { border-color: #D4A574; color: #D4A574; }
+.resa-chip:focus-visible, .resa-raknare button:focus-visible { outline: 2px solid #D4A574; outline-offset: 2px; }
+.resa-foljd { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.resa-foljd:empty { display: none; }
+.resa-raknare { display: flex; align-items: center; gap: 10px; font-family: var(--font-body); font-size: 16px; color: #f0ece4; }
+.resa-raknare span { min-width: 92px; }
+.resa-raknare button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.14); background: #121110; color: #D4A574; font-size: 20px; cursor: pointer; }
+.resa-raknare button:disabled { opacity: .35; cursor: default; }
+.resa-raknare output { min-width: 22px; text-align: center; font-weight: 700; font-size: 18px; }
+.resa-alder { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.resa-fler { grid-column: 1 / -1; }
+.resa-fler-innehall { display: grid; gap: 10px; max-width: 320px; }
 .resa-senior { display: flex; align-items: center; gap: 8px; color: #f0ece4; font-weight: 600; }
 /* Uppmaningen att skriva adressen behövs inte när resan redan är sökt. */
 main:has(.resa-sokrad) .resa-ingress { display: none; }
@@ -2539,7 +2606,8 @@ main:has(.resa-sokrad) .resa-ingress { display: none; }
 .resa-falt-rad { display: grid; grid-template-columns: 1fr; gap: 14px; }
 @media (min-width: 760px) {
   .resa-falt-rad { grid-template-columns: 1.4fr 1fr; align-items: start; }
-  .resa-tid { grid-template-columns: 1.5fr 0.9fr 0.9fr 1fr 1.1fr; align-items: end; }
+  .resa-tid { grid-template-columns: minmax(0, 360px); align-items: end; }
+  .resa-tid .resa-knapp { justify-self: start; min-width: 240px; }
   .resa-kalrad { order: 8; }
 }
 .resa-falt { display: flex; flex-direction: column; gap: 6px; }

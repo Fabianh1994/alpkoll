@@ -1,5 +1,7 @@
 'use client'
 
+import { boendeLage } from '../../lib/resa/boendepris'
+import { sondag, ORTNAMN } from '../../lib/resa/skistarlive'
 import { useState } from 'react'
 import Image from 'next/image'
 import Partnerlank from '../Partnerlank'
@@ -132,7 +134,7 @@ function punkter(r, ortNamn) {
  * @param rad          radet(); null när inget gick att föreslå
  * @param valt         färdsättet som visas (läsaren kan välja ett annat)
  */
-export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, rad, valt, onValj, antal, barn, alder, datum, hemDatum, boende, bilar = 1, rubrik, delaLank, harBil = true, unga = false }) {
+export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, rad, valt, onValj, antal, barn, alder, datum, hemDatum, boende, boendeLive, bilar = 1, rubrik, delaLank, harBil = true, unga = false }) {
   if (!dit || !v) return null
   const framSammaDag = !dagarSenare(dit.start, dit.slut)
   const resanKand = v.resa.hog > 0 && !v.delar.some((d) => ['tag'].includes(d.id) && d.hog === 0)
@@ -141,7 +143,11 @@ export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, 
   const NAMN = { bil: 'bil', tag: 'tåg', flyg: 'flyg' }
   const pkt = punkter(dit, ort.namn)
   // Vad det stora priset räknar in; skidhyran gäller bara de vuxna.
-  const ingar = [`Resan dit och hem`, v.lift ? 'liftkortet' : null, v.hyr ? (barn ? 'skidhyran för de vuxna' : 'skidhyran') : null].filter(Boolean).join(', ').replace(/, ([^,]+)$/, ' och $1')
+  const harBoende = v.delar.some((d) => d.id === 'boende')
+  const ingar = [`Resan dit och hem`, harBoende ? 'boendet' : null, v.lift ? 'liftkortet' : null, v.hyr ? (barn ? 'skidhyran för de vuxna' : 'skidhyran') : null].filter(Boolean).join(', ').replace(/, ([^,]+)$/, ' och $1')
+  // Det som inte ingår alls, till skillnad från det som saknar pris.
+  const tillkommer = [harBoende ? null : 'Boende', v.lift ? null : 'liftkort'].filter(Boolean)
+  const tillkommerText = tillkommer.length ? `${tillkommer.join(' och ')} tillkommer.` : ''
   // Utan bil blir vägen till flygplatsen taxi eller skjuts, och då finns ingen parkering.
   const saknas = v.saknas.filter((x) => harBil || !/^parkeringen/.test(x))
   // En biljett tur och retur kan flyga hem från en annan flygplats än hemresan vi räknade.
@@ -154,7 +160,7 @@ export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, 
     radMening(dit, { antal, bilar }),
     `Dit: hemifrån ${klocka(dit.start)}, framme ${framSammaDag ? '' : `${vardag(dit.slut, ortZon)} `}${klocka(dit.slut)}.`,
     hem && !hem.saknas ? `Hem: från ${ort.namn} ${klocka(hem.start)}, hemma ${dagarSenare(hem.start, hem.slut) ? `${vardag(hem.slut, 'Europe/Stockholm')} ` : ''}${klocka(hem.slut)}${trAnnan ? ` med flyget från ${fpNamn(hemFlyg.fran?.kod, hemFlyg.fran?.namn)}; biljetten tur och retur via ${fpNamn(v.medTr.till)} har andra tider` : ''}.` : '',
-    resanKand ? `${ingar.replace(/^Resan dit och hem/, 'Resan')} ${kr(v.lag, v.hog)}${perPerson ? ` (${kr(v.lag, v.hog, antal)} per person)` : ''}, boende tillkommer${saknas.length ? `, liksom ${saknasText(saknas)}` : ''}.`.replace(/\u00a0/g, ' ') : '',
+    resanKand ? `${ingar.replace(/^Resan dit och hem/, 'Resan')} ${kr(v.lag, v.hog)}${perPerson ? ` (${kr(v.lag, v.hog, antal)} per person)` : ''}${saknas.length ? `, utan ${saknasText(saknas)}` : ''}.${tillkommerText ? ` ${tillkommerText}` : ''}`.replace(/\u00a0/g, ' ') : '',
   ].filter(Boolean).join('\n')
 
   return (
@@ -193,7 +199,7 @@ export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, 
             <p style={{ ...brod, marginTop: 4 }}>
               {antal === 1 ? 'för dig' : `för er ${['två', 'tre', 'fyra', 'fem', 'sex', 'sju', 'åtta'][antal - 2] || antal}`}
               {perPerson ? `, ${kr(v.lag, v.hog, antal)} per person` : ''}.{' '}
-              {ingar}. Boende{v.lift ? '' : ' och liftkort'} tillkommer.
+              {ingar}.{tillkommerText ? ` ${tillkommerText}` : ''}
             </p>
             {saknas.length > 0 && (
               <p style={{ ...brod, fontSize: 15, color: DOV, marginTop: 4 }}>
@@ -238,7 +244,7 @@ export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, 
         <Dela text={delaText} lank={delaLank} />
       </div>
 
-      <Bokningslista ort={ort} ortZon={ortZon} dit={dit} hem={hem} v={v} antal={antal} barn={barn} alder={alder} datum={datum} hemDatum={hemDatum} natter={natter} boende={boende} perPerson={perPerson} harBil={harBil} unga={unga} />
+      <Bokningslista ort={ort} ortZon={ortZon} dit={dit} hem={hem} v={v} antal={antal} barn={barn} alder={alder} datum={datum} hemDatum={hemDatum} natter={natter} boende={boende} boendeLive={boendeLive} perPerson={perPerson} harBil={harBil} unga={unga} />
     </section>
   )
 }
@@ -288,8 +294,35 @@ function barnLift(l, barn) {
   return delar.length ? `; ${delar.join(', ')}` : ''
 }
 
+/** Vad boendepriset står för, i en mening: vilken stuga, vilken vecka, varifrån. */
+function boendeText(b) {
+  const sort = b.fjall ? 'stuga eller lägenhet' : 'lägenhet'
+  const fler = /st för/.test(b.enhet)
+  // Från SkiStars bokning vet vi sovrummen; "enkel" sa läsarna ingenting.
+  const rumNamn = (n) => (n === 1 ? 'ett sovrum' : `${['två', 'tre', 'fyra'][n - 2] || n} sovrum`)
+  const vad = fler ? `${b.enhet.replace(/^(\d+) st för fyra$/, (m, x) => `${['två', 'tre', 'fyra', 'fem'][x - 2] || x} enkla ${b.fjall ? 'stugor' : 'lägenheter'} för fyra`)}`
+    : b.live ? `En ${sort} för ${b.enhet}${b.rumMin ? ` med minst ${rumNamn(b.rumMin)}` : ''}` : `En enkel ${sort} för ${b.enhet}`
+  // Städning, linne och turistskatt är redan med i beloppet; "plus" lästes som en avgift till.
+  const med = b.fjall ? ' Städning och linne är inräknade.' : b.stad ? ' Städning och turistskatt är inräknade.' : ' Turistskatten är inräknad.'
+  // Ett par får priset för fyra där mindre boenden saknar pris, och det ska synas.
+  const minsta = b.antal <= 2 && b.enhet === 'fyra' ? (b.live ? ' (de mindre är nästan slut)' : ' (mindre boenden har vi inga priser för)') : ''
+  // Sex personer är räknat ur priset för fyra, inte mätt.
+  const sex = b.enhet === 'sex' && !b.live ? ' (uppskattat ur priset för fyra)' : ''
+  // Hur nära liften de lediga ligger (bara från SkiStars bokning).
+  // Kort: var det ligger, vad det kostar nära backen och hur många sovrum.
+  const m = (x) => (x >= 1000 ? `${String(Math.round(x / 100) / 10).replace('.', ',')}${NB}km` : `${heltal(x)}${NB}m`)
+  const lag = b.lag
+  const naraBacken = b.naraPris && Math.abs(b.naraPris - lag) >= lag * 0.05 ? ` Inom 300${NB}m från backen ca ${heltal(b.naraPris)}${NB}kr.` : ''
+  const nara = b.kvar ? (b.avstand ? ` Det ligger ${m(b.avstand)} från backen.` : '')
+    : `${b.by ? ` De flesta ligger i ${b.by}.` : ''}${naraBacken || (b.avstand && b.avstand <= 300 ? ` De flesta ligger inom ${m(b.avstand)} från backen.` : '')}`
+  const rum = b.rumMin || b.sovrum == null ? ''
+    : b.sovrum <= 1 && b.tvaRum ? ` Nästan alla har ${b.sovrum ? 'ett sovrum' : 'inget eget sovrum'}. Med två sovrum ca ${heltal(b.tvaRum)}${NB}kr.`
+    : b.sovrum === 0 ? ' De flesta har inget eget sovrum.' : ` De flesta har ${rumNamn(b.sovrum)}.`
+  return `${fler ? vad.charAt(0).toUpperCase() + vad.slice(1) : vad}${minsta}${sex} ${b.periodNamn}.${med}${nara}${rum}${b.stiger ? ` ${b.stiger}` : ''} Källa: ${b.kalla}${b.matt ? `, ${b.matt}` : ''}.`
+}
+
 /** Bokningslistan: ett steg per sak att boka, i resans ordning. */
-function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, hemDatum, natter: nattAntal, boende, perPerson, harBil, unga }) {
+function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, hemDatum, natter: nattAntal, boende, boendeLive, perPerson, harBil, unga }) {
   const del = (id) => v.delar.find((d) => d.id === id)
   const prisText = (d) => (d && d.hog > 0 ? `${d.uppskattad ? kr(d.lag, d.hog) : `${heltal(Math.round(d.lag))}${NB}kr`}` : null)
   const perText = (d) => (perPerson && d && d.hog > 0 ? `${kr(d.lag, d.hog, antal)} per person` : null)
@@ -369,13 +402,27 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
     const framDag = new Intl.DateTimeFormat('sv-SE', { timeZone: ortZon, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(dit.slut))
     // Landar man efter midnatt behövs ändå en säng natten innan, och checkin får aldrig nå hemresan.
     const framTimme = Number(new Intl.DateTimeFormat('sv-SE', { timeZone: ortZon, hour: 'numeric', hourCycle: 'h23' }).format(new Date(dit.slut)))
-    const checkin = datum && framDag > datum && framTimme >= 5 && (!hemDatum || framDag < hemDatum) ? framDag : datum
+    const bd = del('boende')
+    const checkin = bd?.checkin || (datum && framDag > datum && framTimme >= 5 && (!hemDatum || framDag < hemDatum) ? framDag : datum)
     const natter = checkin && hemDatum ? Math.round((Date.parse(hemDatum) - Date.parse(checkin)) / 86400000) : nattAntal
+    const n = bd?.natter || natter
+    const lage = boendeLage(ort.slug, checkin)
+    // SkiStars senaste läsning gäller bara om den avser just den här veckan.
+    const live = boendeLive && sondag(checkin) === boendeLive.ankomst ? boendeLive : null
+    if (live) lage.fullt = Boolean(live.fullt)
+    // Fullbokat: ett förslag på en SkiStar-ort i närheten med lediga samma vecka (hyra + städning + linne).
+    const alt = live?.alternativ
+    const altVar = alt ? `${alt.ort === ort.slug ? `Stugor för ${alt.enhet} finns det lediga` : `I ${ORTNAMN[alt.ort]} finns det lediga${alt.enhet !== 'två' && antal <= 2 ? ` stugor för ${alt.enhet}` : ''}`}` : ''
+    const plus = (x) => Math.round((x + 1000 + 150 * antal) / 100) * 100
+    const altText = alt ? ` ${altVar} samma vecka för ${kr(plus(alt.lag), plus(alt.hog))} med städning och linne.` : ''
     steg.push({
       id: 'boende',
       vad: 'Boendet',
-      hur: datum ? `${natter} ${natter === 1 ? 'natt' : 'nätter'}, ${antal} ${antal === 1 ? 'person' : 'personer'}. Priset ser du hos Booking.` : 'Priset ser du hos Booking.',
-      d: null,
+      hur: datum
+        ? `${n} ${n === 1 ? 'natt' : 'nätter'}, ${antal} ${antal === 1 ? 'person' : 'personer'}. ${bd?.info ? boendeText(bd.info) : lage.fullt ? `Nästan allt hos SkiStar är redan bokat i ${ort.namn} den här veckan, så vi har inget pris för ${antal <= 2 ? 'två' : 'er'}.${altText} Det som är kvar ser du hos SkiStar.` : `Vi har inget pris för boende i ${ort.namn} den här veckan, så det ingår inte i totalen. Priset ser du hos Booking.`}`
+        : 'Priset ser du hos Booking.',
+      lank: bd?.info?.skistar || lage.skistar ? { partner: 'direkt', url: `https://www.skistar.com/sv/boka-online/boende/${ort.slug}/`, text: 'Boende hos SkiStar' } : null,
+      d: bd || null,
       booking: { destination: boende, ...(datum ? { checkin, checkout: hemDatum } : {}), vuxna, barn, alder },
     })
   }
@@ -417,7 +464,7 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
               {saknas.length > 0 && s.d?.hog > 0 && (
                 <p style={{ ...brod, fontSize: 15, color: DOV, marginTop: 4 }}>Utan pris här: {saknas.map((x) => x.replace(/\s*\(.*$/, '')).join(', ')}.</p>
               )}
-              {s.booking && (
+              {s.booking && !s.lank && (
                 <div style={{ marginTop: 12 }}>
                   <Partnerlank sid={`resa-lista-${ort.slug}`} sok={s.booking} style={knapp(false)} markningStyle={{ marginBottom: 6 }}>
                     <span>Hitta boende i {ort.namn}</span><span aria-hidden="true">›</span>
@@ -431,13 +478,21 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
                   </Partnerlank>
                 </div>
               )}
+              {/* Boendet hos SkiStar först, där de flesta bokar; Booking bredvid. */}
+              {s.booking && s.lank && (
+                <div style={{ marginTop: 10 }}>
+                  <Partnerlank sid={`resa-lista-${ort.slug}`} sok={s.booking} style={knapp(false)} markningStyle={{ marginBottom: 6 }}>
+                    <span>Hitta boende på Booking</span><span aria-hidden="true">›</span>
+                  </Partnerlank>
+                </div>
+              )}
             </li>
           )
         })}
       </ol>
       {v.resa.hog > 0 && (
         <p style={{ ...brod, fontWeight: 700, margin: '14px 2px 0', display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-          <span>Totalt, utan boende</span><span style={{ whiteSpace: 'nowrap' }}>{kr(v.lag, v.hog)}</span>
+          <span>{v.delar.some((d) => d.id === 'boende') ? 'Totalt' : 'Totalt, utan boende'}</span><span style={{ whiteSpace: 'nowrap' }}>{kr(v.lag, v.hog)}</span>
         </p>
       )}
     </div>

@@ -31,7 +31,7 @@ function Rad({ s, kompakt }) {
   )
 }
 
-function Fot({ data, namn }) {
+function Fot({ data }) {
   return (
     <p style={{ ...brod, fontSize: 13.5, color: SVAG, marginTop: 14 }}>
       {data.kallor} Kontrollerat {data.kontrollerat}. Bilen är räknad från stadens centrum.{' '}
@@ -44,19 +44,27 @@ function Fot({ data, namn }) {
 function Korten({ data, namn }) {
   return (
     <>
-      <p style={{ ...brod, fontSize: 15, marginBottom: 14 }}><a href="#planera" style={{ color: ACCENT, textDecoration: 'none' }}>Räkna från din egen adress ↓</a></p>
+      <p style={{ ...brod, fontSize: 15, marginBottom: 14 }}>
+        Från{' '}
+        {data.stader.map((st, i) => (
+          <span key={st.stad}>
+            {i > 0 && (i === data.stader.length - 1 ? ' eller ' : ', ')}
+            <a href={`#fran-${st.stad.toLowerCase()}`} style={{ color: ACCENT, textDecoration: 'none' }}>{st.stad}</a>
+          </span>
+        ))}
+      </p>
       <div className="tasig-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 14 }}>
         {data.stader.map((st) => (
-          <article key={st.stad} style={{ background: KORT, borderRadius: 14, padding: '18px 18px 8px' }}>
+          <article key={st.stad} id={`fran-${st.stad.toLowerCase()}`} style={{ scrollMarginTop: 90, background: KORT, borderRadius: 14, padding: '18px 18px 8px' }}>
             <h2 style={{ ...rubrik, fontSize: 26, marginBottom: 6 }}>Från {st.stad} till {namn}</h2>
             <p style={{ ...brod, color: TEXT, fontSize: 15.5, marginBottom: 10 }}>{st.svar}</p>
             <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-              {st.satt.map((s) => <Rad key={s.typ} s={s} kompakt />)}
+              {st.satt.map((s) => <Rad key={s.rubrik} s={s} kompakt />)}
             </ul>
           </article>
         ))}
       </div>
-      <Fot data={data} namn={namn} />
+      <Fot data={data} />
     </>
   )
 }

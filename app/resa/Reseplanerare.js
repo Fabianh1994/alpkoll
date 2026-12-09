@@ -2606,7 +2606,8 @@ main:has(.resa-sokrad) .resa-ingress { display: none; }
 .resa-falt-rad { display: grid; grid-template-columns: 1fr; gap: 14px; }
 @media (min-width: 760px) {
   .resa-falt-rad { grid-template-columns: 1.4fr 1fr; align-items: start; }
-  .resa-tid { grid-template-columns: minmax(0, 360px); align-items: end; }
+  .resa-tid { grid-template-columns: 1fr; align-items: end; }
+  .resa-tid .resa-datumfalt { max-width: 360px; }
   .resa-tid .resa-knapp { justify-self: start; min-width: 240px; }
   .resa-kalrad { order: 8; }
 }

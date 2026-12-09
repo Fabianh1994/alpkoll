@@ -210,7 +210,7 @@ export default async function Liftkortspriser() {
             <Link href={`/resort/${dyrast.ort.slug}`} style={{ color: ACCENT, textDecoration: 'none' }}>
               {dyrast.ort.name}
             </Link>{' '}
-            med {dyrast.pris.kr}, sportlovsveckan.{billigastForkop ? ` Köper du på nätet i förväg blir ${billigastForkop.ort.name} billigast: ${billigastForkop.forkop.kr} i stället för ${billigastForkop.ordinarie.kr}, om du köper senast ${dagOchManad(billigastForkop.senast)}.` : ''}
+            med {dyrast.pris.kr}, vecka 9.{billigastForkop ? ` Köper du på nätet i förväg blir ${billigastForkop.ort.name} billigast: ${billigastForkop.forkop.kr} i stället för ${billigastForkop.ordinarie.kr}, om du köper senast ${dagOchManad(billigastForkop.senast)}.` : ''}
           </p>
         )}
 

@@ -85,7 +85,7 @@ export default async function ResaSida({ params }) {
           {svar ? `Så tar du dig till ${r.name}` : `Resan till ${r.name}`}
         </h1>
         {svar ? (
-          <TaSigDit data={svar} namn={r.name} variant={process.env.TASIG_VARIANT || 'A'} />
+          <TaSigDit data={svar} namn={r.name} />
         ) : null}
         <div id="planera" style={{ scrollMarginTop: 90 }}>
           {svar && (

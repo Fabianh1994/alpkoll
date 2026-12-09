@@ -8,7 +8,8 @@ import { SITE_URL } from '../../lib/lang'
 import { land } from '../../lib/countries'
 import { pris, kronorTal, perSkiddag, talet } from '../../lib/pris'
 import { hamtaKurser, skrivDatum } from '../../lib/valuta'
-import { DEFINITION, barnPris, forkop, pristypRegel, VERIFIERADE, UTAN_PRIS, LIFTKORT, STORRE_KORT, harPris, kortKm, perKmKm, seniorPris, gratisUnder, dagOchManad } from '../../lib/liftkortspriser'
+import { VECKOR, VECKA_SAKNAS, veckopris } from '../../lib/liftkortsveckor'
+import { DEFINITION, barnPris, forkop, pristypRegel, VERIFIERADE, UTAN_PRIS, LIFTKORT, STORRE_KORT, harPris, kortKm, perKmKm, PRISTYP_NATET, seniorPris, gratisUnder, dagOchManad } from '../../lib/liftkortspriser'
 
 // Samma intervall som ortsidorna. Ett rättat pris i Supabase slår igenom
 // här inom en timme, utan ny deploy.
@@ -130,6 +131,15 @@ export default async function Liftkortspriser() {
       }
     })(),
     tal: r.tal,
+    // Samma kort andra veckor; null där vi inte vet (skälet i saknas).
+    veckor: VECKOR.map((_, i) => {
+      const v = r.ort.lift_pass_currency || 'EUR'
+      const b = veckopris(r.ort, i)
+      return b == null ? null : { kr: pris(b, v, kurser).kr, ursprung: pris(b, v, kurser).ursprung, tal: kronorTal(b, v, kurser) }
+    }),
+    saknas: VECKA_SAKNAS[r.ort.slug] || null,
+    natpris: VERIFIERADE[r.ort.slug]?.pristyp === PRISTYP_NATET,
+    kmPris: perKmKm(r.ort),
     perDag: r.perDag,
     km: r.km,
     kmText: r.kmText,
@@ -171,9 +181,9 @@ export default async function Liftkortspriser() {
           fontFamily: 'var(--font-body)', fontSize: 16, lineHeight: 1.75,
           color: 'rgba(255,255,255,0.62)', maxWidth: 660, margin: '0 0 16px',
         }}>
-          Liftkort för en vuxen i sex dagar från lördag 27 februari 2027, Stockholms sportlov, på {rader.length} skidorter.{' '}
-          {lastSpann ? `Priserna är lästa på ortens egen sida, ${lastSpann}.` : 'Priserna är lästa på ortens egen sida.'}{' '}
-          Orter som ändrar priset med datum kan kosta något annat andra veckor.
+          Liftkort för en vuxen i sex dagar på {rader.length} skidorter. Välj veckan du åker; från början visas
+          lördag 27 februari 2027, Stockholms sportlov.{' '}
+          {lastSpann ? `Priserna är lästa på ortens egen sida, ${lastSpann}.` : 'Priserna är lästa på ortens egen sida.'}
         </p>
 
         {billigast && dyrast && (
@@ -189,14 +199,14 @@ export default async function Liftkortspriser() {
             <Link href={`/resort/${dyrast.ort.slug}`} style={{ color: ACCENT, textDecoration: 'none' }}>
               {dyrast.ort.name}
             </Link>{' '}
-            med {dyrast.pris.kr}.{billigastForkop ? ` ${billigastForkop.ort.name} kostar ${billigastForkop.ordinarie.kr}, men ${billigastForkop.forkop.kr} om du köper på nätet senast ${dagOchManad(billigastForkop.senast)}.` : ''}
+            med {dyrast.pris.kr}, sportlovsveckan.{billigastForkop ? ` Köper du på nätet i förväg blir ${billigastForkop.ort.name} billigast: ${billigastForkop.forkop.kr} i stället för ${billigastForkop.ordinarie.kr}, om du köper senast ${dagOchManad(billigastForkop.senast)}.` : ''}
           </p>
         )}
 
         {/* ── Tabellen ──
             Sorterad på kronbeloppet, inte på namn. Den som läser en prislista
             vill veta vad som är billigt, och ordningen är svaret. */}
-        <Tabell rader={tabellrader} pristyp={pristypRegel(orter)} />
+        <Tabell rader={tabellrader} pristyp={pristypRegel(orter)} veckor={VECKOR} />
 
         <p style={{
           fontFamily: 'var(--font-body)', fontSize: 12.5, lineHeight: 1.7,
@@ -325,7 +335,7 @@ export default async function Liftkortspriser() {
             fontFamily: 'var(--font-body)', fontSize: 14, lineHeight: 1.75,
             color: 'rgba(255,255,255,0.55)', margin: '12px 0 0',
           }}>
-            Vad priserna säger om Sverige mot Alperna står i{' '}
+            Vad priserna säger om fjällen mot Alperna står i{' '}
             <Link href="/liftkortsindex" style={{ color: '#D4A574', textDecoration: 'none' }}>Liftkortsindex {'›'}</Link>
           </p>
         </section>

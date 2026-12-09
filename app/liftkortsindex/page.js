@@ -26,7 +26,7 @@ import { DEFINITION, forkop, pristypRegel, PRISTYP_NATET, VERIFIERADE, LIFTKORT,
 export const revalidate = 3600
 
 const SASONG = '2026/2027'
-const titel = `Liftkortsindex ${SASONG}: Sverige mot Alperna i kronor | Alpkoll`
+const titel = `Liftkortsindex ${SASONG}: fjällen mot Alperna i kronor | Alpkoll`
 const beskrivning =
   'Vad en veckas liftkort kostar i kronor på skidorter i Sverige, Norge, Finland, Alperna och Andorra, ' +
   'hämtat ur varje orts egen prislista. Och vad man får per kilometer pist.'
@@ -178,7 +178,7 @@ export default async function Liftkortsindex() {
       <main style={{ maxWidth: 900, margin: '0 auto', padding: '108px clamp(20px, 5vw, 32px) 100px' }}>
         <p style={{ ...etikett, color: ACCENT, marginBottom: 14 }}>Säsongen {SASONG}</p>
         <h1 style={{ ...rubrik('clamp(34px, 5.5vw, 54px)'), lineHeight: 1.04, marginBottom: 20 }}>
-          Liftkortsindex: Sverige mot Alperna
+          Liftkortsindex: fjällen mot Alperna
         </h1>
 
         <p style={{ ...brod, margin: '0 0 14px' }}>

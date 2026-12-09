@@ -12,7 +12,7 @@ import { getResort, getResorts, getResortSlugs } from '../../../lib/resorts'
 import { bookingSok, BOOKING_BLA } from '../../../lib/booking'
 import { SITE_URL } from '../../../lib/lang'
 import { manadVersal } from '../../../lib/months'
-import { pris } from '../../../lib/pris'
+import { pris, kronorTal } from '../../../lib/pris'
 import { hamtaKurser, skrivDatum } from '../../../lib/valuta'
 import { getPrisLast } from '../../../lib/prislast'
 import { arNordisk, motparten, naraOrter, parFor } from '../../../lib/jamfor'
@@ -21,7 +21,7 @@ import { nattagFor, restidText, sasongenSlut, stationFor } from '../../../lib/na
 import { restid } from '../../../lib/travel'
 import { STADER, bilresa, linjeMeningar, linjerFor } from '../../../lib/restider'
 import { land, region } from '../../../lib/countries'
-import { barnPris, dagOchManad, FAMILJ, familjPris, forkop, gratisUnder, kortRad, prissida, seniorPris, VERIFIERADE, harPris, UTAN_PRIS } from '../../../lib/liftkortspriser'
+import { barnPris, dagOchManad, forkop, gratisUnder, kortRad, prissida, seniorPris, VERIFIERADE, harPris, UTAN_PRIS } from '../../../lib/liftkortspriser'
 import { vanligaFragor } from '../../../lib/vanligaFragor'
 import { delomraden, fallhojd as fallhojdFor, pistadeDelar, spannMening, summaText, tal } from '../../../lib/delomraden'
 import { getOrtbilder } from '../../../lib/ortbilder'
@@ -32,6 +32,8 @@ import Partnerlank from '../../Partnerlank'
 import { VAR_BO } from '../../../lib/varbo'
 import { sasongenFor } from '../../../lib/sasongen'
 import Sasongen from './Sasongen'
+import Familjeraknare from './Familjeraknare'
+import { andraVeckor } from '../../../lib/liftkortsveckor'
 
 // Ortsidorna genereras statiskt vid bygget och byggs om en gång i timmen.
 // Möjligt först sedan rotlayouten slutade läsa request-headers (se lib/lang.js).
@@ -235,13 +237,34 @@ export default async function ResortPage({ params }) {
     }
     return delar.join(' ')
   })()
-  // Två vuxna och två barn: föräldrarna ville inte räkna själva.
-  const familj = prisAttVisa ? familjPris(resort) : null
-  const familjRad = familj ? `Två vuxna och två barn, ${FAMILJ.join(' och ')} år: ${pris(familj, valuta, kurser).kr}.` : null
+  // Förköpet för barn och senior, där orten säljer det (SkiStar, Idre,
+  // Kläppen, Levi): pensionären i granskningen undrade om rabatten gällde honom.
+  const forkopBarnRad = fk?.barn && barn
+    ? `Barn${seniorKr && seniorKr.kr === barnKr?.kr ? ' och senior' : ''} på nätet: ${pris(fk.barn, valuta, kurser).kr}.`
+    : null
+  // Räknaren för sällskapet: priserna i kronor, summan räknas i webbläsaren.
+  const raknare = prisAttVisa && barn ? {
+    vuxen: kronorTal(resort.lift_pass_week_eur, valuta, kurser),
+    barn: { fran: barn.fran, till: barn.till, pris: kronorTal(barn.pris, valuta, kurser) },
+    gratis,
+    senior: senior?.pris != null && !senior.ingen ? { fran: senior.fran, pris: kronorTal(senior.pris, valuta, kurser) } : null,
+    natet: fk?.barn ? { vuxen: kronorTal(fk.vecka, valuta, kurser), barn: kronorTal(fk.barn, valuta, kurser), senast: dagOchManad(fk.senast) } : null,
+    ca: valuta !== 'SEK',
+  } : null
+  const veckorRad = prisAttVisa ? andraVeckor(resort, (b) => pris(b, valuta, kurser).kr) : null
+  // Paketresenären i granskningen visste inte om kortet ingick (2026-12-08).
+  const paketRad = prisAttVisa && !arNordisk(resort) ? 'Åker du på paketresa: kolla om liftkortet redan ingår.' : null
+  // Kursen utskriven, så att den som vill kan räkna efter (granskning 2026-12-08).
+  const kursText = (() => {
+    if (!omraknat || !kurser?.SEK) return ''
+    if (valuta === 'EUR') return ` (1 € = ${kurser.SEK.toFixed(2).replace('.', ',')} kr)`
+    if (kurser[valuta]) return ` (1 ${valuta} = ${(kurser.SEK / kurser[valuta]).toFixed(2).replace('.', ',')} kr)`
+    return ''
+  })()
   const kopsida = prisAttVisa ? prissida(resort) : null
   const prisLast = prisAttVisa ? (await getPrisLast())[resort.slug] : null
   const lastRad = prisLast
-    ? `Läst på ortens sida ${skrivDatum(prisLast)}${omraknat && kurser?.datum ? `, omräknat med kursen den ${skrivDatum(kurser.datum)}` : ''}.`
+    ? `Läst på ortens sida ${skrivDatum(prisLast)}${omraknat && kurser?.datum ? `, omräknat med kursen den ${skrivDatum(kurser.datum)}${kursText}` : ''}.`
     : null
 
   /** "ca 5 150 kr (469 €)" som ren sträng, för rutor utan egen styling. */
@@ -957,10 +980,12 @@ export default async function ResortPage({ params }) {
                             fälls ut för den som vill, och resten står i
                             prislistan. */}
                         {kortRad(resort, { omraknat: omraknat && !lastRad })}
-                        {forkopRad ? <><br /><span style={{ color: 'rgba(255,255,255,0.75)' }}>{forkopRad}</span></> : null}
+                        {veckorRad ? <><br />{veckorRad}</> : null}
+                        {forkopRad ? <><br /><span style={{ color: 'rgba(255,255,255,0.75)' }}>{forkopRad}{forkopBarnRad ? ` ${forkopBarnRad}` : ''}</span></> : null}
                         {aldersRad ? <><br />{aldersRad}</> : null}
-                        {familjRad ? <><br /><span style={{ color: 'rgba(255,255,255,0.75)' }}>{familjRad}</span></> : null}
+                        {paketRad ? <><br />{paketRad}</> : null}
                         {lastRad ? <><br />{lastRad}</> : null}
+                        {raknare ? <Familjeraknare {...raknare} /> : null}
                         <span style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 18px', marginTop: 6 }}>
                           {kopsida ? (
                             <a href={kopsida} target="_blank" rel="noopener noreferrer" style={{ color: '#D4A574', textDecoration: 'none' }}>Ortens egen prissida ›</a>

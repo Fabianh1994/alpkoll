@@ -42,16 +42,27 @@ function Raknare({ etikett, varde, satt, min = 0, max = 8 }) {
  * till, pris } · gratis: ålder under vilken barn åker gratis · senior:
  * { fran, pris } eller null · natet: { vuxen, barn, senast } eller null.
  */
-export default function Familjeraknare({ vuxen, barn, gratis, senior, natet, ca }) {
+export default function Familjeraknare({ vuxen: vuxen9, barn: barn9, gratis, senior: senior9, natet: natet9, ca, veckor = [], saknas }) {
   const [vuxna, setVuxna] = useState(2)
   const [seniorer, setSeniorer] = useState(0)
   const [aldrar, setAldrar] = useState([8, 12])
+  const [vi, setVi] = useState(3)
+
+  // Den valda veckans priser. Vecka 9 är ortsidans egna tal; andra veckor
+  // kommer från lib/liftkortsveckor.js, och barnet bara där vi vet.
+  const vecka = veckor[vi]
+  const ar9 = !vecka || vi === 3
+  const vuxen = ar9 ? vuxen9 : vecka.vuxen
+  const barn = ar9 ? barn9 : { ...barn9, pris: vecka.barn }
+  const senior = !senior9 ? null : ar9 ? senior9
+    : senior9.pris === barn9.pris && vecka.barn != null ? { ...senior9, pris: vecka.barn } : null
+  const natet = ar9 ? natet9 : null
 
   const prisFor = (alder, nat) => {
     const v = nat ? natet.vuxen : vuxen
     const b = nat ? natet.barn : barn.pris
     if (gratis && alder < gratis) return 0
-    if (alder >= barn.fran && alder <= barn.till) return b
+    if (alder >= barn.fran && alder <= barn.till) return b ?? null
     if (alder > barn.till) return v
     return null
   }
@@ -68,7 +79,7 @@ export default function Familjeraknare({ vuxen, barn, gratis, senior, natet, ca 
     }
     return s
   }
-  const totalt = summa(false)
+  const totalt = vuxen == null ? null : summa(false)
   // Nätpriset för senior är bara känt där det är samma som barnens.
   const nat = natet && natet.barn && (!seniorer || (senior && senior.pris === barn.pris)) ? summa(true) : null
   const okand = aldrar.find((a) => prisFor(a, false) == null)
@@ -78,6 +89,16 @@ export default function Familjeraknare({ vuxen, barn, gratis, senior, natet, ca 
   return (
     <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 8, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
       <div style={{ fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600, color: '#f0ece4', marginBottom: 4 }}>Räkna på ert sällskap</div>
+      {veckor.length > 0 && (
+        <div style={rad}>
+          <label style={namn} htmlFor="raknare-vecka">Start lördag</label>
+          <select id="raknare-vecka" value={vi} onChange={(e) => setVi(Number(e.target.value))} style={{
+            ...knapp, width: 'auto', padding: '0 8px', background: '#1c1a17', fontSize: 14,
+          }}>
+            {veckor.map((v, i) => <option key={v.namn} value={i}>{v.namn}{v.vecka ? `, v${v.vecka}` : ''}{v.lov ? ` (${v.lov})` : ''}</option>)}
+          </select>
+        </div>
+      )}
       <Raknare etikett="Vuxna" varde={vuxna} satt={setVuxna} />
       {senior ? <Raknare etikett={`Senior, från ${senior.fran} år`} varde={seniorer} satt={setSeniorer} /> : null}
       {aldrar.map((a, i) => (
@@ -109,9 +130,14 @@ export default function Familjeraknare({ vuxen, barn, gratis, senior, natet, ca 
               </div>
             ) : null}
           </>
+        ) : vuxen == null ? (
+          <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)' }}>
+            Den veckan vet vi inte vad kortet kostar.{saknas ? ` ${saknas}` : ''}
+          </span>
         ) : (
           <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)' }}>
-            Vi vet inte vad kortet kostar för barn som är {okand} år. Se ortens egen prissida.
+            {ar9 ? `Vi vet inte vad kortet kostar för barn som är ${okand} år. Se ortens egen prissida.`
+              : `Barnpriset den veckan vet vi inte. Välj vecka 9 eller se ortens egen prissida.`}
           </span>
         )}
       </div>

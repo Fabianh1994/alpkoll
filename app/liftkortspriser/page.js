@@ -8,7 +8,7 @@ import { SITE_URL } from '../../lib/lang'
 import { land } from '../../lib/countries'
 import { pris, kronorTal, perSkiddag, talet } from '../../lib/pris'
 import { hamtaKurser, skrivDatum } from '../../lib/valuta'
-import { VECKOR, VECKA_SAKNAS, veckopris } from '../../lib/liftkortsveckor'
+import { VECKOR, VECKA_SAKNAS, veckopris, barnVeckopris } from '../../lib/liftkortsveckor'
 import { DEFINITION, barnPris, forkop, pristypRegel, VERIFIERADE, UTAN_PRIS, LIFTKORT, STORRE_KORT, harPris, kortKm, perKmKm, PRISTYP_NATET, seniorPris, gratisUnder, dagOchManad } from '../../lib/liftkortspriser'
 
 // Samma intervall som ortsidorna. Ett rättat pris i Supabase slår igenom
@@ -123,7 +123,7 @@ export default async function Liftkortspriser() {
       const senior = !sp ? null
         : sp.ingen ? 'inget seniorpris'
           : sp.pris === 0 ? `senior ${sp.fran}+ gratis`
-            : pris(sp.pris, v, kurser).kr === barnKr.kr ? `senior ${sp.fran}+ samma`
+            : pris(sp.pris, v, kurser).kr === barnKr.kr ? `senior ${sp.fran}+ samma pris`
               : `senior ${sp.fran}+ ${pris(sp.pris, v, kurser).kr}`
       return {
         barn: { pris: barnKr, alder: `${b.fran}–${b.till} år`, gratis: g ? `under ${g} gratis` : null, senior },
@@ -136,6 +136,12 @@ export default async function Liftkortspriser() {
       const v = r.ort.lift_pass_currency || 'EUR'
       const b = veckopris(r.ort, i)
       return b == null ? null : { kr: pris(b, v, kurser).kr, ursprung: pris(b, v, kurser).ursprung, tal: kronorTal(b, v, kurser) }
+    }),
+    // Barnpriset samma veckor, där vi vet det (SkiStar och fast pris).
+    barnVeckor: VECKOR.map((_, i) => {
+      const v = r.ort.lift_pass_currency || 'EUR'
+      const b = barnVeckopris(r.ort, i, barnPris(r.ort)?.pris)
+      return b == null ? null : pris(b, v, kurser).kr
     }),
     saknas: VECKA_SAKNAS[r.ort.slug] || null,
     natpris: VERIFIERADE[r.ort.slug]?.pristyp === PRISTYP_NATET,
@@ -182,7 +188,7 @@ export default async function Liftkortspriser() {
           color: 'rgba(255,255,255,0.62)', maxWidth: 660, margin: '0 0 16px',
         }}>
           Liftkort för en vuxen i sex dagar på {rader.length} skidorter. Välj veckan du åker; från början visas
-          lördag 27 februari 2027, Stockholms sportlov.{' '}
+          lördag 27 februari 2027, vecka 9 (sportlov i bl.a. Stockholm och Västerås).{' '}
           {lastSpann ? `Priserna är lästa på ortens egen sida, ${lastSpann}.` : 'Priserna är lästa på ortens egen sida.'}
         </p>
 

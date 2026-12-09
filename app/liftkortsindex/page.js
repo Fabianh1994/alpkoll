@@ -8,6 +8,7 @@ import { arNordisk } from '../../lib/jamfor'
 import { pris, kronorTal } from '../../lib/pris'
 import { hamtaKurser, skrivDatum } from '../../lib/valuta'
 import { KONTAKT } from '../../lib/kontakt'
+import { getPrisLast } from '../../lib/prislast'
 import { DEFINITION, forkop, pristypRegel, PRISTYP_NATET, VERIFIERADE, LIFTKORT, harPris, kortKm, perKmKm } from '../../lib/liftkortspriser'
 
 // Liftkortsindex — samma priser som /liftkortspriser, men läst som en
@@ -69,7 +70,12 @@ function median(tal) {
 }
 
 export default async function Liftkortsindex() {
-  const [orter, kurser] = await Promise.all([getResorts(), hamtaKurser()])
+  const [orter, kurser, prisLast] = await Promise.all([getResorts(), hamtaKurser(), getPrisLast()])
+  // När priserna lästes, samma spann som prislistan (reporterns fråga 2026-12-09).
+  const datum = orter.filter(harPris).map((o) => prisLast[o.slug]).filter(Boolean).sort()
+  const lastSpann = !datum.length ? null
+    : datum[0] === datum.at(-1) ? skrivDatum(datum[0])
+      : `mellan ${skrivDatum(datum[0]).replace(/ \d{4}$/, datum[0].slice(0, 4) === datum.at(-1).slice(0, 4) ? '' : '$&')} och ${skrivDatum(datum.at(-1))}`
 
   // Samma urval som /liftkortspriser: bara priser vi kan stå för.
   const rader = orter
@@ -125,7 +131,7 @@ export default async function Liftkortsindex() {
   // mycket (LIFTKORT med km null). De har pris men ingen rad per km, och
   // det ska stå varför, så att färre rader än orter inte ser ut som ett fel.
   const utanKm = rader
-    .filter((r) => r.kort && !r.perKm)
+    .filter((r) => !r.perKm)
     .sort((a, b) => a.ort.name.localeCompare(b.ort.name, 'sv'))
   const procent = (del, hel) => Math.round((1 - del / hel) * 100)
 
@@ -183,8 +189,8 @@ export default async function Liftkortsindex() {
 
         <p style={{ ...brod, margin: '0 0 14px' }}>
           Vad en veckas liftkort kostar i kronor på {rader.length} skidorter i Sverige, Norge,
-          Finland, Alperna och Andorra. Varje pris är hämtat ur ortens egen prislista och gäller
-          vuxen, sex dagar i följd från lördag 27 februari 2027, Stockholms sportlov. {pristypRegel(orter)}
+          Finland, Alperna och Andorra. Varje pris är hämtat ur ortens egen prislista{lastSpann ? `, ${lastSpann},` : ''} och gäller
+          vuxen, sex dagar i följd från lördag 27 februari 2027, vecka 9 (sportlov i bl.a. Stockholm och Västerås). {pristypRegel(orter)}
         </p>
         <p style={{ ...brod, fontSize: 14, margin: '0 0 34px', color: 'rgba(255,255,255,0.55)' }}>
           Omräknat mot ECB:s kurs den {skrivDatum(kurser.datum)}. Alperna är {alper.length} orter i
@@ -216,7 +222,7 @@ export default async function Liftkortsindex() {
               {perKm.length} av de {rader.length} orterna står här.{' '}
               {utanKm.map((r) => r.ort.name).join(', ').replace(/, ([^,]*)$/, ' och $1')}{' '}
               saknas, eftersom deras kort gäller flera områden som inte hänger
-              ihop med lift.
+              ihop med lift. Ett pris per kilometer blir då missvisande.
             </p>
           )}
           <div style={{ ...kort, overflowX: 'auto' }}>

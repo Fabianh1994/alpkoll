@@ -33,7 +33,7 @@ import { VAR_BO } from '../../../lib/varbo'
 import { sasongenFor } from '../../../lib/sasongen'
 import Sasongen from './Sasongen'
 import Familjeraknare from './Familjeraknare'
-import { andraVeckor } from '../../../lib/liftkortsveckor'
+import { andraVeckor, barnVeckopris, VECKA_SAKNAS, VECKOR, veckopris } from '../../../lib/liftkortsveckor'
 
 // Ortsidorna genereras statiskt vid bygget och byggs om en gång i timmen.
 // Möjligt först sedan rotlayouten slutade läsa request-headers (se lib/lang.js).
@@ -208,7 +208,7 @@ export default async function ResortPage({ params }) {
   // (Fabians val 2026-12-08: ordinarie för alla, förköp bredvid).
   const fk = prisAttVisa ? forkop(resort) : null
   const forkopRad = fk
-    ? `På nätet senast ${dagOchManad(fk.senast)}: ${pris(fk.vecka, valuta, kurser).kr}${fk.dag ? `, dagskort ${pris(fk.dag, valuta, kurser).kr}` : ''}.`
+    ? `Samma vecka köpt på nätet senast ${dagOchManad(fk.senast)}: ${pris(fk.vecka, valuta, kurser).kr}${fk.dag ? `, dagskort ${pris(fk.dag, valuta, kurser).kr}` : ''}.`
     : null
 
   // Barnens pris och ortens egen köpsida: det föräldrarna i granskningen
@@ -250,6 +250,12 @@ export default async function ResortPage({ params }) {
     senior: senior?.pris != null && !senior.ingen ? { fran: senior.fran, pris: kronorTal(senior.pris, valuta, kurser) } : null,
     natet: fk?.barn ? { vuxen: kronorTal(fk.vecka, valuta, kurser), barn: kronorTal(fk.barn, valuta, kurser), senast: dagOchManad(fk.senast) } : null,
     ca: valuta !== 'SEK',
+    veckor: VECKOR.map((v, i) => {
+      const vx = veckopris(resort, i)
+      const bx = barnVeckopris(resort, i, barn.pris)
+      return { namn: v.namn, vecka: v.vecka, lov: v.lov || null, vuxen: vx == null ? null : kronorTal(vx, valuta, kurser), barn: bx == null ? null : kronorTal(bx, valuta, kurser) }
+    }),
+    saknas: VECKA_SAKNAS[resort.slug] || null,
   } : null
   const veckorRad = prisAttVisa ? andraVeckor(resort, (b) => pris(b, valuta, kurser).kr) : null
   // Paketresenären i granskningen visste inte om kortet ingick (2026-12-08).

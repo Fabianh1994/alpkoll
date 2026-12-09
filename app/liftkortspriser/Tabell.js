@@ -73,19 +73,22 @@ function varde(rad, nyckel, vi) {
     case 'perDag': return veckansTal(rad, vi)
     case 'km': return rad.km
     case 'perKm': return perKmFor(rad, vi)
-    case 'barn': return rad.barnTal ?? null
+    case 'barn': return vi === 3 ? (rad.barnTal ?? null) : null
     default: return null
   }
 }
+
+// Barnets pris den valda veckan, eller null. Stort-raderna saknar barnVeckor.
+const barnKr = (r, vi) => (r.barnVeckor ? r.barnVeckor[vi] : vi === 3 ? r.barn?.pris?.kr : null)
 
 // På mobilen ryms bara ort, sex dagar och per km. Resten står under namnet.
 function detaljer(r, vi = 3) {
   return [
     vi === 3 && r.forkop && `På nätet i förväg ${r.forkop.kr}`,
     r.natpris && 'pris på nätet',
-    r.dag && `Dagskort ${r.dag.kr}`,
-    r.barn && `Barn ${r.barn.alder} ${r.barn.pris.kr}`,
-    r.barn?.senior,
+    vi === 3 && r.dag && `Dagskort ${r.dag.kr}`,
+    r.barn && barnKr(r, vi) && `Barn ${r.barn.alder} ${barnKr(r, vi)}`,
+    r.barn && barnKr(r, vi) && r.barn.senior,
     r.barn?.gratis,
     r.kmText,
     r.sasong && r.sasong !== '26/27' && `pris ${r.sasong}`,
@@ -198,8 +201,8 @@ export default function Tabell({ rader, pristyp, veckor = [] }) {
         </p>
       )}
       <p style={{ ...underrad, fontSize: 12.5, lineHeight: 1.6, margin: '0 0 12px' }}>
-        {pristyp}{vi !== REFERENS ? ' Dagskort, barn och senior gäller sportlovsveckan 27 februari.' : ''}{' '}
-        Priser med <b style={{ fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>ca</b> är omräknade till kronor. Streck under Per km: kortet gäller flera områden som inte hänger ihop med lift, så vi räknar inte per km.
+        {pristyp}{vi !== REFERENS ? ' Dagskort och pris på nätet i förväg visas bara för vecka 9. Barnpriset står där vi vet det för veckan.' : ''}{' '}
+        Priser med <b style={{ fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>ca</b> är omräknade till kronor. Streck under Per km: kortet gäller flera områden som man inte kan åka mellan med lift, så ett pris per kilometer blir missvisande.
       </p>
 
       <div style={{ ...kort, overflowX: 'auto', marginBottom: 18 }}>
@@ -253,7 +256,7 @@ export default function Tabell({ rader, pristyp, veckor = [] }) {
                     <div style={underrad}>{rad.land}{rad.kortnamn ? ` · ${rad.kortnamn}` : ''}</div>
                     <div className="lk-mobil" style={underrad}>{detaljer(rad, vi)}</div>
                   </td>
-                  <td className="lk-dold" style={siffra}>{rad.dag ? rad.dag.kr : '—'}</td>
+                  <td className="lk-dold" style={siffra}>{vi === REFERENS && rad.dag ? rad.dag.kr : '—'}</td>
                   <td style={{ ...siffra, color: '#f0ece4' }}>
                     {rad.veckor?.[vi] ? <>
                       <div style={{ fontSize: 15, fontWeight: 600 }}>{rad.veckor[vi].kr}</div>
@@ -267,8 +270,8 @@ export default function Tabell({ rader, pristyp, veckor = [] }) {
                   </td>
                   <td className="lk-dold" style={siffra}>{perDagFor(rad, vi) ? krTal(perDagFor(rad, vi)) : '—'}</td>
                   <td className="lk-dold" style={siffra}>
-                    {rad.barn ? <>
-                      {rad.barn.pris.kr}<div style={underrad}>{rad.barn.alder}</div>
+                    {rad.barn && barnKr(rad, vi) ? <>
+                      {barnKr(rad, vi)}<div style={underrad}>{rad.barn.alder}</div>
                       {rad.barn.gratis && <div style={underrad}>{rad.barn.gratis}</div>}
                       {rad.barn.senior && <div style={underrad}>{rad.barn.senior}</div>}
                     </> : '—'}

@@ -132,7 +132,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
     setTyp(t)
     setRortSallskap(true)
     if (t !== 'familj') setBarn(0)
-    if (t !== 'senior' && t !== 'familj') setSeniorer(0)
+    if (t !== 'senior') setSeniorer(0)
     if (t === 'en') setAntal(1)
     else if (t === 'tva') setAntal(2)
     else if (t === 'gang') setAntal(antal - barn >= 3 ? antal - barn : 4)

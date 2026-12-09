@@ -43,7 +43,7 @@ function Raknare({ etikett, varde, satt, min = 0, max = 8 }) {
  * till, pris } · gratis: ålder under vilken barn åker gratis · senior:
  * { fran, pris } eller null · natet: { vuxen, barn, senast } eller null.
  */
-export default function Familjeraknare({ vuxen: vuxen9, barn: barn9, gratis, senior: senior9, natet: natet9, ca, veckor = [], saknas, vi = 3 }) {
+export default function Familjeraknare({ vuxen: vuxen9, barn: barn9, gratis, senior: senior9, natet: natet9, ca, veckor = [], saknas, vi = 3, utanRubrik = false }) {
   const [vuxna, setVuxna] = useState(2)
   const [seniorer, setSeniorer] = useState(0)
   const [aldrar, setAldrar] = useState([8, 12])
@@ -89,7 +89,7 @@ export default function Familjeraknare({ vuxen: vuxen9, barn: barn9, gratis, sen
 
   return (
     <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 8, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-      <div style={{ fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600, color: '#f0ece4', marginBottom: 4 }}>Räkna på ert sällskap</div>
+      {utanRubrik ? null : <div style={{ fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600, color: '#f0ece4', marginBottom: 4 }}>Räkna på ert sällskap</div>}
       <Raknare etikett="Vuxna" varde={vuxna} satt={setVuxna} />
       {senior9 ? <Raknare etikett={`Senior, från ${senior9.fran} år`} varde={seniorer} satt={setSeniorer} /> : null}
       {aldrar.map((a, i) => (

@@ -51,15 +51,26 @@ export default function Liftkortsruta({ veckor, start, utanVecka = false, typ, v
         </div>
       </div>
       <div style={{ background: 'rgba(212,165,116,0.05)', border: '1px solid rgba(212,165,116,0.1)', borderRadius: 8, padding: '12px 16px' }}>
-        <div style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(255,255,255,0.57)', lineHeight: 1.6 }}>
-          {utanVecka ? 'Vuxen, sex dagar, priset som gäller nu.' : `Start lördag ${v.datum}, vecka ${v.vecka}${v.lov ? ` (${v.lov})` : ''}.`} {typ}
-          {!v.sexDagar && v.saknas && v.saknas !== veckorRad ? <><br />{v.saknas}</> : null}
-          {v.barnRad ? <><br />{v.barnRad}</> : null}
-          {veckorRad ? <><br />{veckorRad}</> : null}
-          {paketRad ? <><br />{paketRad}</> : null}
-          {lastRad ? <><br />{lastRad}</> : null}
-          {raknare ? <Familjeraknare {...raknare} vi={vi} /> : null}
-          {children}
+        <div style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(255,255,255,0.7)', lineHeight: 1.6 }}>
+          {/* Fabian 2026-12-09: "lite för mycket info direkt". Synligt är
+              bara barnpriset; resten fälls ut. */}
+          {v.sexDagar ? v.barnRad : (v.saknas || veckorRad)}
+          {raknare ? (
+            <details style={{ marginTop: 8 }}>
+              <summary style={{ cursor: 'pointer', color: '#D4A574' }}>Räkna på ert sällskap</summary>
+              <Familjeraknare {...raknare} vi={vi} utanRubrik />
+            </details>
+          ) : null}
+          <details style={{ marginTop: 6 }}>
+            <summary style={{ cursor: 'pointer', color: 'rgba(255,255,255,0.7)' }}>Mer om priset</summary>
+            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.57)', marginTop: 6 }}>
+              {utanVecka ? 'Vuxen, sex dagar, priset som gäller nu.' : `Start lördag ${v.datum}, vecka ${v.vecka}${v.lov ? ` (${v.lov})` : ''}.`} {typ}
+              {veckorRad && v.sexDagar ? <><br />{veckorRad}</> : null}
+              {paketRad ? <><br />{paketRad}</> : null}
+              {lastRad ? <><br />{lastRad}</> : null}
+            </div>
+          </details>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.57)' }}>{children}</div>
         </div>
       </div>
     </>

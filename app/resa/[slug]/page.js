@@ -35,7 +35,7 @@ export async function generateMetadata({ params }) {
   // Med ett handskrivet svar överst heter sidan som folk söker: "buss till
   // sälen", "flyg till sälen", "stockholm sälen" (lib/tasigdit.js).
   const titel = svar
-    ? `Till ${r.name} från Stockholm, Göteborg och Malmö: bil, buss, tåg och flyg | Alpkoll`
+    ? `Buss, tåg och flyg till ${r.name} från Stockholm, Göteborg och Malmö | Alpkoll`
     : `Resan till ${r.name} dörr till dörr: bil, tåg och flyg | Alpkoll`
   const beskrivning = svar
     ? `Restid, pris och vilka dagar det går till ${r.name} med bil, buss, tåg och flyg från Stockholm, Göteborg och Malmö. Räkna sedan resan från din egen adress.`

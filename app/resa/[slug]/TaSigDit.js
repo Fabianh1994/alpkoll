@@ -49,13 +49,13 @@ function Korten({ data, namn }) {
         {data.stader.map((st, i) => (
           <span key={st.stad}>
             {i > 0 && (i === data.stader.length - 1 ? ' eller ' : ', ')}
-            <a href={`#fran-${st.stad.toLowerCase()}`} style={{ color: ACCENT, textDecoration: 'none' }}>{st.stad}</a>
+            <a href={`#fran-${st.id}`} style={{ color: ACCENT, textDecoration: 'none' }}>{st.stad}</a>
           </span>
         ))}
       </p>
       <div className="tasig-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 14 }}>
         {data.stader.map((st) => (
-          <article key={st.stad} id={`fran-${st.stad.toLowerCase()}`} style={{ scrollMarginTop: 90, background: KORT, borderRadius: 14, padding: '18px 18px 8px' }}>
+          <article key={st.stad} id={`fran-${st.id}`} style={{ scrollMarginTop: 90, background: KORT, borderRadius: 14, padding: '18px 18px 8px' }}>
             <h2 style={{ ...rubrik, fontSize: 26, marginBottom: 6 }}>Från {st.stad} till {namn}</h2>
             <p style={{ ...brod, color: TEXT, fontSize: 15.5, marginBottom: 10 }}>{st.svar}</p>
             <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>

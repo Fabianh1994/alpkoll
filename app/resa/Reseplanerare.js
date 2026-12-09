@@ -46,13 +46,14 @@ const SALLSKAP = [
 ]
 
 /** Ett antal med minus och plus, stora nog för tummen. */
-function Raknare({ etikett, value, min, max, onChange }) {
+function Raknare({ id, etikett, value, min, max, onChange }) {
+  // aria-disabled i stället för disabled, så att fokus stannar på knappen vid gränsen.
   return (
-    <div className="resa-raknare" role="group" aria-label={etikett}>
-      <span>{etikett}</span>
-      <button type="button" aria-label={`Färre, ${etikett.toLowerCase()}`} disabled={value <= min} onClick={() => onChange(value - 1)}>–</button>
+    <div className="resa-raknare" role="group" aria-labelledby={id}>
+      <span id={id}>{etikett}</span>
+      <button type="button" aria-label="Färre" aria-disabled={value <= min} onClick={() => value > min && onChange(value - 1)}>–</button>
       <output aria-live="polite">{value}</output>
-      <button type="button" aria-label={`Fler, ${etikett.toLowerCase()}`} disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
+      <button type="button" aria-label="Fler" aria-disabled={value >= max} onClick={() => value < max && onChange(value + 1)}>+</button>
     </div>
   )
 }
@@ -125,15 +126,18 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
   const harledd = barn > 0 ? 'familj' : seniorer > 0 ? 'senior' : antal === 1 ? 'en' : antal === 2 ? 'tva' : 'gang'
   const [typVal, setTyp] = useState(null)
   const typ = typVal ?? harledd
+  // Sällskapet skrivs i adressen så fort läsaren ändrar det, så att en omladdning stämmer.
+  const [rortSallskap, setRortSallskap] = useState(false)
   const valjTyp = (t) => {
     setTyp(t)
+    setRortSallskap(true)
     if (t !== 'familj') setBarn(0)
-    if (t !== 'senior') setSeniorer(0)
+    if (t !== 'senior' && t !== 'familj') setSeniorer(0)
     if (t === 'en') setAntal(1)
     else if (t === 'tva') setAntal(2)
     else if (t === 'gang') setAntal(antal - barn >= 3 ? antal - barn : 4)
-    else if (t === 'familj') { if (!barn) { setAntal(4); setBarn(2) } setUnga(false) }
-    else if (t === 'senior') { const n = antal - barn || 2; setAntal(n); setSeniorer(n) }
+    else if (t === 'familj') { if (!barn) { setAntal(4); setBarn(2) } }
+    else if (t === 'senior') { const n = Math.max(1, antal - barn); setAntal(n); setSeniorer(n) }
   }
   const [flerVal, setFlerVal] = useState(false)
   // Efter sökningen fälls formuläret ihop till en rad, och detaljerna under svaret.
@@ -171,11 +175,11 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
   // Ändras sällskapet efter sökningen följer adressen med, så att en
   // omladdning visar samma antal som sidan nyss visade.
   useEffect(() => {
-    if (!sokt) return
+    if (!sokt && !rortSallskap) return
     skrivParam('antal', String(antal))
     skrivParam('barn', barn ? String(barn) : null)
     skrivParam('alder', alderKlar ? alderKlar.join('.') : null)
-  }, [sokt, antal, barn, alderKlar])
+  }, [sokt, rortSallskap, antal, barn, alderKlar])
   const anvandarenValde = useRef(false)
   // Färdsättet i en delad länk visas när det är klart.
   const lankSatt = useRef(null)
@@ -713,7 +717,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
 
         <div className="resa-falt-rad resa-tid" style={{ marginTop: 14 }}>
           <div className="resa-falt resa-datumfalt">
-            <span style={etikett} id="resa-datum-etikett">Vecka</span>
+            <span style={etikett} id="resa-datum-etikett">Datum</span>
             <button type="button" className="resa-input resa-datumknapp" ref={datumKnapp} aria-labelledby="resa-datum-etikett resa-datum-text" aria-haspopup="dialog" aria-expanded={kalender} onClick={() => setKalender((k) => !k)}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={ACCENT} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
               <span id="resa-datum-text" style={datumValt ? undefined : { color: ACCENT }}>{datumValt ? datumSpann(datum, hemDatum) : 'Välj datum'}</span>
@@ -737,18 +741,24 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
           )}
           <div className="resa-sallskap">
             <span style={etikett} id="resa-vilka">Vilka åker?</span>
-            <div className="resa-chips" role="group" aria-labelledby="resa-vilka">
+            <div className="resa-chips" role="radiogroup" aria-labelledby="resa-vilka">
               {SALLSKAP.map((x) => (
-                <button type="button" key={x.id} className="resa-chip" aria-pressed={typ === x.id} onClick={() => valjTyp(x.id)}>{x.namn}</button>
+                <button type="button" role="radio" key={x.id} className="resa-chip" aria-checked={typ === x.id} onClick={() => valjTyp(x.id)}>{x.namn}</button>
               ))}
             </div>
             <div className="resa-foljd">
-              {typ === 'gang' && <Raknare etikett="Hur många" value={antal} min={3} max={9} onChange={setAntal} />}
-              {typ === 'senior' && <Raknare etikett="Hur många" value={antal} min={1} max={9} onChange={(n) => { setAntal(n); setSeniorer(n) }} />}
+              {typ === 'gang' && <Raknare id="resa-r-gang" etikett="Hur många" value={antal} min={3} max={9} onChange={(n) => { setRortSallskap(true); setAntal(n) }} />}
+              {typ === 'senior' && (
+                <>
+                  <Raknare id="resa-r-alla" etikett="Hur många" value={antal} min={1} max={9} onChange={(n) => { setRortSallskap(true); setAntal(n); setSeniorer(Math.min(seniorer, n) || n) }} />
+                  {antal > 1 && <Raknare id="resa-r-sen" etikett="Varav 65+" value={seniorer} min={1} max={antal} onChange={(n) => { setRortSallskap(true); setSeniorer(n) }} />}
+                </>
+              )}
               {typ === 'familj' && (
                 <>
-                  <Raknare etikett="Vuxna" value={antal - barn} min={1} max={9 - barn} onChange={(n) => setAntal(n + barn)} />
-                  <Raknare etikett="Barn 2–11 år" value={barn} min={1} max={9 - (antal - barn)} onChange={(n) => { setAntal(antal - barn + n); setBarn(n) }} />
+                  <Raknare id="resa-r-vuxna" etikett="Vuxna" value={antal - barn} min={1} max={9 - barn} onChange={(n) => { setRortSallskap(true); setAntal(n + barn); if (seniorer > n) setSeniorer(n) }} />
+                  <Raknare id="resa-r-barn" etikett="Barn 2–11 år" value={barn} min={1} max={9 - (antal - barn)} onChange={(n) => { setRortSallskap(true); setAntal(antal - barn + n); setBarn(n) }} />
+                  {seniorer > 0 && <Raknare id="resa-r-fsen" etikett="Varav 65+" value={seniorer} min={0} max={antal - barn} onChange={(n) => { setRortSallskap(true); setSeniorer(n) }} />}
                 </>
               )}
             </div>
@@ -763,10 +773,10 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
               </div>
             )}
             <div className="resa-chips">
-              {['en', 'tva', 'gang'].includes(typ) && (
-                <button type="button" className="resa-chip" aria-pressed={unga} onClick={() => setUnga(!unga)}>{unga ? '✓ ' : ''}{antal === 1 ? 'Jag är under 26' : typ === 'tva' ? 'Båda under 26' : 'Alla under 26'}</button>
+              {typ !== 'senior' && (
+                <button type="button" className="resa-chip" aria-pressed={unga} onClick={() => setUnga(!unga)}>{unga && <span aria-hidden="true">✓ </span>}{antal === 1 ? 'Jag är under 26' : typ === 'tva' ? 'Båda under 26' : typ === 'familj' ? 'De vuxna är under 26' : 'Alla under 26'}</button>
               )}
-              <button type="button" className="resa-chip" aria-pressed={harBil} onClick={() => setHarBil(!harBil)}>{harBil ? '✓ ' : ''}{antal === 1 ? 'Jag har bil' : 'Vi har bil'}</button>
+              <button type="button" className="resa-chip" aria-pressed={harBil} onClick={() => setHarBil(!harBil)}>{harBil && <span aria-hidden="true">✓ </span>}{antal === 1 ? 'Jag har bil' : 'Vi har bil'}</button>
             </div>
           </div>
           <div className="resa-fler">
@@ -786,7 +796,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
                 />
               </div>
                 {!visaStuga && (
-                  <button type="button" className="resa-lank" onClick={() => setVisaStuga(true)}>
+                  <button type="button" className="resa-lank" onClick={() => { setVisaStuga(true); setTimeout(() => { const e = document.getElementById('resa-stuga'); e?.scrollIntoView({ block: 'center' }); e?.focus() }, 50) }}>
                     + Lägg till stugans eller hotellets adress
                   </button>
                 )}
@@ -2582,14 +2592,14 @@ export const CSS = VALJ_CSS + `
 .resa-sallskap { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; }
 .resa-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .resa-chip { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); background: #121110; color: #f0ece4; font-family: var(--font-body); font-size: 16px; cursor: pointer; }
-.resa-chip[aria-pressed="true"] { border-color: #D4A574; color: #D4A574; }
+.resa-chip[aria-pressed="true"], .resa-chip[aria-checked="true"] { border-color: #D4A574; color: #D4A574; }
 .resa-chip:focus-visible, .resa-raknare button:focus-visible { outline: 2px solid #D4A574; outline-offset: 2px; }
 .resa-foljd { display: flex; flex-wrap: wrap; gap: 10px 24px; }
 .resa-foljd:empty { display: none; }
 .resa-raknare { display: flex; align-items: center; gap: 10px; font-family: var(--font-body); font-size: 16px; color: #f0ece4; }
 .resa-raknare span { min-width: 92px; }
 .resa-raknare button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.14); background: #121110; color: #D4A574; font-size: 20px; cursor: pointer; }
-.resa-raknare button:disabled { opacity: .35; cursor: default; }
+.resa-raknare button[aria-disabled="true"] { opacity: .35; cursor: default; }
 .resa-raknare output { min-width: 22px; text-align: center; font-weight: 700; font-size: 18px; }
 .resa-alder { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .resa-fler { grid-column: 1 / -1; }

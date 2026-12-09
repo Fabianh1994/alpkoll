@@ -7,7 +7,6 @@ import { land } from '../../lib/countries'
 import { arNordisk } from '../../lib/jamfor'
 import { pris, kronorTal } from '../../lib/pris'
 import { hamtaKurser, skrivDatum } from '../../lib/valuta'
-import { KONTAKT } from '../../lib/kontakt'
 import { getPrisLast } from '../../lib/prislast'
 import { DEFINITION, forkop, pristypRegel, PRISTYP_NATET, VERIFIERADE, LIFTKORT, harPris, kortKm, perKmKm } from '../../lib/liftkortspriser'
 
@@ -194,8 +193,7 @@ export default async function Liftkortsindex() {
         </p>
         <p style={{ ...brod, fontSize: 14, margin: '0 0 34px', color: 'rgba(255,255,255,0.55)' }}>
           Omräknat mot ECB:s kurs den {skrivDatum(kurser.datum)}. Alperna är {alper.length} orter i
-          Österrike, Frankrike, Schweiz och Italien; Andorra räknas inte dit. Fritt att citera med länk till
-          alpkoll.se/liftkortsindex. Frågor: <a href={`mailto:${KONTAKT}`} style={{ color: ACCENT, textDecoration: 'none' }}>{KONTAKT}</a>.
+          Österrike, Frankrike, Schweiz och Italien; Andorra räknas inte dit.
         </p>
 
         <section style={{ marginBottom: 44 }}>

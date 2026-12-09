@@ -21,7 +21,7 @@ const rubrik = { fontFamily: 'var(--font-heading)', fontWeight: 400, letterSpaci
 const brod = { fontFamily: 'var(--font-body)', color: MATT, lineHeight: 1.6, margin: 0 }
 const lankStil = { color: ACCENT, textDecoration: 'none', fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 14.5, display: 'inline-block', padding: '8px 0' }
 
-function Rad({ s, slug }) {
+function Rad({ s, slug, stad }) {
   return (
     <li style={{ display: 'grid', gridTemplateColumns: '22px 1fr', gap: '0 12px', padding: '10px 0 4px', borderTop: `1px solid ${LINJE}` }}>
       <span style={{ paddingTop: 2 }}><Ikon satt={s.typ} farg={ACCENT} storlek={18} /></span>
@@ -34,7 +34,7 @@ function Rad({ s, slug }) {
         <p style={{ ...brod, fontSize: 14.5 }}>{s.detalj}</p>
         {s.nackdel && <p style={{ ...brod, fontSize: 14.5, color: SVAG }}>{s.nackdel}</p>}
         {s.lank && (
-          <Partnerlank partner="direkt" sid={`tasigdit-${s.typ}-${slug}`} sok={{ url: s.lank.url }} markning={null} style={lankStil}>
+          <Partnerlank partner="direkt" sid={`tasigdit-${stad}-${s.lank.id || s.typ}-${slug}`} sok={{ url: s.lank.url }} markning={null} style={lankStil}>
             {s.lank.text} ›
           </Partnerlank>
         )}
@@ -88,7 +88,7 @@ export default function TaSigDit({ data, namn, slug, varBo }) {
             <h2 style={{ ...rubrik, fontSize: 26, marginBottom: 6 }}>Från {st.stad} till {namn}</h2>
             <p style={{ ...brod, color: TEXT, fontSize: 15.5, marginBottom: 10 }}>{st.svar}</p>
             <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-              {st.satt.map((s) => <Rad key={s.rubrik} s={s} slug={slug} />)}
+              {st.satt.map((s) => <Rad key={s.rubrik} s={s} slug={slug} stad={st.id} />)}
             </ul>
           </article>
         ))}

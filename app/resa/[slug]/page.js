@@ -12,8 +12,6 @@ import { kronorTal } from '../../../lib/pris'
 import { getOrtbilder } from '../../../lib/ortbilder'
 import { kreditering } from '../../../lib/kreditering'
 import { farOptimeras } from '../../../lib/images'
-import { taSigDit } from '../../../lib/tasigdit'
-import TaSigDit from './TaSigDit'
 
 // Resan dörr till dörr till en ort: din adress in, bil, tåg och flyg ut,
 // ritat på kartan längs de riktiga vägarna. Planeraren själv är en
@@ -31,15 +29,8 @@ export async function generateMetadata({ params }) {
   const r = await getResort(slug)
   if (!r) return {}
   const adress = `${SITE_URL}/resa/${slug}`
-  const svar = taSigDit(slug)
-  // Med ett handskrivet svar överst heter sidan som folk söker: "buss till
-  // sälen", "flyg till sälen", "stockholm sälen" (lib/tasigdit.js).
-  const titel = svar
-    ? `Buss, tåg och flyg till ${r.name} från Stockholm, Göteborg och Malmö | Alpkoll`
-    : `Resan till ${r.name} dörr till dörr: bil, tåg och flyg | Alpkoll`
-  const beskrivning = svar
-    ? `Restid, pris och vilka dagar det går till ${r.name} med bil, buss, tåg och flyg från Stockholm, Göteborg och Malmö. Räkna sedan resan från din egen adress.`
-    : `Skriv din adress och se hela resan till ${r.name} på kartan: bilvägen med pauser, tåg och buss med byten, och flyg med vägen till flygplatsen och transfern.`
+  const titel = `Resan till ${r.name} dörr till dörr: bil, tåg och flyg | Alpkoll`
+  const beskrivning = `Skriv din adress och se hela resan till ${r.name} på kartan: bilvägen med pauser, tåg och buss med byten, och flyg med vägen till flygplatsen och transfern.`
   return {
     title: titel,
     description: beskrivning,
@@ -68,7 +59,6 @@ export default async function ResaSida({ params }) {
   const hjalte = bilder[0]?.position === 0 && bilder[0].url === r.image_url ? bilder[0] : null
   const kredit = hjalte ? kreditering(hjalte) : null
   if (hjalte && kredit && farOptimeras(hjalte.url)) ort.bild = { url: hjalte.url, alt: hjalte.alt || r.name, kredit, kalla: hjalte.source_page || null }
-  const svar = taSigDit(r.slug)
   const kurser = await hamtaKurser()
   // Veckokortet, bara där vi kan stå för priset (lib/liftkortspriser.js).
   const veckokort = harPris(r) ? kronorTal(r.lift_pass_week_eur, r.lift_pass_currency || 'EUR', kurser) : null
@@ -82,23 +72,13 @@ export default async function ResaSida({ params }) {
           <Link href={`/resort/${r.slug}`} style={{ color: '#D4A574', textDecoration: 'none' }}>{r.name}</Link> · Resan dit
         </p>
         <h1 style={{ fontFamily: 'var(--font-heading)', fontWeight: 400, fontSize: 'clamp(38px, 6vw, 64px)', letterSpacing: '0.03em', lineHeight: 1, margin: '0 0 12px' }}>
-          {svar ? `Så tar du dig till ${r.name}` : `Resan till ${r.name}`}
+          Resan till {r.name}
         </h1>
-        {svar ? (
-          <TaSigDit data={svar} namn={r.name} />
-        ) : null}
-        <div id="planera" style={{ scrollMarginTop: 90 }}>
-          {svar && (
-            <h2 style={{ fontFamily: 'var(--font-heading)', fontWeight: 400, fontSize: 'clamp(26px, 3.6vw, 34px)', letterSpacing: '0.03em', margin: '0 0 8px' }}>
-              Räkna från din adress
-            </h2>
-          )}
-          <p className="resa-ingress" style={{ fontFamily: 'var(--font-body)', fontSize: 'clamp(15px, 2vw, 17px)', lineHeight: 1.65, color: 'rgba(240,236,228,0.68)', maxWidth: 640, margin: '0 0 26px' }}>
+        <p className="resa-ingress" style={{ fontFamily: 'var(--font-body)', fontSize: 'clamp(15px, 2vw, 17px)', lineHeight: 1.65, color: 'rgba(240,236,228,0.68)', maxWidth: 640, margin: '0 0 26px' }}>
           Skriv var du bor, så visas resan dörr till dörr med bil, tåg och flyg, sida vid sida och ritad på kartan.
         </p>
 
-          <Reseplanerare ort={ort} kurser={kurser} boende={boende} />
-        </div>
+        <Reseplanerare ort={ort} kurser={kurser} boende={boende} />
 
 
         <p style={{ fontFamily: 'var(--font-body)', fontSize: 13.5, lineHeight: 1.7, color: 'rgba(240,236,228,0.55)', margin: '28px 0 0', maxWidth: 760 }}>

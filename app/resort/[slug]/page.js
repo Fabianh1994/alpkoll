@@ -31,6 +31,7 @@ import Partnerlank from '../../Partnerlank'
 import { VAR_BO } from '../../../lib/varbo'
 import { sasongenFor } from '../../../lib/sasongen'
 import Sasongen from './Sasongen'
+import { taSigDit } from '../../../lib/tasigdit'
 
 // Ortsidorna genereras statiskt vid bygget och byggs om en gång i timmen.
 // Möjligt först sedan rotlayouten slutade läsa request-headers (se lib/lang.js).
@@ -819,6 +820,11 @@ export default async function ResortPage({ params }) {
                       <Link href="/nattaget-till-alperna" style={{ color: '#D4A574', textDecoration: 'none' }}>Tider och orter →</Link>
                     </p>
                   </div>
+                )}
+                {taSigDit(resort.slug) && (
+                  <p style={{ fontFamily: 'var(--font-body)', fontSize: 15, margin: '0 0 14px' }}>
+                    <Link href={taSigDit(resort.slug).path} style={{ color: '#D4A574', textDecoration: 'none', fontWeight: 600 }}>Så tar du dig till {resort.name} med bil, tåg, buss och flyg ›</Link>
+                  </p>
                 )}
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                   <a href={mapsUrl} target="_blank" rel="noopener noreferrer" style={{ fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 500, color: 'rgba(255,255,255,0.61)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 6, padding: '9px 16px', textDecoration: 'none', letterSpacing: '0.04em' }}>Visa på Google Maps →</a>

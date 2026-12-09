@@ -21,13 +21,13 @@ const varde = { fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 500, c
  * ("3 439 kr", "ca 4 300 kr (385 €)") och null betyder att vi inte vet.
  * start: veckan som visas först. typ: "Ordinarie pris, ...".
  */
-export default function Liftkortsruta({ veckor, start, typ, veckorRad, paketRad, lastRad, raknare, children }) {
+export default function Liftkortsruta({ veckor, start, utanVecka = false, typ, veckorRad, paketRad, lastRad, raknare, children }) {
   const [vi, setVi] = useState(start)
   const v = veckor[vi]
 
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10, flexWrap: 'wrap' }}>
+      {utanVecka ? null : <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10, flexWrap: 'wrap' }}>
         <label htmlFor="lk-vecka" style={{ fontFamily: 'var(--font-body)', fontSize: 13.5, color: 'rgba(255,255,255,0.8)' }}>Vecka ni åker, start lördag</label>
         <select id="lk-vecka" value={vi} onChange={(e) => setVi(Number(e.target.value))} style={{
           height: 34, borderRadius: 8, border: '1px solid rgba(255,255,255,0.14)', background: '#1c1a17',
@@ -35,7 +35,7 @@ export default function Liftkortsruta({ veckor, start, typ, veckorRad, paketRad,
         }}>
           {veckor.map((w, i) => <option key={w.namn} value={i}>{w.namn}, v{w.vecka}</option>)}
         </select>
-      </div>
+      </div>}
       <div style={{ display: 'grid', gridTemplateColumns: v.dagskort ? '1fr 1fr' : '1fr', gap: 10, marginBottom: 16 }}>
         {v.dagskort ? (
           <div style={ruta}><div style={etikett}>Dagskort</div><div style={varde}>{v.dagskort}</div></div>
@@ -52,7 +52,7 @@ export default function Liftkortsruta({ veckor, start, typ, veckorRad, paketRad,
       </div>
       <div style={{ background: 'rgba(212,165,116,0.05)', border: '1px solid rgba(212,165,116,0.1)', borderRadius: 8, padding: '12px 16px' }}>
         <div style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(255,255,255,0.57)', lineHeight: 1.6 }}>
-          Start lördag {v.datum}, vecka {v.vecka}{v.lov ? ` (${v.lov})` : ''}. {typ}
+          {utanVecka ? 'Vuxen, sex dagar, priset som gäller nu.' : `Start lördag ${v.datum}, vecka ${v.vecka}${v.lov ? ` (${v.lov})` : ''}.`} {typ}
           {!v.sexDagar && v.saknas && v.saknas !== veckorRad ? <><br />{v.saknas}</> : null}
           {v.barnRad ? <><br />{v.barnRad}</> : null}
           {veckorRad ? <><br />{veckorRad}</> : null}

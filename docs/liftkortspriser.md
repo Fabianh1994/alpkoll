@@ -32,7 +32,7 @@ så kvoten vecka/dag kollapsade — spannet är 2,19–7,00 och tolv av trettio
 ligger under fyra dagar. skiresort.com publicerar bara dagspris, så
 veckopriset måste hämtas från ortens egen sida. Beslut av Fabian 2026-08-12.
 
-Definition: vuxen, sexdagarskort. I Norden förköpspriset på nätet, i Alperna och Andorra listpriset (beslut av Fabian 2026-12-08, migration 064; före det: ordinarie pris, ej onlinerabatt, utom SkiStar).
+Definition: vuxen, sexdagarskort, ordinarie pris för alla orter. Förköpspriset på nätet står bredvid i `VERIFIERADE[slug].forkop` (beslut av Fabian 2026-12-08 kl. 14, migration 064; det ersatte samma dags beslut om förköpspris i Norden). Voss, Geilo, Hafjell och Engelberg säljer bara på nätet och visar det priset.
 Referensveckor 2027: v2 (9–16 jan), v9 (27 feb–6 mar, sportlov), v13 (27 mar–3 apr).
 Huvudtal = v9. Dynamiska priser fångade 2026-08-12 för startdag 2027-03-01.
 Sedan omgång 5 läses dynamiska priser för start lördag 2027-02-27, regeln
@@ -53,11 +53,11 @@ nedan.
 | val-thorens | EUR | 84,20 | **421** | 5,00 | 26/27 | Les 3 Vallées. Fast pris från 19.12.26; lördagar 67,30 för en dag |
 | verbier | CHF | 94 | **409** | 4,35 | 26/27 | 4 Vallées, samma som våra 412 km. Verbier–Tzoumaz ensamt: 86/374 |
 | geilo | NOK | 690 | **3 174** | 4,60 | 26/27 | nätpris, dynamiskt, start 27.2.2027; produkten heter "6–8 dagar" |
-| are | SEK | 759 | **3 744** | 4,93 | 26/27 | SkiStar, lika för start 27.2 och 1.3 (omläst 2026-11-18) |
-| salen | SEK | 650 | **3 126** | 4,81 | 26/27 | inkluderar två skiddagar i Trysil. Lika för 27.2 och 1.3 |
-| vemdalen | SEK | 655 | **3 193** | 4,87 | 26/27 | SkiStar, förköpspris, lika för 27.2 och 1.3 (läst 2026-12-07, migration 063). Online samma dag 721 / 3 512, som pistat.se visar |
-| trysil | NOK | 775 | **3 806** | 4,91 | 26/27 | hämtat på SkiStars norska sida, i NOK — se not nedan. Lika för 27.2 och 1.3 |
-| hemsedal | NOK | 775 | **3 769** | 4,86 | 26/27 | hämtat på SkiStars norska sida, i NOK. Dagskortet 775 lördag 27.2, 745 måndag 1.3; sexdagarskortet lika (049) |
+| are | SEK | 835 | **4 118** | 4,93 | 26/27 | SkiStar, ordinarie ("Online samma dag"); förköp 759 / 3 744 (064) |
+| salen | SEK | 715 | **3 439** | 4,81 | 26/27 | inkluderar två skiddagar i Trysil. Ordinarie; förköp 650 / 3 126 (064) |
+| vemdalen | SEK | 721 | **3 512** | 4,87 | 26/27 | SkiStar, ordinarie ("Online samma dag", migration 063); förköp 655 / 3 193 |
+| trysil | NOK | 852 | **4 186** | 4,91 | 26/27 | hämtat på SkiStars norska sida, i NOK, se not nedan. Ordinarie; förköp 775 / 3 806 (064) |
+| hemsedal | NOK | 852 | **4 146** | 4,86 | 26/27 | hämtat på SkiStars norska sida, i NOK. Ordinarie; förköp 775 / 3 769 (064) |
 | myrkdalen | NOK | 660 | **2 620** | 3,97 | gällande 26/27 | bekräftad mot ortens egen prislista 2026-08-25. Kapat pris: 6, 7 och 8 sammanhängande dagar kostar alla 2 620. Valfria dagar kostar 3 050 |
 | hafjell | NOK | 729 | **3 589** | 4,92 | 26/27 | nätpris ur Alpincos bokningskalender, start 27.2.2027; produkten heter "6–8 dagar". Läst 2026-12-08 (065) |
 | voss | NOK | 675 | **2 750** | 4,07 | 26/27 | "6-8 dagerskort", sammanhängande, kväll och gondol ingår. Nätpris ur bokningskalendern, 2 750 för varje startdag 8.2–7.3.2027 och dagskortet 675 varje dag (049). 2026-08-25 visade kalendern 2 990 och 675 / 720 |
@@ -762,6 +762,8 @@ Påslaget samma dag är 10,0 % för alla tre.
 
 ## 2026-12-08 — Förköpspris i Norden (migration 064)
 
+**Ersatt samma dag kl. 14:** Fabian valde "Ordinarie för alla, förköp bredvid". Migration 064 sätter därför ordinarie pris i databasen, och förköpet nedan ligger i `VERIFIERADE[slug].forkop`. Texten nedan är det första beslutet, kvar som historik.
+
 Fabian valde förköpspris för alla nordiska orter, eftersom SkiStar redan
 visades så och Idre, Kläppen, Funäsfjällen och Levi med ordinarie pris.
 Lästa i dag för start 27.2.2027: Idre 671 / 2 827 (ord. 745 / 3 142),
@@ -770,7 +772,7 @@ Bird på veckokortet; ord. 3 130), Levi 57,00 / 255,60 € (online >14 dagar;
 kassa 60 / 269). Branäs och Riksgränsen har ingen förköpsrabatt. Hemavan
 och Ruka står bakom Cloudflare och läses av Fabian.
 
-Myrkdalen kontrollerad samma dag: "Hverdagskupp" gäller bara 1–3-dagarskort på vardagar och rör inte sexdagarspriset. Funäsfjällens barn- och seniorpris i reseplaneraren (lib/resa/aldersliftkort.js) följer: 2 129 med Early Bird (2 505 ordinarie).
+Myrkdalen kontrollerad samma dag: "Hverdagskupp" gäller bara 1–3-dagarskort på vardagar och rör inte sexdagarspriset. Funäsfjällens barn- och seniorpris i reseplaneraren (lib/resa/aldersliftkort.js) är ordinarie 2 505 (2 129 med Early Bird), som vuxenpriset. SkiStars barnpris där är också ordinarie sedan 2026-12-09.
 
 ## 2026-12-08, Hafjell (migration 065)
 

@@ -1,5 +1,7 @@
 'use client'
 
+import { Ikon } from './Ikon'
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { bibliotek, harNyckel } from './google'
 import { planeraBil, planeraTag, planeraFlyg, byggFlygresa, stoppLangsVagen, bilMedPauser, bastaPlats, BILVAL, MAX_STOPP } from './planera'
@@ -16,6 +18,9 @@ import { KOLLAT, FRAN_FLYGPLATSEN, TILL_ORTEN } from '../../lib/resa/kollektivpr
 import { SKIDHYRA } from '../../lib/resa/skidhyra'
 import { kostnad, ditOchHem, bilarFor, STANDARD_FORBRUKNING, STANDARD_LITERPRIS } from '../../lib/resa/kostnad'
 import { veckan } from '../../lib/resa/veckan'
+import { boendeDagar } from '../../lib/resa/boende'
+import { typpris, medLive } from '../../lib/resa/boendepris'
+import { SKISTAR_ORTER, sondag } from '../../lib/resa/skistarlive'
 import { radet } from '../../lib/resa/rad'
 import Svaret from './Svaret'
 import { nattag } from '../../lib/resa/nattag'
@@ -34,6 +39,27 @@ const KORT = '#1c1a17'
 const SATT = ['bil', 'tag', 'flyg']
 // Ett färdsättskort går att välja när resan är klar och finns.
 const kanValjas = (r) => r !== undefined && !r?.saknas
+const SALLSKAP = [
+  { id: 'en', namn: 'Jag själv' },
+  { id: 'tva', namn: 'Vi två' },
+  { id: 'gang', namn: 'Kompisgäng' },
+  { id: 'familj', namn: 'Familj med barn' },
+  { id: 'senior', namn: '65+' },
+]
+
+/** Ett antal med minus och plus, stora nog för tummen. */
+function Raknare({ id, etikett, value, min, max, onChange }) {
+  // aria-disabled i stället för disabled, så att fokus stannar på knappen vid gränsen.
+  return (
+    <div className="resa-raknare" role="group" aria-labelledby={id}>
+      <span id={id}>{etikett}</span>
+      <button type="button" aria-label="Färre" aria-disabled={value <= min} onClick={() => value > min && onChange(value - 1)}>–</button>
+      <output aria-live="polite">{value}</output>
+      <button type="button" aria-label="Fler" aria-disabled={value >= max} onClick={() => value < max && onChange(value + 1)}>+</button>
+    </div>
+  )
+}
+
 const RESENARER = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ value: n, label: `${n} ${n === 1 ? 'person' : 'personer'}` }))
 const HEMTIDER = ['06:00', '07:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00']
 const SATTNAMN = { bil: 'Bil', tag: 'Tåg och buss', flyg: 'Flyg' }
@@ -88,15 +114,34 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
   const [egnaSkidor, setEgnaSkidorState] = useState(true)
   // Alla i sällskapet under 26: ungdomsrabatt på tåget där bolagen har en.
   const [unga, setUngaState] = useState(false)
-  const setUnga = (v) => { setUngaState(v); skrivParam('unga', v ? '1' : null) }
+  // Under 26 och 65+ kan inte gälla samma sällskap: det ena nollar det andra.
+  const setUnga = (v) => { setUngaState(v); skrivParam('unga', v ? '1' : null); if (v) { setSeniorerState(0); skrivParam('senior', null) } }
   const setEgnaSkidor = (v) => { setEgnaSkidorState(v); skrivParam('skidor', v ? null : 'hyr') }
   // Utan bil föreslås aldrig bilen (lib/resa/rad.js).
   const [harBil, setHarBilState] = useState(true)
   const setHarBil = (v) => { setHarBilState(v); skrivParam('bil', v ? null : '0') }
   // Hur många av de vuxna som är 65 eller äldre: ortens seniorpris på liftkortet.
   const [seniorerVal, setSeniorerState] = useState(0)
-  const setSeniorer = (n) => { setSeniorerState(n); skrivParam('senior', n ? String(n) : null) }
+  const setSeniorer = (n) => { setSeniorerState(n); skrivParam('senior', n ? String(n) : null); if (n) { setUngaState(false); skrivParam('unga', null) } }
   const seniorer = Math.min(seniorerVal, antal - barn)
+  // Sällskapet väljs med en knapp; följdfrågorna visas bara för det valda.
+  const harledd = barn > 0 ? 'familj' : seniorer > 0 ? 'senior' : antal === 1 ? 'en' : antal === 2 ? 'tva' : 'gang'
+  const [typVal, setTyp] = useState(null)
+  const typ = typVal ?? harledd
+  // Sällskapet skrivs i adressen så fort läsaren ändrar det, så att en omladdning stämmer.
+  const [rortSallskap, setRortSallskap] = useState(false)
+  const valjTyp = (t) => {
+    setTyp(t)
+    setRortSallskap(true)
+    if (t !== 'familj') setBarn(0)
+    if (t !== 'senior') setSeniorer(0)
+    if (t === 'en') setAntal(1)
+    else if (t === 'tva') setAntal(2)
+    else if (t === 'gang') setAntal(antal - barn >= 3 ? antal - barn : 4)
+    else if (t === 'familj') { if (!barn) { setAntal(4); setBarn(2) } }
+    else if (t === 'senior') { const n = Math.max(1, antal - barn); setAntal(n); setSeniorer(n) }
+  }
+  const [flerVal, setFlerVal] = useState(false)
   // Efter sökningen fälls formuläret ihop till en rad, och detaljerna under svaret.
   const [visaForm, setVisaForm] = useState(true)
   const [visaDetaljer, setVisaDetaljer] = useState(false)
@@ -132,11 +177,11 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
   // Ändras sällskapet efter sökningen följer adressen med, så att en
   // omladdning visar samma antal som sidan nyss visade.
   useEffect(() => {
-    if (!sokt) return
+    if (!sokt && !rortSallskap) return
     skrivParam('antal', String(antal))
     skrivParam('barn', barn ? String(barn) : null)
     skrivParam('alder', alderKlar ? alderKlar.join('.') : null)
-  }, [sokt, antal, barn, alderKlar])
+  }, [sokt, rortSallskap, antal, barn, alderKlar])
   const anvandarenValde = useRef(false)
   // Färdsättet i en delad länk visas när det är klart.
   const lankSatt = useRef(null)
@@ -292,7 +337,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
       if (q.get('unga') === '1') setUngaState(true)
       if (q.get('bil') === '0') setHarBilState(false)
       const sn = Number(q.get('senior'))
-      if (Number.isInteger(sn) && sn >= 1 && sn <= 9) setSeniorerState(sn)
+      if (Number.isInteger(sn) && sn >= 1 && sn <= 9 && q.get('unga') !== '1') setSeniorerState(sn)
       const md = Number(q.get('maxdag')), pv = Number(q.get('paus'))
       const bv = {}
       if (Number.isInteger(md) && md >= 0 && md <= 1440 && q.get('maxdag') !== null) bv.maxDag = md
@@ -541,8 +586,19 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
   const ditKlar = !!ditResor && SATT.every((s) => ditResor[s] !== undefined)
   const hemResor = hemat ? resor : (sparat.hem || sparat.hemFor || null)
   const natterNu = Math.max(1, Math.round((Date.parse(visHem) - Date.parse(visDatum)) / 86400000) || 7)
+  // Boendet: ortens typpris för veckan och sällskapet (lib/resa/boendepris.js).
+  // Nätterna räknas per färdsätt från dagen resan är framme (natt på vägen, nattåg).
+  // SkiStar-orterna: senaste läsningen av SkiStars lediga stugor (var sjätte timme) går före.
+  const boendeLive = useBoendeLive(datumValt && SKISTAR_ORTER.includes(ort.slug) ? ort.slug : null, visDatum, antal)
+  const boendeFor = (r) => {
+    const d = datumValt ? boendeDagar(r, visDatum, visHem, ortZon) : null
+    if (!d) return null
+    // Läsningen gäller veckan för avresedagen; framme en dag senare kan vara en annan vecka.
+    if (boendeLive && sondag(d.checkin) === boendeLive.ankomst) return medLive(ort.slug, d.checkin, d.natter, antal, boendeLive) || (boendeLive.fullt ? null : typpris(ort.slug, d.checkin, d.natter, antal, antal - barn))
+    return typpris(ort.slug, d.checkin, d.natter, antal, antal - barn)
+  }
   const veckaFor = (s) => (ditResor?.[s] && !ditResor[s].saknas
-    ? veckan({ resa: ditResor[s], andra: hemResor?.[s] || null, personer: { vuxna: antal - barn, barn, alder: alderKlar, seniorer, unga, egnaSkidor }, ort: { slug: ort.slug, land: ort.land, liftkort: ort.liftkort }, natter: natterNu, bil: bilTal(bilInst, antal), kurser, turRetur: s === 'flyg' ? turRetur : null })
+    ? veckan({ resa: ditResor[s], andra: hemResor?.[s] || null, personer: { vuxna: antal - barn, barn, alder: alderKlar, seniorer, unga, egnaSkidor }, ort: { slug: ort.slug, land: ort.land, liftkort: ort.liftkort }, natter: natterNu, bil: bilTal(bilInst, antal), kurser, turRetur: s === 'flyg' ? turRetur : null, boende: boendeFor(ditResor[s]) })
     : null)
   const rad = ditKlar ? radet(ditResor, Object.fromEntries(SATT.map((s) => { const w = veckaFor(s); return [s, w && w.resa.hog > 0 ? w.resa : null] })), { harBil, antal }) : null
   const svarSatt = hemat ? ditSatt : valt
@@ -642,11 +698,6 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
             <div style={{ fontFamily: 'var(--font-heading)', fontSize: 26, letterSpacing: '0.04em', color: TEXT, lineHeight: 1.2, marginTop: 6 }}>
               {stuga ? stuga.namn : ort.namn}
             </div>
-            {!visaStuga && (
-              <button type="button" className="resa-lank" onClick={() => setVisaStuga(true)}>
-                + Lägg till stugans eller hotellets adress
-              </button>
-            )}
           </div>
         </div>
 
@@ -685,50 +736,78 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
               />
             </div>
           )}
-          <div className="resa-falt">
-            <span style={etikett} id="resa-tid-etikett" onClick={fokuseraValjare}>Åk tidigast</span>
-            <Valjare
-              etikettId="resa-tid-etikett"
-              value={tid}
-              alternativ={KVARTAR.some((k) => k.value === tid) ? KVARTAR : [...KVARTAR, { value: tid, label: tid.replace(':', '.') }].sort((a, b) => a.value.localeCompare(b.value))}
-              onChange={setTid}
-              ikon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>}
-            />
-          </div>
           {hemDatumVal && hemDatumVal <= datum && (
             <p role="status" style={{ gridColumn: '1 / -1', order: 9, fontFamily: 'var(--font-body)', fontSize: 14.5, color: 'rgba(240,236,228,0.66)', margin: 0 }}>
               Hemresan måste vara efter avresan, så vi räknar med {dag(svenskTid(hemDatum, '10:00'))}.
             </p>
           )}
-          <div className="resa-falt">
-            <span style={etikett} id="resa-antal-etikett" onClick={fokuseraValjare}>Resenärer</span>
-            <Valjare etikettId="resa-antal-etikett" value={antal} alternativ={RESENARER} onChange={setAntal} />
+          <div className="resa-sallskap">
+            <span style={etikett} id="resa-vilka">Vilka åker?</span>
+            <div className="resa-chips" role="radiogroup" aria-labelledby="resa-vilka">
+              {SALLSKAP.map((x) => (
+                <button type="button" role="radio" key={x.id} className="resa-chip" aria-checked={typ === x.id} onClick={() => valjTyp(x.id)}>{x.namn}</button>
+              ))}
+            </div>
+            <div className="resa-foljd">
+              {typ === 'gang' && <Raknare id="resa-r-gang" etikett="Hur många" value={antal} min={3} max={9} onChange={(n) => { setRortSallskap(true); setAntal(n) }} />}
+              {typ === 'senior' && (
+                <>
+                  <Raknare id="resa-r-alla" etikett="Hur många" value={antal} min={1} max={9} onChange={(n) => { setRortSallskap(true); setAntal(n); setSeniorer(Math.min(seniorer, n) || n) }} />
+                  {antal > 1 && <Raknare id="resa-r-sen" etikett="Varav 65+" value={seniorer} min={1} max={antal} onChange={(n) => { setRortSallskap(true); setSeniorer(n) }} />}
+                </>
+              )}
+              {typ === 'familj' && (
+                <>
+                  <Raknare id="resa-r-vuxna" etikett="Vuxna" value={antal - barn} min={1} max={9 - barn} onChange={(n) => { setRortSallskap(true); setAntal(n + barn); if (seniorer > n) setSeniorer(n) }} />
+                  <Raknare id="resa-r-barn" etikett="Barn 2–11 år" value={barn} min={1} max={9 - (antal - barn)} onChange={(n) => { setRortSallskap(true); setAntal(antal - barn + n); setBarn(n) }} />
+                  {seniorer > 0 && <Raknare id="resa-r-fsen" etikett="Varav 65+" value={seniorer} min={0} max={antal - barn} onChange={(n) => { setRortSallskap(true); setSeniorer(n) }} />}
+                </>
+              )}
+            </div>
+            {typ === 'familj' && (
+              <div className="resa-alder">
+            {barn > 0 && Array.from({ length: barn }, (_, i) => (
+              <div className="resa-falt" key={`alder-${i}`}>
+                <span style={etikett} id={`resa-alder-${i}`} onClick={fokuseraValjare}>{barn === 1 ? 'Barnets ålder' : `Barn ${i + 1}, ålder`}</span>
+                <Valjare etikettId={`resa-alder-${i}`} value={alder[i] ?? ''} alternativ={[{ value: '', label: 'Välj ålder' }, ...Array.from({ length: 10 }, (_, a) => ({ value: a + 2, label: `${a + 2} år` }))]} onChange={(v) => { const ny = [...alder]; ny[i] = v === '' ? null : Number(v); setAlder(ny); skrivParam('alder', ny.every((x) => Number.isInteger(x)) ? ny.join('.') : null) }} />
+              </div>
+            ))}
+              </div>
+            )}
+            <div className="resa-chips">
+              {typ !== 'senior' && (
+                <button type="button" className="resa-chip" aria-pressed={unga} onClick={() => setUnga(!unga)}>{unga && <span aria-hidden="true">✓ </span>}{antal === 1 ? 'Jag är under 26' : typ === 'tva' ? 'Båda under 26' : typ === 'familj' ? 'De vuxna är under 26' : 'Alla under 26'}</button>
+              )}
+              <button type="button" className="resa-chip" aria-pressed={harBil} onClick={() => setHarBil(!harBil)}>{harBil && <span aria-hidden="true">✓ </span>}{antal === 1 ? 'Jag har bil' : 'Vi har bil'}</button>
+            </div>
           </div>
-          {antal > 1 && (
-            <div className="resa-falt">
-              <span style={etikett} id="resa-barn-etikett" onClick={fokuseraValjare}>Varav barn 2–11 år</span>
-              <Valjare etikettId="resa-barn-etikett" value={barn} alternativ={Array.from({ length: antal }, (_, i) => ({ value: i, label: i ? `${i} ${i === 1 ? 'barn' : 'barn'}` : 'Inga barn' }))} onChange={setBarn} />
-            </div>
-          )}
-          {barn > 0 && Array.from({ length: barn }, (_, i) => (
-            <div className="resa-falt" key={`alder-${i}`}>
-              <span style={etikett} id={`resa-alder-${i}`} onClick={fokuseraValjare}>{barn === 1 ? 'Barnets ålder' : `Barn ${i + 1}, ålder`}</span>
-              <Valjare etikettId={`resa-alder-${i}`} value={alder[i] ?? ''} alternativ={[{ value: '', label: 'Välj ålder' }, ...Array.from({ length: 10 }, (_, a) => ({ value: a + 2, label: `${a + 2} år` }))]} onChange={(v) => { const ny = [...alder]; ny[i] = v === '' ? null : Number(v); setAlder(ny); skrivParam('alder', ny.every((x) => Number.isInteger(x)) ? ny.join('.') : null) }} />
-            </div>
-          ))}
-          <div className="resa-kryss">
-            <label><input type="checkbox" checked={harBil} onChange={(e) => setHarBil(e.target.checked)} /> {antal === 1 ? 'Jag har bil' : 'Vi har bil'}</label>
-            <label><input type="checkbox" checked={unga} onChange={(e) => setUnga(e.target.checked)} /> {antal === 1 ? 'Jag är under 26' : barn ? 'De vuxna är under 26' : 'Alla är under 26'}</label>
-            {antal - barn > 0 && (
-              <span className="resa-senior">
-                <span id="resa-senior-form" onClick={fokuseraValjare}>Varav 65 år eller äldre</span>
-                <Valjare etikettId="resa-senior-form" className="valj-liten" value={String(seniorer)} alternativ={Array.from({ length: antal - barn + 1 }, (_, i) => ({ value: String(i), label: i === 0 ? 'ingen' : String(i) }))} onChange={(v) => setSeniorer(Number(v))} />
-              </span>
+          <div className="resa-fler">
+            <button type="button" className="resa-lank" aria-expanded={flerVal} onClick={() => setFlerVal((v) => !v)}>
+              {flerVal ? 'Färre val' : `Fler val: avresetid${tid !== '07:00' ? ` (${tid.replace(':', '.')})` : ''}, stugans adress`} {flerVal ? '‹' : '›'}
+            </button>
+            {flerVal && (
+              <div className="resa-fler-innehall">
+              <div className="resa-falt">
+                <span style={etikett} id="resa-tid-etikett" onClick={fokuseraValjare}>Åk tidigast</span>
+                <Valjare
+                  etikettId="resa-tid-etikett"
+                  value={tid}
+                  alternativ={KVARTAR.some((k) => k.value === tid) ? KVARTAR : [...KVARTAR, { value: tid, label: tid.replace(':', '.') }].sort((a, b) => a.value.localeCompare(b.value))}
+                  onChange={setTid}
+                  ikon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>}
+                />
+              </div>
+                {!visaStuga && (
+                  <button type="button" className="resa-lank" onClick={() => { setVisaStuga(true); setTimeout(() => { const e = document.getElementById('resa-stuga'); e?.scrollIntoView({ block: 'center' }); e?.focus() }, 50) }}>
+                    + Lägg till stugans eller hotellets adress
+                  </button>
+                )}
+              </div>
             )}
           </div>
           {delad && !resor && (
             <p className="resa-notis" style={{ gridColumn: '1 / -1', margin: 0 }}>
-              Resan är ifylld från länken. Tryck på Visa resan, så räknas den med bil, tåg och flyg. Kartan och restiderna hämtas från Google.
+              Resan är ifylld. Tryck på Visa resan.
             </p>
           )}
           <button type="submit" disabled={!hem || soker} className="resa-knapp">
@@ -764,6 +843,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
               datum={datumValt ? visDatum : null}
               hemDatum={datumValt ? visHem : null}
               boende={boende}
+              boendeLive={boendeLive}
               bilar={bilTal(bilInst, antal).bilar}
               rubrik={`${ort.namn} ${kortDatum(visDatum)}–${kortDatum(visHem)}`}
               delaLank={() => delaLank(svarSatt)}
@@ -1205,6 +1285,21 @@ function Nattaget({ ort, hem, datum, hemDatum, hemat, antal, barn = 0, alder = n
 }
 
 // ── Vad resan kostar ────────────────────────────────────────────────────
+
+/** SkiStars senaste pris och bokningsläge för veckan (app/api/boende), eller null. */
+function useBoendeLive(slug, checkin, antal) {
+  const [svar, setSvar] = useState(null)
+  const fraga = slug && checkin && antal <= 6 ? `/api/boende?ort=${slug}&checkin=${checkin}&antal=${antal}` : null
+  useEffect(() => {
+    if (!fraga) return undefined
+    let aktuell = true
+    fetch(fraga).then((r) => r.json())
+      .then((d) => aktuell && setSvar({ fraga, pris: d.pris || null }))
+      .catch(() => aktuell && setSvar({ fraga, pris: null }))
+    return () => { aktuell = false }
+  }, [fraga])
+  return fraga && svar?.fraga === fraga ? svar.pris : null
+}
 
 /**
  * Lägsta priset tur och retur för utresans flygplatser, med hemdagen.
@@ -1821,23 +1916,8 @@ export function AdressFalt({ id, label, placeholder, varde, onVal, lib, laddaLib
 
 // ── Korten för bil, tåg och flyg ────────────────────────────────────────
 
-// Bilen framifrån är Lucides "car-front" (lucide.dev), ISC-licens:
-// Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as
-// part of Feather (MIT). All other copyright (c) for Lucide are held by
-// Lucide Contributors 2022. Permission to use, copy, modify, and/or
-// distribute this software for any purpose with or without fee is hereby
-// granted, provided that the above copyright notice and this permission
-// notice appear in all copies.
-export function Ikon({ satt, farg = 'currentColor', storlek = 18 }) {
-  const p = { width: storlek, height: storlek, viewBox: '0 0 24 24', fill: 'none', stroke: farg, strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }
-  if (satt === 'bil' || satt === 'transfer') return <svg {...p}><path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8" /><path d="M7 14h.01" /><path d="M17 14h.01" /><rect width="18" height="8" x="3" y="10" rx="2" /><path d="M5 18v2" /><path d="M19 18v2" /></svg>
-  if (satt === 'tag') return <svg {...p}><rect x="6" y="3" width="12" height="13" rx="3" /><path d="M6 10h12" /><circle cx="9" cy="13" r=".6" /><circle cx="15" cy="13" r=".6" /><path d="M8 20l2-4M16 20l-2-4" /></svg>
-  if (satt === 'buss') return <svg {...p}><rect x="5" y="3" width="14" height="14" rx="2" /><path d="M5 11h14M7 20v-3M17 20v-3" /></svg>
-  if (satt === 'flyg') return <svg {...p}><path d="M10.5 13.5 3 11l1.5-1.5 7.5 1L16 6.5c1-1 2.5-1.5 3-1s0 2-1 3L14 12.5l1 7.5-1.5 1.5-2.5-7.5L7.5 17l.5 2.5-1 1L5.5 18 3 16.5l1-1 2.5.5z" /></svg>
-  if (satt === 'gang') return <svg {...p}><circle cx="13" cy="4" r="1.6" /><path d="M10 21l2-6 3 3v3M9 12l2-5 3 2 3 3M12 15l-1-4" /></svg>
-  if (satt === 'vanta') return <svg {...p}><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></svg>
-  return <svg {...p}><circle cx="12" cy="12" r="4" /></svg>
-}
+// Ikon ligger i ./Ikon.js, så att serversidor kan använda den utan planerarens klientkod.
+export { Ikon }
 
 /**
  * Piltangenterna flyttar mellan flikarna (Home och End till första och
@@ -2496,6 +2576,21 @@ export const CSS = VALJ_CSS + `
 .resa-kryss { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; font-family: var(--font-body); font-size: 15px; color: #f0ece4; }
 .resa-kryss label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .resa-kryss input { width: 22px; height: 22px; accent-color: #D4A574; flex-shrink: 0; }
+.resa-sallskap { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; }
+.resa-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.resa-chip { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); background: #121110; color: #f0ece4; font-family: var(--font-body); font-size: 16px; cursor: pointer; }
+.resa-chip[aria-pressed="true"], .resa-chip[aria-checked="true"] { border-color: #D4A574; color: #D4A574; }
+.resa-chip:focus-visible, .resa-raknare button:focus-visible { outline: 2px solid #D4A574; outline-offset: 2px; }
+.resa-foljd { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.resa-foljd:empty { display: none; }
+.resa-raknare { display: flex; align-items: center; gap: 10px; font-family: var(--font-body); font-size: 16px; color: #f0ece4; }
+.resa-raknare span { min-width: 92px; }
+.resa-raknare button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.14); background: #121110; color: #D4A574; font-size: 20px; cursor: pointer; }
+.resa-raknare button[aria-disabled="true"] { opacity: .35; cursor: default; }
+.resa-raknare output { min-width: 22px; text-align: center; font-weight: 700; font-size: 18px; }
+.resa-alder { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.resa-fler { grid-column: 1 / -1; }
+.resa-fler-innehall { display: grid; gap: 10px; max-width: 320px; }
 .resa-senior { display: flex; align-items: center; gap: 8px; color: #f0ece4; font-weight: 600; }
 /* Uppmaningen att skriva adressen behövs inte när resan redan är sökt. */
 main:has(.resa-sokrad) .resa-ingress { display: none; }
@@ -2508,7 +2603,9 @@ main:has(.resa-sokrad) .resa-ingress { display: none; }
 .resa-falt-rad { display: grid; grid-template-columns: 1fr; gap: 14px; }
 @media (min-width: 760px) {
   .resa-falt-rad { grid-template-columns: 1.4fr 1fr; align-items: start; }
-  .resa-tid { grid-template-columns: 1.5fr 0.9fr 0.9fr 1fr 1.1fr; align-items: end; }
+  .resa-tid { grid-template-columns: 1fr; align-items: end; }
+  .resa-tid .resa-datumfalt { max-width: 360px; }
+  .resa-tid .resa-knapp { justify-self: start; min-width: 240px; }
   .resa-kalrad { order: 8; }
 }
 .resa-falt { display: flex; flex-direction: column; gap: 6px; }

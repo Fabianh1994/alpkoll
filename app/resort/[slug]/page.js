@@ -21,7 +21,7 @@ import { nattagFor, restidText, sasongenSlut, stationFor } from '../../../lib/na
 import { restid } from '../../../lib/travel'
 import { STADER, bilresa, linjeMeningar, linjerFor } from '../../../lib/restider'
 import { land, region } from '../../../lib/countries'
-import { barnPris, dagOchManad, forkop, gratisUnder, kortRad, pristyp, prissida, seniorPris, VERIFIERADE, harPris, UTAN_PRIS } from '../../../lib/liftkortspriser'
+import { barnPris, dagOchManad, forkop, gratisUnder, pristyp, prissida, seniorPris, VERIFIERADE, harPris, UTAN_PRIS } from '../../../lib/liftkortspriser'
 import { vanligaFragor } from '../../../lib/vanligaFragor'
 import { delomraden, fallhojd as fallhojdFor, pistadeDelar, spannMening, summaText, tal } from '../../../lib/delomraden'
 import { getOrtbilder } from '../../../lib/ortbilder'
@@ -34,6 +34,7 @@ import { sasongenFor } from '../../../lib/sasongen'
 import Sasongen from './Sasongen'
 import Liftkortsruta from './Liftkortsruta'
 import { andraVeckor, barnVeckopris, forkopVecka, REFERENS_INDEX, VECKA_SAKNAS, VECKOR, veckopris } from '../../../lib/liftkortsveckor'
+import { taSigDit } from '../../../lib/tasigdit'
 
 // Ortsidorna genereras statiskt vid bygget och byggs om en gång i timmen.
 // Möjligt först sedan rotlayouten slutade läsa request-headers (se lib/lang.js).
@@ -207,9 +208,6 @@ export default async function ResortPage({ params }) {
   // Fjällortens lägre pris på nätet i förväg, bredvid ordinarie pris
   // (Fabians val 2026-12-08: ordinarie för alla, förköp bredvid).
   const fk = prisAttVisa ? forkop(resort) : null
-  const forkopRad = fk
-    ? `Samma vecka köpt på nätet senast ${dagOchManad(fk.senast)}: ${pris(fk.vecka, valuta, kurser).kr}${fk.dag ? `, dagskort ${pris(fk.dag, valuta, kurser).kr}` : ''}.`
-    : null
 
   // Barnens pris och ortens egen köpsida: det föräldrarna i granskningen
   // letade efter först (2026-12-08).
@@ -915,6 +913,11 @@ export default async function ResortPage({ params }) {
                     </p>
                   </div>
                 )}
+                {taSigDit(resort.slug) && (
+                  <p style={{ fontFamily: 'var(--font-body)', fontSize: 15, margin: '0 0 14px' }}>
+                    <Link href={taSigDit(resort.slug).path} style={{ color: '#D4A574', textDecoration: 'none', fontWeight: 600 }}>Så tar du dig till {resort.name} med bil, tåg, buss och flyg ›</Link>
+                  </p>
+                )}
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                   <a href={mapsUrl} target="_blank" rel="noopener noreferrer" style={{ fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 500, color: 'rgba(255,255,255,0.61)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 6, padding: '9px 16px', textDecoration: 'none', letterSpacing: '0.04em' }}>Visa på Google Maps →</a>
                 </div>
@@ -985,6 +988,7 @@ export default async function ResortPage({ params }) {
                   <Liftkortsruta
                     veckor={veckoData}
                     start={REFERENS_INDEX}
+                    utanVecka={prismeta?.sasong !== '26/27'}
                     typ={omraknat && !lastRad ? pristyp(resort).replace(/\.$/, ', omräknat till kronor.') : pristyp(resort)}
                     veckorRad={veckorRad}
                     paketRad={paketRad}

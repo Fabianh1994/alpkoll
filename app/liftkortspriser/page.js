@@ -148,6 +148,10 @@ export default async function Liftkortspriser() {
       const b = barnVeckopris(r.ort, i, barnPris(r.ort)?.pris)
       return b == null ? null : pris(b, v, kurser).kr
     }),
+    barnVeckorTal: VECKOR.map((_, i) => {
+      const b = barnVeckopris(r.ort, i, barnPris(r.ort)?.pris)
+      return b == null ? null : kronorTal(b, r.ort.lift_pass_currency || 'EUR', kurser)
+    }),
     saknas: VECKA_SAKNAS[r.ort.slug] || null,
     natpris: VERIFIERADE[r.ort.slug]?.pristyp === PRISTYP_NATET,
     kmPris: perKmKm(r.ort),

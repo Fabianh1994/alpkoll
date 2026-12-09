@@ -5,6 +5,7 @@ import { indexeradeParFor } from '../lib/jamfor'
 import { KOMMUNER, kommunSlug } from '../lib/sportlov'
 import { PASKLOV } from '../lib/pasklov'
 import { LANDSIDOR } from '../lib/landsidor'
+import { taSigDit } from '../lib/tasigdit'
 import { VAR_BO, VAR_BO_ORDNING } from '../lib/varbo'
 
 // Genereras om enligt samma intervall som ortsidorna, så nya orter i
@@ -52,6 +53,8 @@ export default async function sitemap() {
     { path: '/skidorter-for-barnfamiljer', changeFrequency: 'monthly', priority: 0.8 },
     // Vilka svenska orter tåget når, se lib/fjalltag.js.
     { path: '/tag-till-fjallen', changeFrequency: 'monthly', priority: 0.8 },
+    // Guiderna "Så tar du dig till <ort>", bara under säsongen, se lib/tasigdit.js.
+    ...['salen'].map((s) => taSigDit(s)).filter(Boolean).map((d) => ({ path: d.path, changeFrequency: 'monthly', priority: 0.8 })),
     // En sida per land, se lib/landsidor.js.
     ...LANDSIDOR.map((l) => ({ path: `/skidorter/${l.slug}`, changeFrequency: 'monthly', priority: 0.8 })),
     { path: '/about', changeFrequency: 'monthly', priority: 0.4 },

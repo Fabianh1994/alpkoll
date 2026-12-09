@@ -73,7 +73,7 @@ function varde(rad, nyckel, vi) {
     case 'perDag': return veckansTal(rad, vi)
     case 'km': return rad.km
     case 'perKm': return perKmFor(rad, vi)
-    case 'barn': return vi === 3 ? (rad.barnTal ?? null) : null
+    case 'barn': return rad.barnVeckorTal ? rad.barnVeckorTal[vi] : vi === 3 ? (rad.barnTal ?? null) : null
     default: return null
   }
 }

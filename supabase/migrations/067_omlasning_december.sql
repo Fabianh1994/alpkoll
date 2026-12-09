@@ -1,4 +1,4 @@
--- 066 · Liftkortspriserna omlästa 2026-12-08
+-- 067 · Liftkortspriserna omlästa 2026-12-08
 --
 -- Alla orter i prislistan lästes om på ortens eller liftbolagets egen sida
 -- 2026-12-08, start lördag 27.2.2027 (rapporter och citat i
@@ -16,7 +16,7 @@
 -- robotar) och Idre Fjäll (läst 2026-12-08 i 064). Hemavan lästes för
 -- fel startdag och behåller sitt datum.
 --
--- Ordning: kör efter 063, 064 och 065. Slå ihop direkt efter.
+-- Ordning: kör efter 063 och 064 (065 och 066 är redan körda). Slå ihop direkt efter.
 
 begin;
 

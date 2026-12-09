@@ -8,6 +8,7 @@ import { bookingSok, BOOKING_BLA } from '../lib/booking'
 import { VAR_BO, VAR_BO_ORDNING, UTHYRARE, HAMTAD } from '../lib/varbo'
 import { getOrtbilder } from '../lib/ortbilder'
 import { kreditering } from '../lib/kreditering'
+import { taSigDit } from '../lib/tasigdit'
 import { farOptimeras } from '../lib/images'
 
 // Sidan "Var ska man bo i <ort>?", gemensam för alla orter i lib/varbo.js.
@@ -162,6 +163,7 @@ export default async function VarBo({ slug }) {
 
   const lasVidare = [
     [`${o.ort}: liftkort och pistkarta`, `/resort/${slug}`],
+    ...(taSigDit(slug) ? [[`Så tar du dig till ${o.ort}`, taSigDit(slug).path]] : []),
     ...andra.map((a) => [`Boende i ${a.ort}`, a.path]),
     ...(o.jamfor || []),
     ['Tåg till fjällen', '/tag-till-fjallen'],

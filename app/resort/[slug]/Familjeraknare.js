@@ -68,6 +68,7 @@ export default function Familjeraknare({ vuxen: vuxen9, barn: barn9, gratis, sen
   }
   const summa = (nat) => {
     let s = vuxna * (nat ? natet.vuxen : vuxen)
+    if (seniorer && !senior) return null
     if (seniorer) {
       const sp = senior ? (nat ? natet.barn : senior.pris) : (nat ? natet.vuxen : vuxen)
       s += seniorer * sp
@@ -90,7 +91,7 @@ export default function Familjeraknare({ vuxen: vuxen9, barn: barn9, gratis, sen
     <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 8, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
       <div style={{ fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600, color: '#f0ece4', marginBottom: 4 }}>Räkna på ert sällskap</div>
       <Raknare etikett="Vuxna" varde={vuxna} satt={setVuxna} />
-      {senior ? <Raknare etikett={`Senior, från ${senior.fran} år`} varde={seniorer} satt={setSeniorer} /> : null}
+      {senior9 ? <Raknare etikett={`Senior, från ${senior9.fran} år`} varde={seniorer} satt={setSeniorer} /> : null}
       {aldrar.map((a, i) => (
         <div key={i} style={rad}>
           <label style={namn} htmlFor={`barn-${i}`}>Barn {i + 1}, ålder</label>
@@ -115,7 +116,7 @@ export default function Familjeraknare({ vuxen: vuxen9, barn: barn9, gratis, sen
           <>
             Sex dagar för er: <b style={{ fontWeight: 600 }}>{format(totalt, ca)}</b>
             <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', marginTop: 2 }}>
-              {[vuxna && `${vuxna} ${vuxna === 1 ? 'vuxen' : 'vuxna'}`, seniorer && `${seniorer} ${seniorer === 1 ? 'senior' : 'seniorer'}`, aldrar.length && `barn ${aldrar.join(', ').replace(/, ([^,]*)$/, ' och $1')} år`].filter(Boolean).join(', ')}, start {vecka ? `${vecka.namn}, vecka ${vecka.vecka}` : '27 feb'}.
+              {[vuxna && `${vuxna} ${vuxna === 1 ? 'vuxen' : 'vuxna'}`, seniorer && `${seniorer} ${seniorer === 1 ? 'senior' : 'seniorer'}`, aldrar.length && `barn ${aldrar.join(', ').replace(/, ([^,]*)$/, ' och $1')} år`].filter(Boolean).join(', ') || 'Ingen vald'}, start {vecka ? `${vecka.namn}, vecka ${vecka.vecka}` : '27 feb'}.
             </div>
             {nat != null && nat < totalt ? (
               <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)', marginTop: 2 }}>
@@ -123,6 +124,10 @@ export default function Familjeraknare({ vuxen: vuxen9, barn: barn9, gratis, sen
               </div>
             ) : null}
           </>
+        ) : seniorer && !senior ? (
+          <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)' }}>
+            Seniorpriset den veckan vet vi inte. Se ortens egen prissida.
+          </span>
         ) : vuxen == null ? (
           <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)' }}>
             Den veckan vet vi inte vad kortet kostar.{saknas ? ` ${saknas}` : ''}

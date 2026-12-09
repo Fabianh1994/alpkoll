@@ -5,6 +5,7 @@ import { getResorts } from '../../lib/resorts'
 import { SITE_URL } from '../../lib/lang'
 import { land } from '../../lib/countries'
 import { FJALLTAG, SASONG, HAMTAD } from '../../lib/fjalltag'
+import { taSigDit } from '../../lib/tasigdit'
 
 // Tåg till fjällen: vilka skidorter på Alpkoll du når med tåg i vinter.
 //
@@ -161,6 +162,11 @@ export default async function TagTillFjallen() {
                     <span style={etikett}>{land(x.ort.country)}{x.station ? ` · station ${x.station}` : ''}</span>
                   </div>
                   <p style={{ ...brod, fontSize: 15, margin: '12px 0 0', color: 'rgba(255,255,255,0.78)' }}>{x.sammanfattning}</p>
+                  {taSigDit(x.slug) && (
+                    <p style={{ ...brod, fontSize: 15, margin: '8px 0 0' }}>
+                      <Link href={taSigDit(x.slug).path} style={{ color: ACCENT, textDecoration: 'none', fontWeight: 600 }}>Alla sätt att ta sig till {x.ort.name}, även buss och flyg ›</Link>
+                    </p>
+                  )}
                   {x.linjer.map((l) => (
                     <div key={l.bolag} style={{ marginTop: 14 }}>
                       <p style={{ ...brod, fontSize: 14.5, margin: '0 0 8px' }}>

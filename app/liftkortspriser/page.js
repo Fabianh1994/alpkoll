@@ -8,7 +8,7 @@ import { SITE_URL } from '../../lib/lang'
 import { land } from '../../lib/countries'
 import { pris, kronorTal, perSkiddag, talet } from '../../lib/pris'
 import { hamtaKurser, skrivDatum } from '../../lib/valuta'
-import { VECKOR, VECKA_SAKNAS, veckopris, barnVeckopris } from '../../lib/liftkortsveckor'
+import { VECKOR, VECKA_SAKNAS, veckopris, barnVeckopris, forkopVecka } from '../../lib/liftkortsveckor'
 import { DEFINITION, barnPris, forkop, pristypRegel, VERIFIERADE, UTAN_PRIS, LIFTKORT, STORRE_KORT, harPris, kortKm, perKmKm, PRISTYP_NATET, seniorPris, gratisUnder, dagOchManad } from '../../lib/liftkortspriser'
 
 // Samma intervall som ortsidorna. Ett rättat pris i Supabase slår igenom
@@ -123,7 +123,7 @@ export default async function Liftkortspriser() {
       const senior = !sp ? null
         : sp.ingen ? 'inget seniorpris'
           : sp.pris === 0 ? `senior ${sp.fran}+ gratis`
-            : pris(sp.pris, v, kurser).kr === barnKr.kr ? `senior ${sp.fran}+ samma pris`
+            : pris(sp.pris, v, kurser).kr === barnKr.kr ? `senior ${sp.fran}+ samma pris som barn`
               : `senior ${sp.fran}+ ${pris(sp.pris, v, kurser).kr}`
       return {
         barn: { pris: barnKr, alder: `${b.fran}–${b.till} år`, gratis: g ? `under ${g} gratis` : null, senior },
@@ -134,8 +134,13 @@ export default async function Liftkortspriser() {
     // Samma kort andra veckor; null där vi inte vet (skälet i saknas).
     veckor: VECKOR.map((_, i) => {
       const v = r.ort.lift_pass_currency || 'EUR'
-      const b = veckopris(r.ort, i)
-      return b == null ? null : { kr: pris(b, v, kurser).kr, ursprung: pris(b, v, kurser).ursprung, tal: kronorTal(b, v, kurser) }
+      // Heltal i ortens valuta, som databasen: 3 174 NOK, inte 3 173,50 bara vissa veckor.
+      const b = veckopris(r.ort, i) == null ? null : Math.round(veckopris(r.ort, i))
+      const f = i === 3 ? (forkop(r.ort)?.vecka ?? null) : forkopVecka(r.ort, i)
+      return b == null ? null : {
+        kr: pris(b, v, kurser).kr, ursprung: pris(b, v, kurser).ursprung, tal: kronorTal(b, v, kurser),
+        forkop: f != null && f < b ? pris(Math.round(f), v, kurser).kr : null,
+      }
     }),
     // Barnpriset samma veckor, där vi vet det (SkiStar och fast pris).
     barnVeckor: VECKOR.map((_, i) => {

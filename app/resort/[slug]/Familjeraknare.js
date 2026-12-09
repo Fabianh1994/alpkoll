@@ -93,12 +93,13 @@ export default function Familjeraknare({ vuxen: vuxen9, barn: barn9, gratis, sen
         <div style={rad}>
           <label style={namn} htmlFor="raknare-vecka">Start lördag</label>
           <select id="raknare-vecka" value={vi} onChange={(e) => setVi(Number(e.target.value))} style={{
-            ...knapp, width: 'auto', padding: '0 8px', background: '#1c1a17', fontSize: 14,
+            ...knapp, width: 'auto', maxWidth: 160, padding: '0 8px', background: '#1c1a17', fontSize: 14,
           }}>
-            {veckor.map((v, i) => <option key={v.namn} value={i}>{v.namn}{v.vecka ? `, v${v.vecka}` : ''}{v.lov ? ` (${v.lov})` : ''}</option>)}
+            {veckor.map((v, i) => <option key={v.namn} value={i}>{v.namn}{v.vecka ? `, v${v.vecka}` : ''}</option>)}
           </select>
         </div>
       )}
+      {vecka?.lov ? <div style={{ ...namn, fontSize: 12, color: 'rgba(255,255,255,0.6)', marginTop: -2 }}>Vecka {vecka.vecka}: {vecka.lov}.</div> : null}
       <Raknare etikett="Vuxna" varde={vuxna} satt={setVuxna} />
       {senior ? <Raknare etikett={`Senior, från ${senior.fran} år`} varde={seniorer} satt={setSeniorer} /> : null}
       {aldrar.map((a, i) => (
@@ -124,6 +125,9 @@ export default function Familjeraknare({ vuxen: vuxen9, barn: barn9, gratis, sen
         {totalt != null ? (
           <>
             Sex dagar för er: <b style={{ fontWeight: 600 }}>{format(totalt, ca)}</b>
+            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', marginTop: 2 }}>
+              {[vuxna && `${vuxna} ${vuxna === 1 ? 'vuxen' : 'vuxna'}`, seniorer && `${seniorer} ${seniorer === 1 ? 'senior' : 'seniorer'}`, aldrar.length && `barn ${aldrar.join(', ').replace(/, ([^,]*)$/, ' och $1')} år`].filter(Boolean).join(', ')}, start {vecka ? `${vecka.namn}, vecka ${vecka.vecka}` : '27 feb'}.
+            </div>
             {nat != null && nat < totalt ? (
               <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)', marginTop: 2 }}>
                 {format(nat, ca)} om ni köper på nätet senast {natet.senast}.

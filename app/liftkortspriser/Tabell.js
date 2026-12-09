@@ -84,7 +84,7 @@ const barnKr = (r, vi) => (r.barnVeckor ? r.barnVeckor[vi] : vi === 3 ? r.barn?.
 // På mobilen ryms bara ort, sex dagar och per km. Resten står under namnet.
 function detaljer(r, vi = 3) {
   return [
-    vi === 3 && r.forkop && `På nätet i förväg ${r.forkop.kr}`,
+    r.veckor?.[vi]?.forkop && `På nätet i förväg ${r.veckor[vi].forkop}`,
     r.natpris && 'pris på nätet',
     vi === 3 && r.dag && `Dagskort ${r.dag.kr}`,
     r.barn && barnKr(r, vi) && `Barn ${r.barn.alder} ${barnKr(r, vi)}`,
@@ -155,6 +155,7 @@ export default function Tabell({ rader, pristyp, veckor = [] }) {
   const urval = omrade === ALLA ? rader : rader.filter((r) => r.omrade === omrade)
   const sorterade = sortera(urval, ordning.nyckel, ordning.stigande, vi)
   const vald = veckor[vi]
+  const saknade = urval.filter((r) => !r.veckor?.[vi])
 
   const klickaKolumn = (k) => {
     setOrdning((o) => (o.nyckel === k.nyckel ? { ...o, stigande: !o.stigande } : { nyckel: k.nyckel, stigande: k.stigande }))
@@ -198,10 +199,15 @@ export default function Tabell({ rader, pristyp, veckor = [] }) {
       {vald && (
         <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: '#f0ece4', margin: '4px 0 8px' }}>
           Sex dagar från lördag {vald.namn.replace('jan', 'januari').replace('feb', 'februari')} 2027{vald.lov ? `, ${vald.lov}` : ''}.
+          {saknade.length > 0 && (
+            <span style={{ display: 'block', fontSize: 12.5, color: 'rgba(255,255,255,0.6)', marginTop: 4 }}>
+              Står sist, utan pris den här veckan: {saknade.map((r) => `${r.namn}${r.saknas ? ` (${r.saknas.replace(/\.$/, '').replace(/^Vi /, 'vi ')})` : ''}`).join(', ')}.
+            </span>
+          )}
         </p>
       )}
       <p style={{ ...underrad, fontSize: 12.5, lineHeight: 1.6, margin: '0 0 12px' }}>
-        {pristyp}{vi !== REFERENS ? ' Dagskort och pris på nätet i förväg visas bara för vecka 9. Barnpriset står där vi vet det för veckan.' : ''}{' '}
+        {pristyp}{vi !== REFERENS ? ' Dagskortet visas bara för vecka 9.' : ''}{' '}
         Priser med <b style={{ fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>ca</b> är omräknade till kronor. Streck under Per km: kortet gäller flera områden som man inte kan åka mellan med lift, så ett pris per kilometer blir missvisande.
       </p>
 
@@ -262,7 +268,7 @@ export default function Tabell({ rader, pristyp, veckor = [] }) {
                       <div style={{ fontSize: 15, fontWeight: 600 }}>{rad.veckor[vi].kr}</div>
                       {rad.veckor[vi].ursprung && <div style={underrad}>{rad.veckor[vi].ursprung}</div>}
                       {rad.natpris && <div className="lk-dold" style={underrad}>pris på nätet</div>}
-                      {vi === REFERENS && rad.forkop && <div className="lk-dold" style={{ ...underrad, color: 'rgba(212,165,116,0.85)' }}>på nätet i förväg {rad.forkop.kr}</div>}
+                      {rad.veckor[vi].forkop && <div className="lk-dold" style={{ ...underrad, color: 'rgba(212,165,116,0.85)' }}>på nätet i förväg {rad.veckor[vi].forkop}</div>}
                     </> : <>
                       <div style={{ fontSize: 15, color: 'rgba(255,255,255,0.45)' }}>—</div>
                       {rad.saknas && <div style={{ ...underrad, whiteSpace: 'normal', maxWidth: 150, marginLeft: 'auto' }}>{rad.saknas}</div>}

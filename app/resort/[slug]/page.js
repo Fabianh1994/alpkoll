@@ -259,7 +259,7 @@ export default async function ResortPage({ params }) {
   } : null
   const veckorRad = prisAttVisa ? andraVeckor(resort, (b) => pris(b, valuta, kurser).kr) : null
   // Paketresenären i granskningen visste inte om kortet ingick (2026-12-08).
-  const paketRad = prisAttVisa && !arNordisk(resort) ? 'Åker du på paketresa: kolla om liftkortet redan ingår.' : null
+  const paketRad = prisAttVisa ? 'Åker du på paketresa: kolla i bokningen om liftkortet redan ingår.' : null
   // Kursen utskriven, så att den som vill kan räkna efter (granskning 2026-12-08).
   const kursText = (() => {
     if (!omraknat || !kurser?.SEK) return ''

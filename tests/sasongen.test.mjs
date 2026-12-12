@@ -85,3 +85,12 @@ test('obekräftad öppning efter datumet: inget datum, ingen fråga, länkarna k
     SASONGEN.hafjell.oppnade = gammal
   }
 })
+
+test('12 december: Åre, Idre, Kläppen och Branäs har öppnat', () => {
+  const d = new Date('2026-12-12T12:00:00Z')
+  assert.equal(sasongenFor('are', d).kort, 'Åre by öppet till 2 maj')
+  assert.equal(sasongenFor('idre-fjall', d).kort, 'Öppet till 4 april')
+  assert.equal(sasongenFor('klappen', d).kort, 'Öppet till 4 april, helger till 25 april')
+  assert.equal(sasongenFor('branas', d).kort, null)
+  assert.ok(sasongenFor('branas', d).snorapport)
+})

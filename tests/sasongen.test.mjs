@@ -13,7 +13,7 @@ test('8 december: öppna orter visar sista dag, kommande visar öppningsdag', ()
   const vantat = {
     salen: 'Öppet till 11 april, Lindvallen till 18 april', trysil: 'Öppet till 18 april', hemsedal: 'Öppet till 2 maj',
     are: 'Öppnar 10 december', hemavan: 'Helgöppet, varje dag från 18 december', funasfjallen: 'Delvis öppet, allt från 19 december',
-    'idre-fjall': 'Öppnar 11 december', klappen: 'Öppnar 11 december', branas: 'Öppnar 11 december',
+    'idre-fjall': 'Delvis öppet, säsongen börjar 19 december', klappen: 'Öppnar 11 december', branas: 'Öppet varje dag från 18 december',
   }
   for (const [slug, kort] of Object.entries(vantat)) assert.equal(sasongenFor(slug, D8).kort, kort, slug)
 })
@@ -27,9 +27,9 @@ test('varje rad har två https-länkar och en källa', () => {
   }
 })
 
-test('Branäs utan sista dag: efter bekräftad öppning bara länkar, frågan utan slutdatum', () => {
-  const gammal = SASONGEN.branas.oppnade
-  SASONGEN.branas.oppnade = true
+test('ort utan sista dag (provat på Branäs): efter bekräftad öppning bara länkar, frågan utan slutdatum', () => {
+  const gammal = { ...SASONGEN.branas }
+  Object.assign(SASONGEN.branas, { oppnade: true, stanger: null, svar: undefined, oppnar: '2026-12-11' })
   try {
     const s = sasongenFor('branas', new Date('2027-01-10T12:00:00Z'))
     assert.equal(s.kort, null)
@@ -39,7 +39,7 @@ test('Branäs utan sista dag: efter bekräftad öppning bara länkar, frågan ut
     assert.equal(f.svar, 'Branäs öppnade 11 december 2026.')
     assert.equal(sasongenFor('branas', new Date('2027-06-01T12:00:00Z')), null)
   } finally {
-    SASONGEN.branas.oppnade = gammal
+    Object.assign(SASONGEN.branas, gammal)
   }
 })
 
@@ -84,4 +84,12 @@ test('obekräftad öppning efter datumet: inget datum, ingen fråga, länkarna k
   } finally {
     SASONGEN.hafjell.oppnade = gammal
   }
+})
+
+test('12 december: Åre och Kläppen har öppnat, Idre och Branäs väntar på dagligt öppet', () => {
+  const d = new Date('2026-12-12T12:00:00Z')
+  assert.equal(sasongenFor('are', d).kort, 'Åre by öppet till 2 maj')
+  assert.equal(sasongenFor('klappen', d).kort, 'Öppet till 4 april, fredag–söndag till 25 april')
+  assert.equal(sasongenFor('idre-fjall', d).kort, 'Delvis öppet, säsongen börjar 19 december')
+  assert.equal(sasongenFor('branas', d).kort, 'Öppet varje dag från 18 december')
 })

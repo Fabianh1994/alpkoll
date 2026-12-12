@@ -30,8 +30,9 @@ const KOLUMNER = [
   { nyckel: 'dag', rubrik: 'Dagskort', stigande: true, dold: true },
   { nyckel: 'vecka', rubrik: 'Sex dagar', stigande: true },
   { nyckel: 'perDag', rubrik: 'Per dag', stigande: true, dold: true },
+  { nyckel: 'barn', rubrik: 'Barn och senior', stigande: true, dold: true },
   { nyckel: 'km', rubrik: 'Km', stigande: false, dold: true },
-  { nyckel: 'perKm', rubrik: 'Per km', stigande: true },
+  { nyckel: 'perKm', rubrik: 'Per km pist', mobil: 'Per km', stigande: true },
 ]
 
 const SNABBVAL = [
@@ -59,22 +60,36 @@ function krTal(n) {
   return `${String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0')}\u00a0kr`
 }
 
-function varde(rad, nyckel) {
+// Veckans pris i kronor, eller null när vi inte vet.
+const veckansTal = (rad, vi) => rad.veckor?.[vi]?.tal ?? null
+const perKmFor = (rad, vi) => (rad.kmPris && veckansTal(rad, vi) ? Math.round(veckansTal(rad, vi) / rad.kmPris) : null)
+const perDagFor = (rad, vi) => (veckansTal(rad, vi) ? Math.round(veckansTal(rad, vi) / 6 / 10) * 10 : null)
+
+function varde(rad, nyckel, vi) {
   switch (nyckel) {
     case 'namn': return rad.namn
     case 'dag': return rad.dagTal
     case 'vecka':
-    case 'perDag': return rad.tal
+    case 'perDag': return veckansTal(rad, vi)
     case 'km': return rad.km
-    case 'perKm': return rad.perKm
+    case 'perKm': return perKmFor(rad, vi)
+    case 'barn': return rad.barnVeckorTal ? rad.barnVeckorTal[vi] : vi === 3 ? (rad.barnTal ?? null) : null
     default: return null
   }
 }
 
+// Barnets pris den valda veckan, eller null. Stort-raderna saknar barnVeckor.
+const barnKr = (r, vi) => (r.barnVeckor ? r.barnVeckor[vi] : vi === 3 ? r.barn?.pris?.kr : null)
+
 // På mobilen ryms bara ort, sex dagar och per km. Resten står under namnet.
-function detaljer(r) {
+function detaljer(r, vi = 3) {
   return [
-    r.dag && `Dag ${r.dag.kr}`,
+    r.veckor?.[vi]?.forkop && `På nätet i förväg ${r.veckor[vi].forkop}`,
+    r.natpris && 'pris på nätet',
+    vi === 3 && r.dag && `Dagskort ${r.dag.kr}`,
+    r.barn && barnKr(r, vi) && `Barn ${r.barn.alder} ${barnKr(r, vi)}`,
+    r.barn && barnKr(r, vi) && r.barn.senior,
+    r.barn?.gratis,
     r.kmText,
     r.sasong && r.sasong !== '26/27' && `pris ${r.sasong}`,
   ].filter(Boolean).join(' · ')
@@ -91,8 +106,15 @@ const CSS = `
     .lk-dold { display: none; }
     .lk-mobil { display: block; }
     .lk-tabell { min-width: 0; }
+    .lk-tabell td, .lk-tabell th { padding-left: 7px !important; padding-right: 7px !important; }
+    .lk-tabell td:first-child, .lk-tabell th:first-child { padding-left: 10px !important; }
     .lk-chip { padding: 9px 13px !important; font-size: 12.5px !important; }
     .lk-gruppnamn { display: none; }
+    .lk-nr { display: none; }
+    .lk-tabell td:nth-child(2), .lk-tabell th:nth-child(2) { padding-left: 12px !important; }
+    .lk-tabell th button { padding: 14px 7px !important; letter-spacing: 0.06em !important; }
+    .lk-lang { display: none; }
+    .lk-kort { display: inline !important; }
   }
 `
 
@@ -110,10 +132,10 @@ function chip(vald) {
 const grupp = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }
 const gruppnamn = { ...etikett, marginRight: 4, minWidth: 54 }
 
-function sortera(rader, nyckel, stigande) {
+function sortera(rader, nyckel, stigande, vi) {
   return [...rader].sort((a, b) => {
-    const x = varde(a, nyckel)
-    const y = varde(b, nyckel)
+    const x = varde(a, nyckel, vi)
+    const y = varde(b, nyckel, vi)
     // Saknade värden hamnar sist åt båda hållen.
     if (x == null && y == null) return 0
     if (x == null) return 1
@@ -123,11 +145,17 @@ function sortera(rader, nyckel, stigande) {
   })
 }
 
-export default function Tabell({ rader }) {
+// Startveckan som visas från början: sportlovsveckan, databasens pris.
+const REFERENS = 3
+
+export default function Tabell({ rader, pristyp, veckor = [] }) {
   const [ordning, setOrdning] = useState({ nyckel: 'vecka', stigande: true })
   const [omrade, setOmrade] = useState(ALLA)
+  const [vi, setVi] = useState(REFERENS)
   const urval = omrade === ALLA ? rader : rader.filter((r) => r.omrade === omrade)
-  const sorterade = sortera(urval, ordning.nyckel, ordning.stigande)
+  const sorterade = sortera(urval, ordning.nyckel, ordning.stigande, vi)
+  const vald = veckor[vi]
+  const saknade = urval.filter((r) => !r.veckor?.[vi])
 
   const klickaKolumn = (k) => {
     setOrdning((o) => (o.nyckel === k.nyckel ? { ...o, stigande: !o.stigande } : { nyckel: k.nyckel, stigande: k.stigande }))
@@ -147,14 +175,17 @@ export default function Tabell({ rader }) {
               >{v.etikett}</button>
             )
           })}
-          <button
-            type="button"
-            title="Vänd ordningen"
-            aria-label={`Vänd ordningen, nu ${ordning.stigande ? 'lägst först' : 'högst först'}`}
-            onClick={() => setOrdning((o) => ({ ...o, stigande: !o.stigande }))}
-            className="lk-chip" style={chip(false)}
-          >{ordning.stigande ? '↑ Lägst först' : '↓ Högst först'}</button>
         </div>
+        {veckor.length > 0 && (
+          <div role="group" aria-label="Vecka" style={grupp}>
+            <span className="lk-gruppnamn" style={gruppnamn} aria-hidden="true">Start</span>
+            {veckor.map((v, i) => (
+              <button key={v.datum} type="button" aria-pressed={vi === i} className="lk-chip" style={chip(vi === i)}
+                onClick={() => setVi(i)}
+              >{v.namn}{v.vecka ? ` · v${v.vecka}` : ''}</button>
+            ))}
+          </div>
+        )}
         <div role="group" aria-label="Visa skidorter i" style={grupp}>
           <span className="lk-gruppnamn" style={gruppnamn} aria-hidden="true">Visa</span>
           {OMRADEN.map((o) => (
@@ -165,18 +196,26 @@ export default function Tabell({ rader }) {
         </div>
       </div>
 
+      {vald && (
+        <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: '#f0ece4', margin: '4px 0 8px' }}>
+          Sex dagar från lördag {vald.namn.replace('jan', 'januari').replace('feb', 'februari')} 2027{vald.lov ? `, ${vald.lov}` : ''}.
+          {saknade.length > 0 && (
+            <span style={{ display: 'block', fontSize: 12.5, color: 'rgba(255,255,255,0.6)', marginTop: 4 }}>
+              Står sist, utan pris den här veckan: {saknade.map((r) => `${r.namn}${r.saknas ? ` (${r.saknas.replace(/\.$/, '').replace(/^Vi /, 'vi ')})` : ''}`).join(', ')}.
+            </span>
+          )}
+        </p>
+      )}
       <p style={{ ...underrad, fontSize: 12.5, lineHeight: 1.6, margin: '0 0 12px' }}>
-        Vuxen, sex dagar i följd, högsäsong, pris i kassan.{' '}
-        <b style={{ fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>ca</b> = omräknat från €, CHF eller NOK.{' '}
-        <b style={{ fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>Per km</b> = sexdagarspriset delat med kilometer pist.
-        Dolomiti Superski räknas inte per km, eftersom områdena inte hänger ihop.
+        {pristyp}{vi !== REFERENS ? ' Dagskortet visas bara för vecka 9.' : ''}{' '}
+        Priser med <b style={{ fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>ca</b> är omräknade till kronor. Streck under Per km: kortet gäller flera områden som man inte kan åka mellan med lift, så ett pris per kilometer blir missvisande.
       </p>
 
       <div style={{ ...kort, overflowX: 'auto', marginBottom: 18 }}>
         <table className="lk-tabell" style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr>
-              <th style={{ ...etikett, padding: '16px 6px 16px 14px', borderBottom: '1px solid rgba(255,255,255,0.07)' }} />
+              <th className="lk-nr" style={{ ...etikett, padding: '16px 6px 16px 14px', borderBottom: '1px solid rgba(255,255,255,0.07)' }} />
               {KOLUMNER.map((k, i) => {
                 const aktiv = ordning.nyckel === k.nyckel
                 return (
@@ -199,7 +238,7 @@ export default function Tabell({ rader }) {
                         padding: '16px 12px', width: '100%', textAlign: 'inherit',
                       }}
                     >
-                      {k.rubrik}
+                      {k.mobil ? <><span className="lk-lang">{k.rubrik}</span><span className="lk-kort" style={{ display: 'none' }}>{k.mobil}</span></> : k.rubrik}
                       <span aria-hidden="true" style={{ display: 'inline-block', width: 12, marginLeft: 4, opacity: aktiv ? 1 : 0.3 }}>
                         {aktiv ? (ordning.stigande ? '↑' : '↓') : '↕'}
                       </span>
@@ -214,23 +253,37 @@ export default function Tabell({ rader }) {
             {sorterade.map((rad, i) => (
               <Fragment key={rad.slug}>
                 <tr style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                  <td style={{ ...siffra, fontSize: 12, color: 'rgba(255,255,255,0.47)', padding: '14px 6px 14px 14px', width: 30 }}>{i + 1}</td>
+                  <td className="lk-nr" style={{ ...siffra, fontSize: 12, color: 'rgba(255,255,255,0.47)', padding: '14px 6px 14px 14px', width: 30 }}>{i + 1}</td>
                   <td style={{ padding: '14px 12px', ...klistrad }}>
                     <Link href={`/resort/${rad.slug}`} className="lk-ort" style={{
                       fontFamily: 'var(--font-body)', fontSize: 14.5, fontWeight: 500,
                       color: '#f0ece4', textDecoration: 'none', transition: 'color 0.15s',
                     }}>{rad.namn}<span className="lk-pil" aria-hidden="true">›</span></Link>
                     <div style={underrad}>{rad.land}{rad.kortnamn ? ` · ${rad.kortnamn}` : ''}</div>
-                    <div className="lk-mobil" style={underrad}>{detaljer(rad)}</div>
+                    <div className="lk-mobil" style={underrad}>{detaljer(rad, vi)}</div>
                   </td>
-                  <td className="lk-dold" style={siffra}>{rad.dag ? rad.dag.kr : '—'}</td>
+                  <td className="lk-dold" style={siffra}>{vi === REFERENS && rad.dag ? rad.dag.kr : '—'}</td>
                   <td style={{ ...siffra, color: '#f0ece4' }}>
-                    <div style={{ fontSize: 15, fontWeight: 600 }}>{rad.pris.kr}</div>
-                    {rad.pris.ursprung && <div style={underrad}>{rad.pris.ursprung}</div>}
+                    {rad.veckor?.[vi] ? <>
+                      <div style={{ fontSize: 15, fontWeight: 600 }}>{rad.veckor[vi].kr}</div>
+                      {rad.veckor[vi].ursprung && <div style={underrad}>{rad.veckor[vi].ursprung}</div>}
+                      {rad.natpris && <div className="lk-dold" style={underrad}>pris på nätet</div>}
+                      {rad.veckor[vi].forkop && <div className="lk-dold" style={{ ...underrad, color: 'rgba(212,165,116,0.85)' }}>på nätet i förväg {rad.veckor[vi].forkop}</div>}
+                    </> : <>
+                      <div style={{ fontSize: 15, color: 'rgba(255,255,255,0.45)' }}>—</div>
+                      {rad.saknas && <div style={{ ...underrad, whiteSpace: 'normal', maxWidth: 150, marginLeft: 'auto' }}>{rad.saknas}</div>}
+                    </>}
                   </td>
-                  <td className="lk-dold" style={siffra}>{rad.perDag ? krTal(rad.perDag) : '—'}</td>
+                  <td className="lk-dold" style={siffra}>{perDagFor(rad, vi) ? krTal(perDagFor(rad, vi)) : '—'}</td>
+                  <td className="lk-dold" style={siffra}>
+                    {rad.barn && barnKr(rad, vi) ? <>
+                      {barnKr(rad, vi)}<div style={underrad}>{rad.barn.alder}</div>
+                      {rad.barn.gratis && <div style={underrad}>{rad.barn.gratis}</div>}
+                      {rad.barn.senior && <div style={underrad}>{rad.barn.senior}</div>}
+                    </> : '—'}
+                  </td>
                   <td className="lk-dold" style={siffra}>{rad.kmText || '—'}</td>
-                  <td style={{ ...siffra, color: ACCENT, fontWeight: 600 }}>{rad.perKm ? krTal(rad.perKm) : '—'}</td>
+                  <td style={{ ...siffra, color: ACCENT, fontWeight: 600 }}>{perKmFor(rad, vi) ? krTal(perKmFor(rad, vi)) : '—'}</td>
                   <td className="lk-dold" style={{ ...siffra, paddingRight: 16 }}>
                     <span style={{
                       fontFamily: 'var(--font-body)', fontSize: 11, fontWeight: 500, letterSpacing: '0.04em',
@@ -240,9 +293,9 @@ export default function Tabell({ rader }) {
                     }}>{rad.sasong}</span>
                   </td>
                 </tr>
-                {rad.stort && (
+                {rad.stort && vi === REFERENS && (
                   <tr>
-                    <td />
+                    <td className="lk-nr" />
                     <td style={{ padding: '0 12px 14px 22px', verticalAlign: 'top', ...klistrad }}>
                       <div style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(255,255,255,0.75)' }}>
                         <span aria-hidden="true" style={{ color: ACCENT }}>↳ </span>Större kort: {rad.stort.namn}
@@ -256,6 +309,7 @@ export default function Tabell({ rader }) {
                       {rad.stort.pris.ursprung && <div style={underrad}>{rad.stort.pris.ursprung}</div>}
                     </td>
                     <td className="lk-dold" style={{ ...siffra, paddingTop: 0, verticalAlign: 'top' }}>{rad.stort.perDag ? krTal(rad.stort.perDag) : '—'}</td>
+                    <td className="lk-dold" />
                     <td className="lk-dold" style={{ ...siffra, paddingTop: 0, verticalAlign: 'top' }}>{rad.stort.kmText || '—'}</td>
                     <td style={{ ...siffra, paddingTop: 0, verticalAlign: 'top', color: 'rgba(212,165,116,0.75)' }}>{rad.stort.perKm ? krTal(rad.stort.perKm) : '—'}</td>
                     <td className="lk-dold" />

@@ -46,7 +46,7 @@ export function SemboVarDuBor({ slug, namn }) {
   return <Rad s={s} namn={namn} sid={`resort-stay-${slug}`} stil={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(255,255,255,0.6)', lineHeight: 1.6, margin: '16px 0 0' }} />
 }
 
-/** Under "Sök boende på Booking" i planerarens boendesteg. */
+/** Under Bookingknappen i planerarens boendesteg. */
 export function SemboPlanerare({ slug, namn }) {
   const s = SEMBO[slug]
   if (!s) return null

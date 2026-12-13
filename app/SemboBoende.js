@@ -9,6 +9,10 @@
 // Märkningen står ovanför hela stycket, så att meningen om Sembo inte
 // läses som Alpkolls egen text.
 //
+// Länktexten säger vad läsaren får (Fabian 13 december: personligare,
+// inte roliga). "Lediga" skrivs inte här: Sembos sida får inga datum
+// från Alpkoll och visar inte vad som är ledigt.
+//
 // Spårningsnamnen är desamma som Bookingknappens på samma plats
 // (resort-stay-, resa-boende-). Klicktabellen skiljer partnerna åt med
 // data-partner, och Adtraction visar bara Sembos klick.
@@ -19,20 +23,18 @@ import { SEMBO, SEMBO_FLYGPLATSER } from '../lib/sembo'
 
 const ACCENT = '#D4A574'
 
-function mening(s, namn) {
-  return s.typ === 'paket'
-    ? `Sembo säljer flyg och hotell till ${namn} i samma bokning, med avresa från ${SEMBO_FLYGPLATSER}. Det går också att boka bara hotellet.`
-    : `Sembo har också boende i ${namn}.`
-}
-
-function Rad({ s, namn, sid, stil, lankStil }) {
+// Länken bär budskapet. Vid paketorterna följer en rad om vad som skiljer
+// Sembo från Booking: flyget från Sverige ingår i samma bokning.
+function Rad({ s, namn, sid, stil }) {
   return (
     <div style={stil}>
       <Annonsmarkning partner="Sembo" aktiv style={{ marginBottom: 4 }} />
-      {mening(s, namn)}{' '}
-      <Partnerlank partner="sembo" sid={sid} sok={{ url: s.url }} markning={null} style={{ color: ACCENT, textDecoration: 'none', whiteSpace: 'nowrap', ...lankStil }}>
-        {s.typ === 'paket' ? 'Se resorna hos Sembo ›' : 'Se boendet hos Sembo ›'}
+      <Partnerlank partner="sembo" sid={sid} sok={{ url: s.url }} markning={null} style={{ color: ACCENT, textDecoration: 'none', fontWeight: 600 }}>
+        {s.typ === 'paket' ? `Flyg + hotell till ${namn} ›` : `Boenden i ${namn} hos Sembo ›`}
       </Partnerlank>
+      {s.typ === 'paket' && (
+        <div style={{ marginTop: 4 }}>Hos Sembo, med avresa från {SEMBO_FLYGPLATSER}. Hotellet går också att boka för sig.</div>
+      )}
     </div>
   )
 }
@@ -41,7 +43,7 @@ function Rad({ s, namn, sid, stil, lankStil }) {
 export function SemboVarDuBor({ slug, namn }) {
   const s = SEMBO[slug]
   if (!s) return null
-  return <Rad s={s} namn={namn} sid={`resort-stay-${slug}`} lankStil={{ fontWeight: 600 }} stil={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(255,255,255,0.6)', lineHeight: 1.6, margin: '16px 0 0' }} />
+  return <Rad s={s} namn={namn} sid={`resort-stay-${slug}`} stil={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(255,255,255,0.6)', lineHeight: 1.6, margin: '16px 0 0' }} />
 }
 
 /** Under "Sök boende på Booking" i planerarens boendesteg. */

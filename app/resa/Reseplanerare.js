@@ -1109,7 +1109,7 @@ function Boende({ ort, boende, alder = null, sen = null, framme: framDag, datum:
       </div>
       <div>
         <Partnerlank sid={`resa-boende-${ort.slug}`} sok={{ destination: boende, ...(datum ? { checkin: datum, checkout: hemDatum } : {}), vuxna, barn, alder, rum, ordning }} style={{ display: 'inline-block', fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 600, color: '#121110', background: ACCENT, borderRadius: 8, padding: '12px 18px', textDecoration: 'none' }}>
-          Sök boende på Booking ›
+          {datum ? 'Se lediga boenden dina datum på Booking ›' : 'Sök boende på Booking ›'}
         </Partnerlank>
         {/* Rolfs har redan raden om flyg och hotell där båda finns. */}
         {!ROLFS[ort.slug] && <SemboPlanerare slug={ort.slug} namn={ort.namn} />}

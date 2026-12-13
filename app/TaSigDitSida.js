@@ -14,8 +14,9 @@ export function taSigDitMetadata(slug) {
   const d = taSigDit(slug)
   if (!d) return {}
   const adress = `${SITE_URL}${d.path}`
-  const titel = `Buss, tåg och flyg till ${d.namn} från Stockholm, Göteborg, Malmö`
-  const beskrivning = `Så tar du dig till ${d.namn}: restid, pris och vilka dagar det går med bil, buss, tåg och flyg från Stockholm, Göteborg och Malmö.`
+  // Titeln följer det folk söker på: buss till Sälen, tåg och nattåg till Åre.
+  const titel = d.titel || `Buss, tåg och flyg till ${d.namn} från Stockholm, Göteborg, Malmö`
+  const beskrivning = `Så tar du dig till ${d.namn}: restid, pris och vilka dagar det går med ${d.vagar || 'bil, buss, tåg och flyg'} från Stockholm, Göteborg och Malmö.`
   return {
     title: titel,
     description: beskrivning,

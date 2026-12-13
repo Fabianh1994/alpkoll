@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { bibliotek, harNyckel } from './google'
 import { planeraBil, planeraTag, planeraFlyg, byggFlygresa, stoppLangsVagen, bilMedPauser, bastaPlats, BILVAL, MAX_STOPP } from './planera'
 import ResKarta from './ResKarta'
+import { SemboPlanerare } from '../SemboBoende'
 import Partnerlank from '../Partnerlank'
 import { Kalender, datumSpann, Valjare, KVARTAR, VALJ_CSS, fokuseraValjare } from './Kontroller'
 import { giltigtDatum, rimligt, medResenarer, kanTas, snabbastSatt } from '../../lib/resa/val'
@@ -1110,6 +1111,8 @@ function Boende({ ort, boende, alder = null, sen = null, framme: framDag, datum:
         <Partnerlank sid={`resa-boende-${ort.slug}`} sok={{ destination: boende, ...(datum ? { checkin: datum, checkout: hemDatum } : {}), vuxna, barn, alder, rum, ordning }} style={{ display: 'inline-block', fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 600, color: '#121110', background: ACCENT, borderRadius: 8, padding: '12px 18px', textDecoration: 'none' }}>
           Sök boende på Booking ›
         </Partnerlank>
+        {/* Rolfs har redan raden om flyg och hotell där båda finns. */}
+        {!ROLFS[ort.slug] && <SemboPlanerare slug={ort.slug} namn={ort.namn} />}
         {ROLFS[ort.slug] && (
           <div style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.7)', margin: '12px 0 0', lineHeight: 1.5 }}>
             Hellre allt i ett? Rolfs säljer skidresor till {ROLFS[ort.slug].namn} med flyg, hotell och transfer.{' '}

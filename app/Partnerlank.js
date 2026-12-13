@@ -77,6 +77,8 @@ const PARTNERS = {
   lindskrog: adtraction('Lindskrog parkering', 'https://ion.lindskrog.se/t/t?a=1963770932&as=2136433660&t=2&tk=1', 'https://www.lindskrog.se'),
   ttline: adtraction('TT-Line', 'https://at.booking.ttline.com/t/t?a=1954022462&as=2136433660&t=2&tk=1', 'https://www.ttline.com/sv'),
   rolfs: adtraction('Rolfs Flyg & Buss', 'https://go.rolfsbuss.se/t/t?a=1998678685&as=2136433660&t=2&tk=1', 'https://www.rolfsbuss.se'),
+  // Sembo godkändes i Adtraction i december 2026. Ortsidorna står i lib/sembo.js.
+  sembo: adtraction('Sembo', 'https://do.sembo.se/t/t?a=1969219399&as=2136433660&t=2&tk=1', 'https://www.sembo.se'),
   // Uthyrare, trafikbolag och kartor utan avtal (lib/varbo.js, lib/tasigdit.js).
   // Länken går rakt till deras sida,
   // utan spårning och därför utan annonsmärkning och utan rel="sponsored".

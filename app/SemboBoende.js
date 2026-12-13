@@ -48,5 +48,5 @@ export function SemboVarDuBor({ slug, namn }) {
 export function SemboPlanerare({ slug, namn }) {
   const s = SEMBO[slug]
   if (!s) return null
-  return <Rad s={s} namn={namn} sid={`resa-boende-${slug}`} stil={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.7)', margin: '14px 0 0', lineHeight: 1.5 }} />
+  return <Rad s={s} namn={namn} sid={`resa-boende-${slug}`} stil={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.7)', margin: '14px 0 0', lineHeight: 1.5, maxWidth: 380 }} />
 }

@@ -7,7 +7,7 @@ import { getResort, getResortSlugs } from '../../../lib/resorts'
 import { bookingSok } from '../../../lib/booking'
 import { SITE_URL } from '../../../lib/lang'
 import { hamtaKurser } from '../../../lib/valuta'
-import { harPris, VERIFIERADE } from '../../../lib/liftkortspriser'
+import { aldersRegler, harPris, VERIFIERADE } from '../../../lib/liftkortspriser'
 import { kronorTal } from '../../../lib/pris'
 import { getOrtbilder } from '../../../lib/ortbilder'
 import { kreditering } from '../../../lib/kreditering'
@@ -63,6 +63,8 @@ export default async function ResaSida({ params }) {
   // Veckokortet, bara där vi kan stå för priset (lib/liftkortspriser.js).
   const veckokort = harPris(r) ? kronorTal(r.lift_pass_week_eur, r.lift_pass_currency || 'EUR', kurser) : null
   if (veckokort) ort.liftkort = { kr: veckokort, sasong: VERIFIERADE[r.slug].sasong }
+  // Barn- och seniorpris som på ortsidan (ALDERSPRIS först).
+  if (veckokort) ort.alder = aldersRegler(r)
 
   return (
     <div style={{ background: '#121110', minHeight: '100vh', color: '#f0ece4' }}>

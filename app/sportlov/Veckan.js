@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { skrivDatum } from '../../lib/valuta'
-import { AR, kommunSlug, kommunerMed, nattagsresa, skidveckan, soldenLage } from '../../lib/sportlov'
+import { REFERENSSTART } from '../../lib/liftkortspriser'
+import { AR, kommunSlug, kommunerMed, nattagsresa, skidveckan, soldenLage, OTZTAL_VECKA_EUR, SOLDEN_HOGPRIS_SLUT } from '../../lib/sportlov'
 import { SVERIGE } from '../../lib/nattaget'
 import { STADER, TAGLINJER, bilresa, timmar } from '../../lib/restider'
 import { bookingSok, BOOKING_BLA } from '../../lib/booking'
@@ -27,7 +28,7 @@ export const rubrik = (storlek) => ({
   letterSpacing: '0.03em', margin: '0 0 18px',
 })
 
-// Orterna som sätter priset efter startdagen, samma fyra som stycket om
+// SkiStar-orterna som sätter priset efter startdagen, de fyra av sex i stycket om
 // priset nämner. För dem ändrar veckan vad boendet kostar, och där gör
 // datumen i sökningen nytta.
 export const BOENDE_ORTER = [
@@ -36,6 +37,9 @@ export const BOENDE_ORTER = [
   { slug: 'hemsedal', name: 'Hemsedal' },
   { slug: 'trysil', name: 'Trysil' },
 ]
+
+// "478,50 €", "469 €": ortens eget belopp med ören där de finns.
+const euroExakt = (n) => `${n.toFixed(2).replace('.', ',').replace(/,00$/, '')}\u00a0€`
 
 const MANADER = [
   'januari', 'februari', 'mars', 'april', 'maj', 'juni',
@@ -197,22 +201,23 @@ export function Veckan({ v, tagetGar }) {
       <div style={{ ...kort, padding: 'clamp(20px, 4vw, 30px)', marginBottom: 12 }}>
         <h3 style={{ ...etikett, margin: '0 0 12px' }}>Vad veckan gör med priset</h3>
         <p style={{ ...brod, fontSize: 15, margin: 0 }}>
-          I Alperna: ingenting. Ischgl tar samma pris hela säsongen. Alpe d&apos;Huez,
+          I de flesta alporter: ingenting. Ischgl tar samma pris hela säsongen. Alpe d&apos;Huez,
           Les Arcs, Livigno och Kitzbühel har prisband som täcker hela sportlovet i ett
-          stycke. Flyttar du resan en vecka betalar du lika mycket.
+          stycke. I Schweiz är det annorlunda: Laax, St. Moritz och Engelberg sätter priset
+          efter dag, och där kan en annan vecka kosta mer eller mindre.
         </p>
         <p style={{ ...brod, fontSize: 15, margin: '14px 0 0' }}>
-          Sölden och Obergurgl är undantagen. Där kostar veckan på Ötztal Superskipass
-          478,50 € till och med 26 februari och 469 € efter det.{' '}{{
+          Sölden och Obergurgl är undantagen. Där kostar veckan på Ötztal Superskipass{' '}
+          {euroExakt(OTZTAL_VECKA_EUR.hog)} till och med {dag(SOLDEN_HOGPRIS_SLUT)} och {euroExakt(OTZTAL_VECKA_EUR.lag)} efter det.{' '}{{
             fore: `Vecka ${v.nr} ligger helt i det dyrare bandet.`,
             over: `Vecka ${v.nr} spänner över gränsen: sänkningen kommer på veckans sista dag.`,
             efter: `Vecka ${v.nr} ligger helt efter sänkningen.`,
           }[soldenLage(v.nr)]}
         </p>
         <p style={{ ...brod, fontSize: 15, margin: '14px 0 0' }}>
-          I Sverige och Norge är det tvärtom. Åre, Sälen, Hemsedal och Trysil sätter
-          priset efter vilken dag du startar. Talen på sajten gäller veckan som börjar
-          1 mars, så för en annan vecka kan de stämma dåligt.
+          I Sverige och Norge är det tvärtom. Åre, Sälen, Vemdalen, Hemsedal, Trysil, Geilo, Voss, Idre och Kläppen sätter
+          priset efter vilken dag du startar. Talen för de orterna gäller en vecka som börjar
+          lördag {skrivDatum(REFERENSSTART)}, så för en annan vecka kan de stämma dåligt. I prislistan kan du välja startvecka.
         </p>
         <p style={{ ...brod, fontSize: 13.5, margin: '16px 0 0', color: 'rgba(255,255,255,0.57)' }}>
           Liftkortspriserna ort för ort står i{' '}

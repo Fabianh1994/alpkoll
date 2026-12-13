@@ -3,11 +3,13 @@ import Tabell from './Tabell'
 import SiteHeader from '../SiteHeader'
 import SiteFooter from '../SiteFooter'
 import { getResorts } from '../../lib/resorts'
+import { getPrisLast } from '../../lib/prislast'
 import { SITE_URL } from '../../lib/lang'
 import { land } from '../../lib/countries'
 import { pris, kronorTal, perSkiddag, talet } from '../../lib/pris'
 import { hamtaKurser, skrivDatum } from '../../lib/valuta'
-import { DEFINITION, VERIFIERADE, UTAN_PRIS, LIFTKORT, STORRE_KORT, harPris, kortKm } from '../../lib/liftkortspriser'
+import { VECKOR, VECKA_SAKNAS, veckopris, barnVeckopris, forkopVecka } from '../../lib/liftkortsveckor'
+import { DEFINITION, barnPris, forkop, pristypRegel, VERIFIERADE, UTAN_PRIS, LIFTKORT, STORRE_KORT, harPris, kortKm, perKmKm, PRISTYP_NATET, seniorPris, gratisUnder, dagOchManad } from '../../lib/liftkortspriser'
 
 // Samma intervall som ortsidorna. Ett rättat pris i Supabase slår igenom
 // här inom en timme, utan ny deploy.
@@ -18,7 +20,7 @@ const SASONG = '2026/2027'
 const titel = `Liftkortspriser ${SASONG} — vad sex skiddagar kostar | Alpkoll`
 const beskrivning =
   'Sexdagarspriset för liftkort i Alperna, Andorra och Norden, i kronor, hämtat från ' +
-  'varje orts egen prislista. Samma definition för alla orter.'
+  'varje orts egen prislista.'
 
 export const metadata = {
   title: titel,
@@ -44,7 +46,13 @@ const etikett = {
 }
 
 export default async function Liftkortspriser() {
-  const [orter, kurser] = await Promise.all([getResorts(), hamtaKurser()])
+  const [orter, kurser, prisLast] = await Promise.all([getResorts(), hamtaKurser(), getPrisLast()])
+
+  // När priserna lästes, som ett spann över orterna i listan.
+  const datum = orter.filter(harPris).map((o) => prisLast[o.slug]).filter(Boolean).sort()
+  const lastSpann = !datum.length ? null
+    : datum[0] === datum.at(-1) ? skrivDatum(datum[0])
+      : `mellan ${skrivDatum(datum[0]).replace(/ \d{4}$/, datum[0].slice(0, 4) === datum.at(-1).slice(0, 4) ? '' : '$&')} och ${skrivDatum(datum.at(-1))}`
 
   // Bara orter vi kan stå för — se lib/liftkortspriser.js. Orter som bär
   // värden som aldrig hämtats visas inte med pris.
@@ -67,7 +75,7 @@ export default async function Liftkortspriser() {
         perDag: perSkiddag(tal),
         km,
         kmText: km ? `${talet(km)} km` : null,
-        perKm: km && tal ? Math.round(tal / km) : null,
+        perKm: perKmKm(ort) && tal ? Math.round(tal / perKmKm(ort)) : null,
         stort: stort && stortTal
           ? {
               namn: stort.namn,
@@ -103,7 +111,50 @@ export default async function Liftkortspriser() {
     dag: r.dag,
     dagTal: r.dagTal,
     pris: r.pris,
+    forkop: forkop(r.ort) ? pris(forkop(r.ort).vecka, r.ort.lift_pass_currency || 'EUR', kurser) : null,
+    ...(() => {
+      const b = barnPris(r.ort)
+      if (!b) return {}
+      const v = r.ort.lift_pass_currency || 'EUR'
+      const g = b.gratisUnder ?? gratisUnder(r.ort)
+      const sp = seniorPris(r.ort)
+      const barnKr = pris(b.pris, v, kurser)
+      // Seniorn står i samma cell: "senior 65+ samma", eget pris, gratis eller inget.
+      const senior = !sp ? null
+        : sp.ingen ? 'inget seniorpris'
+          : sp.pris === 0 ? `senior ${sp.fran}+ gratis`
+            : pris(sp.pris, v, kurser).kr === barnKr.kr ? `senior ${sp.fran}+ samma pris som barn`
+              : `senior ${sp.fran}+ ${pris(sp.pris, v, kurser).kr}`
+      return {
+        barn: { pris: barnKr, alder: `${b.fran}–${b.till} år`, gratis: g ? `under ${g} gratis` : null, senior },
+        barnTal: kronorTal(b.pris, v, kurser),
+      }
+    })(),
     tal: r.tal,
+    // Samma kort andra veckor; null där vi inte vet (skälet i saknas).
+    veckor: VECKOR.map((_, i) => {
+      const v = r.ort.lift_pass_currency || 'EUR'
+      // Heltal i ortens valuta, som databasen: 3 174 NOK, inte 3 173,50 bara vissa veckor.
+      const b = veckopris(r.ort, i) == null ? null : Math.round(veckopris(r.ort, i))
+      const f = i === 3 ? (forkop(r.ort)?.vecka ?? null) : forkopVecka(r.ort, i)
+      return b == null ? null : {
+        kr: pris(b, v, kurser).kr, ursprung: pris(b, v, kurser).ursprung, tal: kronorTal(b, v, kurser),
+        forkop: f != null && f < b ? pris(Math.round(f), v, kurser).kr : null,
+      }
+    }),
+    // Barnpriset samma veckor, där vi vet det (SkiStar och fast pris).
+    barnVeckor: VECKOR.map((_, i) => {
+      const v = r.ort.lift_pass_currency || 'EUR'
+      const b = barnVeckopris(r.ort, i, barnPris(r.ort)?.pris)
+      return b == null ? null : pris(b, v, kurser).kr
+    }),
+    barnVeckorTal: VECKOR.map((_, i) => {
+      const b = barnVeckopris(r.ort, i, barnPris(r.ort)?.pris)
+      return b == null ? null : kronorTal(b, r.ort.lift_pass_currency || 'EUR', kurser)
+    }),
+    saknas: VECKA_SAKNAS[r.ort.slug] || null,
+    natpris: VERIFIERADE[r.ort.slug]?.pristyp === PRISTYP_NATET,
+    kmPris: perKmKm(r.ort),
     perDag: r.perDag,
     km: r.km,
     kmText: r.kmText,
@@ -117,6 +168,14 @@ export default async function Liftkortspriser() {
     .sort((a, b) => a.ort.name.localeCompare(b.ort.name, 'sv'))
 
   const billigast = rader[0]
+  const billigastForkop = rader
+    .filter((r) => forkop(r.ort))
+    .map((r) => {
+      const v = r.ort.lift_pass_currency || 'EUR'
+      return { ort: r.ort, tal: kronorTal(forkop(r.ort).vecka, v, kurser), forkop: pris(forkop(r.ort).vecka, v, kurser), ordinarie: r.pris, senast: forkop(r.ort).senast }
+    })
+    .filter((r) => r.tal < rader[0].tal)
+    .sort((a, b) => a.tal - b.tal)[0] || null
   const dyrast = rader[rader.length - 1]
 
   return (
@@ -137,11 +196,9 @@ export default async function Liftkortspriser() {
           fontFamily: 'var(--font-body)', fontSize: 16, lineHeight: 1.75,
           color: 'rgba(255,255,255,0.62)', maxWidth: 660, margin: '0 0 16px',
         }}>
-          Dagskort, sex dagar och pris per kilometer pist, i kronor, för{' '}
-          {rader.length} skidorter i Alperna, Andorra och Norden — och det större kortet där
-          orten ingår i ett. Varje pris är hämtat från ortens egen prislista, inte från en
-          sammanställning — och alla avser samma sak, så att talen går att ställa
-          bredvid varandra.
+          Liftkort för en vuxen i sex dagar på {rader.length} skidorter. Välj veckan du åker; från början visas
+          lördag 27 februari 2027, vecka 9 (sportlov i bl.a. Stockholm och Västerås).{' '}
+          {lastSpann ? `Priserna är lästa på ortens egen sida, ${lastSpann}.` : 'Priserna är lästa på ortens egen sida.'}
         </p>
 
         {billigast && dyrast && (
@@ -149,28 +206,29 @@ export default async function Liftkortspriser() {
             fontFamily: 'var(--font-body)', fontSize: 16, lineHeight: 1.75,
             color: 'rgba(255,255,255,0.62)', maxWidth: 660, margin: '0 0 40px',
           }}>
-            Spannet går från{' '}
+            Billigast är{' '}
             <Link href={`/resort/${billigast.ort.slug}`} style={{ color: ACCENT, textDecoration: 'none' }}>
               {billigast.ort.name}
             </Link>{' '}
-            på {billigast.pris.kr} till{' '}
+            med {billigast.pris.kr}, dyrast{' '}
             <Link href={`/resort/${dyrast.ort.slug}`} style={{ color: ACCENT, textDecoration: 'none' }}>
               {dyrast.ort.name}
             </Link>{' '}
-            på {dyrast.pris.kr} — innan resa och boende är räknade.
+            med {dyrast.pris.kr}, vecka 9.{billigastForkop ? ` Köper du på nätet i förväg blir ${billigastForkop.ort.name} billigast: ${billigastForkop.forkop.kr} i stället för ${billigastForkop.ordinarie.kr}, om du köper senast ${dagOchManad(billigastForkop.senast)}.` : ''}
           </p>
         )}
 
         {/* ── Tabellen ──
             Sorterad på kronbeloppet, inte på namn. Den som läser en prislista
             vill veta vad som är billigt, och ordningen är svaret. */}
-        <Tabell rader={tabellrader} />
+        <Tabell rader={tabellrader} pristyp={pristypRegel(orter)} veckor={VECKOR} />
 
         <p style={{
           fontFamily: 'var(--font-body)', fontSize: 12.5, lineHeight: 1.7,
           color: 'rgba(255,255,255,0.57)', margin: '0 0 60px',
         }}>
           Per km är sexdagarspriset delat med hur många kilometer pist kortet ger.
+          Dolomiti Superski räknas inte per km, eftersom områdena inte hänger ihop.
           Per dag är sexdagarspriset delat med sex. Större kort står med en pil under
           orten och räknas inte in i ordningen.{' '}
           Kronbeloppet är omräknat mot Europeiska centralbankens kurs den{' '}
@@ -191,11 +249,15 @@ export default async function Liftkortspriser() {
             en mening om alla trettio hade dränkt de fem som betyder något. */}
         {rader.some((r) => r.meta.not) && (
           <section style={{ marginBottom: 60 }}>
-            <h2 style={{
+            {/* Hopfällt sedan 2026-12-08: Fabian tyckte att sidan gav för
+                mycket information. Den som vill veta vad ett kort gäller
+                fäller ut listan. */}
+            <details>
+            <summary style={{
               fontFamily: 'var(--font-heading)', fontSize: 26, fontWeight: 400,
-              letterSpacing: '0.04em', margin: '0 0 18px',
-            }}>Värt att veta om enskilda priser</h2>
-            <div style={{ display: 'grid', gap: 8 }}>
+              letterSpacing: '0.04em', margin: '0 0 18px', cursor: 'pointer',
+            }}>Vad korten gäller, ort för ort</summary>
+            <div style={{ display: 'grid', gap: 8, marginTop: 14 }}>
               {rader.filter((r) => r.meta.not).map((rad) => (
                 <div key={rad.ort.slug} style={{ ...kort, padding: '14px 18px' }}>
                   <Link href={`/resort/${rad.ort.slug}`} style={{
@@ -209,6 +271,7 @@ export default async function Liftkortspriser() {
                 </div>
               ))}
             </div>
+            </details>
           </section>
         )}
 
@@ -261,7 +324,7 @@ export default async function Liftkortspriser() {
           <p style={{
             fontFamily: 'var(--font-body)', fontSize: 14, lineHeight: 1.75,
             color: 'rgba(255,255,255,0.55)', margin: '0 0 12px',
-          }}>{DEFINITION}</p>
+          }}>{DEFINITION} {pristypRegel(orter)}</p>
           <p style={{
             fontFamily: 'var(--font-body)', fontSize: 14, lineHeight: 1.75,
             color: 'rgba(255,255,255,0.55)', margin: '0 0 12px',
@@ -287,7 +350,7 @@ export default async function Liftkortspriser() {
             fontFamily: 'var(--font-body)', fontSize: 14, lineHeight: 1.75,
             color: 'rgba(255,255,255,0.55)', margin: '12px 0 0',
           }}>
-            Vad priserna säger om Sverige mot Alperna står i{' '}
+            Vad priserna säger om fjällen mot Alperna står i{' '}
             <Link href="/liftkortsindex" style={{ color: '#D4A574', textDecoration: 'none' }}>Liftkortsindex {'›'}</Link>
           </p>
         </section>

@@ -598,7 +598,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
     return typpris(ort.slug, d.checkin, d.natter, antal, antal - barn)
   }
   const veckaFor = (s) => (ditResor?.[s] && !ditResor[s].saknas
-    ? veckan({ resa: ditResor[s], andra: hemResor?.[s] || null, personer: { vuxna: antal - barn, barn, alder: alderKlar, seniorer, unga, egnaSkidor }, ort: { slug: ort.slug, land: ort.land, liftkort: ort.liftkort }, natter: natterNu, bil: bilTal(bilInst, antal), kurser, turRetur: s === 'flyg' ? turRetur : null, boende: boendeFor(ditResor[s]) })
+    ? veckan({ resa: ditResor[s], andra: hemResor?.[s] || null, personer: { vuxna: antal - barn, barn, alder: alderKlar, seniorer, unga, egnaSkidor }, ort: { slug: ort.slug, land: ort.land, liftkort: ort.liftkort, alder: ort.alder }, natter: natterNu, bil: bilTal(bilInst, antal), kurser, turRetur: s === 'flyg' ? turRetur : null, boende: boendeFor(ditResor[s]) })
     : null)
   const rad = ditKlar ? radet(ditResor, Object.fromEntries(SATT.map((s) => { const w = veckaFor(s); return [s, w && w.resa.hog > 0 ? w.resa : null] })), { harBil, antal }) : null
   const svarSatt = hemat ? ditSatt : valt
@@ -977,7 +977,7 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
               ) : null}
               {vald ? (
                 <>
-                  <Kostnad resa={vald} nattOrter={vald?.satt === 'bil' ? stopp.filter((p) => p.natt).map((p) => p.ort || p.namn).filter(Boolean) : []} antal={antal} barn={barn} alder={alderKlar} kurser={kurser} hemat={hemat} land={ort.land} slug={ort.slug} liftkort={ort.liftkort} rubrik={`${ort.namn} ${kortDatum(visDatum)}–${kortDatum(visHem)}`} natter={Math.round((Date.parse(visHem) - Date.parse(visDatum)) / 86400000)} delaLank={() => delaLank(vald.satt)} andraHallet={andraHallet(vald.satt)} egnaSkidor={egnaSkidor} setEgnaSkidor={setEgnaSkidor} unga={unga} setUnga={setUnga} bilInst={bilInst} setBilInst={setBilInst} flygTurRetur={vald.satt === 'flyg' ? turRetur : null} seniorer={seniorer} setSeniorer={setSeniorer} />
+                  <Kostnad resa={vald} nattOrter={vald?.satt === 'bil' ? stopp.filter((p) => p.natt).map((p) => p.ort || p.namn).filter(Boolean) : []} antal={antal} barn={barn} alder={alderKlar} kurser={kurser} hemat={hemat} land={ort.land} slug={ort.slug} liftkort={ort.liftkort} alderRegler={ort.alder} rubrik={`${ort.namn} ${kortDatum(visDatum)}–${kortDatum(visHem)}`} natter={Math.round((Date.parse(visHem) - Date.parse(visDatum)) / 86400000)} delaLank={() => delaLank(vald.satt)} andraHallet={andraHallet(vald.satt)} egnaSkidor={egnaSkidor} setEgnaSkidor={setEgnaSkidor} unga={unga} setUnga={setUnga} bilInst={bilInst} setBilInst={setBilInst} flygTurRetur={vald.satt === 'flyg' ? turRetur : null} seniorer={seniorer} setSeniorer={setSeniorer} />
                   {vald.satt === 'flyg' && !hemat && turRetur && (
                     <TurRetur tr={turRetur} datum={visDatum} retur={visHem} ort={ort} antal={antal} barn={barn} />
                   )}
@@ -1357,7 +1357,7 @@ const bilTal = (inst, antal) => ({
   bilar: Math.min(inst.bilar || bilarFor(antal), antal),
 })
 
-function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, hemat, land, slug, liftkort, rubrik = null, natter = 7, delaLank = null, andraHallet = null, egnaSkidor = true, setEgnaSkidor, unga = false, setUnga, bilInst, setBilInst, flygTurRetur = null, seniorer = 0, setSeniorer }) {
+function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, hemat, land, slug, liftkort, alderRegler = null, rubrik = null, natter = 7, delaLank = null, andraHallet = null, egnaSkidor = true, setEgnaSkidor, unga = false, setUnga, bilInst, setBilInst, flygTurRetur = null, seniorer = 0, setSeniorer }) {
   // Fälten sparar det läsaren skriver; räkningen tar standardvärdet tills
   // talet är rimligt, så att "0," går att skriva på väg mot 0,7.
   // Startvärdena kan komma från en delad länk; ändringar skrivs tillbaka
@@ -1518,7 +1518,7 @@ function Kostnad({ resa, nattOrter = [], antal, barn = 0, alder = null, kurser, 
           // Samma uträkning som svaret överst och bokningslistan (lib/resa/veckan.js),
           // så att samma belopp står överallt. Resan åt andra hållet räknas som
           // samma resa en gång till tills den är uträknad.
-          const w = veckan({ resa, andra: andraHallet, hemat, personer: { vuxna, barn, alder, seniorer, unga, egnaSkidor }, ort: { slug, land, liftkort }, natter, bil: { forbrukning, literpris, bilar }, kurser, turRetur: flygTurRetur })
+          const w = veckan({ resa, andra: andraHallet, hemat, personer: { vuxna, barn, alder, seniorer, unga, egnaSkidor }, ort: { slug, land, liftkort, alder: alderRegler }, natter, bil: { forbrukning, literpris, bilar }, kurser, turRetur: flygTurRetur })
           const andraK = w.andraK
           const { andraOk, gissadHem } = w.resa
           const resan = w.resa.hog > 0

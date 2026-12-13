@@ -12,15 +12,16 @@ import { getResort, getResorts, getResortSlugs } from '../../../lib/resorts'
 import { bookingSok, BOOKING_BLA } from '../../../lib/booking'
 import { SITE_URL } from '../../../lib/lang'
 import { manadVersal } from '../../../lib/months'
-import { pris } from '../../../lib/pris'
+import { pris, kronorTal } from '../../../lib/pris'
 import { hamtaKurser, skrivDatum } from '../../../lib/valuta'
+import { getPrisLast } from '../../../lib/prislast'
 import { arNordisk, motparten, naraOrter, parFor } from '../../../lib/jamfor'
 import { alpsidaFor, NATTAG_SASONG } from '../../../lib/ellerAlperna'
 import { nattagFor, restidText, sasongenSlut, stationFor } from '../../../lib/nattaget'
 import { restid } from '../../../lib/travel'
 import { STADER, bilresa, linjeMeningar, linjerFor } from '../../../lib/restider'
 import { land, region } from '../../../lib/countries'
-import { OMFATTNING, REFERENSVECKA, VERIFIERADE, harPris, UTAN_PRIS } from '../../../lib/liftkortspriser'
+import { barnPris, dagOchManad, forkop, gratisUnder, pristyp, prissida, seniorPris, VERIFIERADE, harPris, UTAN_PRIS } from '../../../lib/liftkortspriser'
 import { vanligaFragor } from '../../../lib/vanligaFragor'
 import { delomraden, fallhojd as fallhojdFor, pistadeDelar, spannMening, summaText, tal } from '../../../lib/delomraden'
 import { getOrtbilder } from '../../../lib/ortbilder'
@@ -31,6 +32,8 @@ import Partnerlank from '../../Partnerlank'
 import { VAR_BO } from '../../../lib/varbo'
 import { sasongenFor } from '../../../lib/sasongen'
 import Sasongen from './Sasongen'
+import Liftkortsruta from './Liftkortsruta'
+import { andraVeckor, barnVeckopris, forkopVecka, REFERENS_INDEX, VECKA_SAKNAS, VECKOR, veckopris } from '../../../lib/liftkortsveckor'
 import { taSigDit } from '../../../lib/tasigdit'
 
 // Ortsidorna genereras statiskt vid bygget och byggs om en gång i timmen.
@@ -198,16 +201,105 @@ export default async function ResortPage({ params }) {
   // rad; ortsidan gjorde det inte alls, och visade alltså förra årets
   // pris som om det vore årets.
   const prismeta = prisAttVisa ? VERIFIERADE[resort.slug] : null
-  const sasongen =
-    prismeta?.sasong === '26/27' ? 'Säsongen 2026/2027.'
-      : prismeta?.sasong === '25/26' ? 'Säsongen 2025/2026.'
-        : null
 
   /** Sant när kronbeloppet är omräknat ur en annan valuta och alltså avrundat. */
   const omraknat = Boolean(dagskort?.ursprung || veckokort?.ursprung)
 
+  // Fjällortens lägre pris på nätet i förväg, bredvid ordinarie pris
+  // (Fabians val 2026-12-08: ordinarie för alla, förköp bredvid).
+  const fk = prisAttVisa ? forkop(resort) : null
+
+  // Barnens pris och ortens egen köpsida: det föräldrarna i granskningen
+  // letade efter först (2026-12-08).
+  const barn = prisAttVisa ? barnPris(resort) : null
+  const barnKr = barn ? pris(barn.pris, valuta, kurser) : null
+  const gratis = prisAttVisa ? (barn?.gratisUnder ?? gratisUnder(resort)) : null
+  const senior = prisAttVisa ? seniorPris(resort) : null
+  const seniorKr = senior?.pris ? pris(senior.pris, valuta, kurser) : null
+  const aldersRad = (() => {
+    if (!prisAttVisa) return null
+    const gratisText = gratis ? `Under ${gratis} år åker man gratis.` : ''
+    if (barnKr && seniorKr && barnKr.kr === seniorKr.kr) {
+      return `Sex dagar för barn ${barn.fran}–${barn.till} år och senior från ${senior.fran} år: ${barnKr.kr}. ${gratisText}`.trim()
+    }
+    const delar = []
+    if (barnKr) delar.push(`Sex dagar för barn ${barn.fran}–${barn.till} år: ${barnKr.kr}.`)
+    if (gratisText) delar.push(gratisText)
+    const seniorKand = seniorKr || senior?.ingen || senior?.pris === 0
+    if (seniorKr) delar.push(`Senior från ${senior.fran} år: ${seniorKr.kr}.`)
+    else if (senior?.pris === 0) delar.push(`Från ${senior.fran} år åker man gratis.`)
+    else if (senior?.ingen) delar.push('Inget seniorpris.')
+    if (!barnKr || !seniorKand) {
+      delar.push(!barnKr && !seniorKand ? 'Barn- och seniorpris har vi inte fått fram än. Orten säljer dem på sin egen sida.'
+        : !barnKr ? 'Barnpriset har vi inte fått fram än.' : 'Seniorpriset har vi inte fått fram än.')
+    }
+    return delar.join(' ')
+  })()
+  // Förköpet för barn och senior, där orten säljer det (SkiStar, Idre,
+  // Kläppen, Levi): pensionären i granskningen undrade om rabatten gällde honom.
+  const forkopBarnRad = fk?.barn && barn
+    ? `Barn${seniorKr && seniorKr.kr === barnKr?.kr ? ' och senior' : ''} på nätet: ${pris(fk.barn, valuta, kurser).kr}.`
+    : null
+  // Räknaren för sällskapet: priserna i kronor, summan räknas i webbläsaren.
+  const raknare = prisAttVisa && barn ? {
+    vuxen: kronorTal(resort.lift_pass_week_eur, valuta, kurser),
+    barn: { fran: barn.fran, till: barn.till, pris: kronorTal(barn.pris, valuta, kurser) },
+    gratis,
+    senior: senior?.pris != null && !senior.ingen ? { fran: senior.fran, pris: kronorTal(senior.pris, valuta, kurser) } : null,
+    natet: fk?.barn ? { vuxen: kronorTal(fk.vecka, valuta, kurser), barn: kronorTal(fk.barn, valuta, kurser), senast: dagOchManad(fk.senast) } : null,
+    ca: valuta !== 'SEK',
+    veckor: VECKOR.map((v, i) => {
+      const vx = veckopris(resort, i)
+      const bx = barnVeckopris(resort, i, barn.pris)
+      const fx = i === REFERENS_INDEX ? null : forkopVecka(resort, i)
+      return { namn: v.namn, vecka: v.vecka, lov: v.lov || null, vuxen: vx == null ? null : kronorTal(vx, valuta, kurser), barn: bx == null ? null : kronorTal(bx, valuta, kurser), natet: fx == null ? null : { vuxen: kronorTal(fx, valuta, kurser), barn: null } }
+    }),
+    saknas: VECKA_SAKNAS[resort.slug] || null,
+  } : null
   /** "ca 5 150 kr (469 €)" som ren sträng, för rutor utan egen styling. */
   const rakt = (p) => (p ? (p.ursprung ? `${p.kr} (${p.ursprung})` : p.kr) : '—')
+  // Prisrutans innehåll per startvecka; Liftkortsruta.js väljer vilken
+  // som syns. Vecka 9 är databasens pris, som resten av sajten visar.
+  const veckoData = prisAttVisa ? VECKOR.map((v, i) => {
+    const ar9 = i === REFERENS_INDEX
+    const vx = veckopris(resort, i)
+    const fx = ar9 ? fk?.vecka ?? null : forkopVecka(resort, i)
+    let barnRad = aldersRad
+    if (ar9) barnRad = [aldersRad, forkopBarnRad].filter(Boolean).join(' ')
+    else if (barn) {
+      const bx = barnVeckopris(resort, i, barn.pris)
+      const gratisText = gratis ? ` Under ${gratis} år åker man gratis.` : ''
+      const ocksaSenior = seniorKr && barnKr && seniorKr.kr === barnKr.kr ? ` och senior från ${senior.fran} år` : ''
+      barnRad = bx != null
+        ? `Sex dagar för barn ${barn.fran}–${barn.till} år${ocksaSenior}: ${pris(bx, valuta, kurser).kr}.${gratisText}`
+        : `Barnpriset den veckan vet vi inte.${gratisText}`
+    }
+    return {
+      namn: v.namn, vecka: v.vecka, lov: v.lov || null, datum: `${dagOchManad(v.datum)} 2027`,
+      sexDagar: vx == null ? null : rakt(pris(vx, valuta, kurser)),
+      dagskort: ar9 && dagskort ? rakt(dagskort) : null,
+      natet: fx == null ? null : pris(fx, valuta, kurser).kr,
+      senast: ar9 && fk ? dagOchManad(fk.senast) : null,
+      saknas: vx == null ? (VECKA_SAKNAS[resort.slug] || null) : null,
+      barnRad: vx == null ? null : barnRad,
+    }
+  }) : null
+  const veckorRad = prisAttVisa ? andraVeckor(resort, (b) => pris(b, valuta, kurser).kr) : null
+  // Paketresenären i granskningen visste inte om kortet ingick (2026-12-08).
+  const paketRad = prisAttVisa ? 'Åker du på paketresa: kolla i bokningen om liftkortet redan ingår.' : null
+  // Kursen utskriven, så att den som vill kan räkna efter (granskning 2026-12-08).
+  const kursText = (() => {
+    if (!omraknat || !kurser?.SEK) return ''
+    if (valuta === 'EUR') return ` (1 € = ${kurser.SEK.toFixed(2).replace('.', ',')} kr)`
+    if (kurser[valuta]) return ` (1 ${valuta} = ${(kurser.SEK / kurser[valuta]).toFixed(2).replace('.', ',')} kr)`
+    return ''
+  })()
+  const kopsida = prisAttVisa ? prissida(resort) : null
+  const prisLast = prisAttVisa ? (await getPrisLast())[resort.slug] : null
+  const lastRad = prisLast
+    ? `Läst på ortens sida ${skrivDatum(prisLast)}${omraknat && kurser?.datum ? `, omräknat med kursen den ${skrivDatum(kurser.datum)}${kursText}` : ''}.`
+    : null
+
 
   // Jämförelserna orten förekommer i. Utan det här blocket nås
   // /jamfor-sidorna bara från väljaren och sitemapen, och ortsidan
@@ -514,7 +606,7 @@ export default async function ResortPage({ params }) {
               // hjältebilden ser ut som saknad data i en tabell som annars
               // är full; skälet står i prissektionen längre ner.
               ...(dagskort ? [{ label: 'Dagskort', value: dagskort.kr }] : []),
-              ...(veckokort ? [{ label: 'Veckokort', value: veckokort.kr }] : []),
+              ...(veckokort ? [{ label: 'Sex dagar', value: veckokort.kr }] : []),
             ].map(s => (
               <div key={s.label} style={{ background: 'rgba(18,17,16,0.75)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 6, padding: '8px 14px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                 <span style={{ fontFamily: 'var(--font-heading)', fontSize: 17, color: '#f0ece4', lineHeight: 1 }}>{s.value}</span>
@@ -893,53 +985,39 @@ export default async function ResortPage({ params }) {
               <h2 style={sectionTitle}>Liftkort och priser i {resort.name}</h2>
               <div style={{ ...card, padding: '20px 24px' }}>
                 {prisAttVisa ? (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 16 }}>
-                    {[
-                      // Prisklass läste price_tier, vars klasser överlappar:
-                      // klass 1 spänner 900–1 550 € och klass 3 spänner
-                      // 1 300–2 600 €. Cortina d'Ampezzo och Kitzbühel stod
-                      // som Budget, Hemavan som Premium fast Hemavan är
-                      // billigast av de tre. Prisvärde läste value_score,
-                      // vars vanligaste värde är 4 — satt på 12 orter utan
-                      // att gå att härleda ur något annat fält.
-                      //
-                      // Kvar står de två tal som kommer ur samma källa som
-                      // resten av sifferrutorna.
-                      { label: 'Dagskort',      value: rakt(dagskort) },
-                      { label: 'Veckokort',     value: rakt(veckokort) },
-                    ].map(item => (
-                      <div key={item.label} style={{ background: 'rgba(255,255,255,0.03)', borderRadius: 8, padding: '12px 14px' }}>
-                        <div style={fieldLabel}>{item.label}</div>
-                        <div style={{ fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 500, color: '#f0ece4' }}>{item.value}</div>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
+                  <Liftkortsruta
+                    veckor={veckoData}
+                    start={REFERENS_INDEX}
+                    utanVecka={prismeta?.sasong !== '26/27'}
+                    typ={omraknat && !lastRad ? pristyp(resort).replace(/\.$/, ', omräknat till kronor.') : pristyp(resort)}
+                    veckorRad={veckorRad}
+                    paketRad={paketRad}
+                    lastRad={lastRad}
+                    raknare={raknare}
+                  >
+                        <span style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 18px', marginTop: 6 }}>
+                          {kopsida ? (
+                            <a href={kopsida} target="_blank" rel="noopener noreferrer" style={{ color: '#D4A574', textDecoration: 'none' }}>Ortens egen prissida ›</a>
+                          ) : null}
+                          <Link href="/liftkortspriser" style={{ color: '#D4A574', textDecoration: 'none' }}>Jämför alla orter ›</Link>
+                        </span>
+                        {prismeta?.not ? (
+                          <details style={{ marginTop: 8 }}>
+                            <summary style={{ cursor: 'pointer', color: 'rgba(255,255,255,0.7)' }}>Vad kortet gäller</summary>
+                            <p style={{ margin: '6px 0 0' }}>{prismeta.not}</p>
+                          </details>
+                        ) : null}
+                  </Liftkortsruta>
+                ) : (
                 <div style={{ background: 'rgba(212,165,116,0.05)', border: '1px solid rgba(212,165,116,0.1)', borderRadius: 8, padding: '12px 16px' }}>
                   <div style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(255,255,255,0.57)', lineHeight: 1.6 }}>
-                    {prisAttVisa ? (
-                      <>
-                        {sasongen ? <>{sasongen}{' '}</> : null}
-                        {OMFATTNING}{' '}
-                        {/* Referensveckan ligger i februari 2027 och gäller
-                            därför bara 26/27-priser — se lib/liftkortspriser.js. */}
-                        {prismeta?.sasong === '26/27' ? <>{REFERENSVECKA}{' '}</> : null}
-                        {prismeta?.not ? <>{prismeta.not}{' '}</> : null}
-                        Hämtat ur ortens egen prislista.{' '}
-                        {omraknat
-                          ? <>Kronbeloppen är omräknade mot Europeiska centralbankens kurs den {skrivDatum(kurser.datum)} och avrundade till närmaste femtio.{' '}</>
-                          : null}
-                      </>
-                    ) : (
-                      <>
                         Vi visar inget liftkortspris för {resort.name}.{' '}
                         {utanPris?.skal ? <>{utanPris.skal}{' '}</> : null}
                         Ett pris vi inte kan belägga mot ortens egen prislista är sämre än inget pris. De priser vi har belagt står i{' '}
                         <Link href="/liftkortspriser" style={{ color: '#D4A574', textDecoration: 'none' }}>prislistan</Link>.
-                      </>
-                    )}
                   </div>
                 </div>
+                )}
               </div>
             </div>
 
@@ -1080,7 +1158,7 @@ export default async function ResortPage({ params }) {
                   // samma skäl som i hjältebilden: ett streck läses som
                   // "vi vet inte" i en lista där allt annat står ifyllt.
                   ...(dagskort ? [{ label: 'Dagskort', value: dagskort.kr }] : []),
-                  ...(veckokort ? [{ label: 'Veckokort', value: veckokort.kr }] : []),
+                  ...(veckokort ? [{ label: 'Sex dagar', value: veckokort.kr }] : []),
                   // "Snöfall i snitt" läste avg_snowfall_cm — se kommentaren
                   // under Snö och förhållanden om varför fältet inte visas.
                   { label: 'Konstsnö',       value: Number.isFinite(resort.snowmaking_coverage_pct) ? `${resort.snowmaking_coverage_pct} %` : '—' },

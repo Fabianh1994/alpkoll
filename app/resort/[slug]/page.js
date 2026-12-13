@@ -28,6 +28,7 @@ import { getOrtbilder } from '../../../lib/ortbilder'
 import { kreditering } from '../../../lib/kreditering'
 import { jamforOrdning, ortBeskrivning, ortTitel, resanKort } from '../../../lib/sokresultat'
 import Bildgalleri from './Bildgalleri'
+import { SemboVarDuBor } from '../../SemboBoende'
 import Partnerlank from '../../Partnerlank'
 import { VAR_BO } from '../../../lib/varbo'
 import { sasongenFor } from '../../../lib/sasongen'
@@ -968,6 +969,7 @@ export default async function ResortPage({ params }) {
                   <Image src="/partner/booking-com-vit.png" alt="" width={132} height={22} unoptimized style={{ flexShrink: 0, marginLeft: 20, width: 132, height: 'auto' }} />
                 </Partnerlank>
               )}
+              {bookingDestination && <SemboVarDuBor slug={resort.slug} namn={resort.name} />}
             </div>
 
             {/* What it costs */}

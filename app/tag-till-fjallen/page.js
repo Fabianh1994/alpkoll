@@ -164,7 +164,7 @@ export default async function TagTillFjallen() {
                   <p style={{ ...brod, fontSize: 15, margin: '12px 0 0', color: 'rgba(255,255,255,0.78)' }}>{x.sammanfattning}</p>
                   {taSigDit(x.slug) && (
                     <p style={{ ...brod, fontSize: 15, margin: '8px 0 0' }}>
-                      <Link href={taSigDit(x.slug).path} style={{ color: ACCENT, textDecoration: 'none', fontWeight: 600 }}>Alla sätt att ta sig till {x.ort.name}, även buss och flyg ›</Link>
+                      <Link href={taSigDit(x.slug).path} style={{ color: ACCENT, textDecoration: 'none', fontWeight: 600 }}>Alla sätt att ta sig till {x.ort.name} ›</Link>
                     </p>
                   )}
                   {x.linjer.map((l) => (

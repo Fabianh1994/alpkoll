@@ -823,7 +823,7 @@ export default async function ResortPage({ params }) {
                 )}
                 {taSigDit(resort.slug) && (
                   <p style={{ fontFamily: 'var(--font-body)', fontSize: 15, margin: '0 0 14px' }}>
-                    <Link href={taSigDit(resort.slug).path} style={{ color: '#D4A574', textDecoration: 'none', fontWeight: 600 }}>Så tar du dig till {resort.name} med bil, tåg, buss och flyg ›</Link>
+                    <Link href={taSigDit(resort.slug).path} style={{ color: '#D4A574', textDecoration: 'none', fontWeight: 600 }}>Så tar du dig till {resort.name} med {taSigDit(resort.slug).vagar || 'bil, buss, tåg och flyg'} ›</Link>
                   </p>
                 )}
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>

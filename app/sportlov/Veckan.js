@@ -201,9 +201,10 @@ export function Veckan({ v, tagetGar }) {
       <div style={{ ...kort, padding: 'clamp(20px, 4vw, 30px)', marginBottom: 12 }}>
         <h3 style={{ ...etikett, margin: '0 0 12px' }}>Vad veckan gör med priset</h3>
         <p style={{ ...brod, fontSize: 15, margin: 0 }}>
-          I Alperna: ingenting. Ischgl tar samma pris hela säsongen. Alpe d&apos;Huez,
+          I de flesta alporter: ingenting. Ischgl tar samma pris hela säsongen. Alpe d&apos;Huez,
           Les Arcs, Livigno och Kitzbühel har prisband som täcker hela sportlovet i ett
-          stycke. Flyttar du resan en vecka betalar du lika mycket.
+          stycke. I Schweiz är det annorlunda: Laax, St. Moritz och Engelberg sätter priset
+          efter dag, och där kan en annan vecka kosta mer eller mindre.
         </p>
         <p style={{ ...brod, fontSize: 15, margin: '14px 0 0' }}>
           Sölden och Obergurgl är undantagen. Där kostar veckan på Ötztal Superskipass{' '}
@@ -214,9 +215,9 @@ export function Veckan({ v, tagetGar }) {
           }[soldenLage(v.nr)]}
         </p>
         <p style={{ ...brod, fontSize: 15, margin: '14px 0 0' }}>
-          I Sverige och Norge är det tvärtom. Åre, Sälen, Vemdalen, Hemsedal, Trysil, Idre och Kläppen sätter
+          I Sverige och Norge är det tvärtom. Åre, Sälen, Vemdalen, Hemsedal, Trysil, Geilo, Voss, Idre och Kläppen sätter
           priset efter vilken dag du startar. Talen för de orterna gäller en vecka som börjar
-          lördag {skrivDatum(REFERENSSTART)}, så för en annan vecka kan de stämma dåligt.
+          lördag {skrivDatum(REFERENSSTART)}, så för en annan vecka kan de stämma dåligt. I prislistan kan du välja startvecka.
         </p>
         <p style={{ ...brod, fontSize: 13.5, margin: '16px 0 0', color: 'rgba(255,255,255,0.57)' }}>
           Liftkortspriserna ort för ort står i{' '}

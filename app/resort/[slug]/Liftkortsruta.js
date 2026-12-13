@@ -28,7 +28,7 @@ export default function Liftkortsruta({ veckor, start, utanVecka = false, typ, v
   return (
     <>
       {utanVecka ? null : <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10, flexWrap: 'wrap' }}>
-        <label htmlFor="lk-vecka" style={{ fontFamily: 'var(--font-body)', fontSize: 13.5, color: 'rgba(255,255,255,0.8)' }}>Vecka ni åker, start lördag</label>
+        <label htmlFor="lk-vecka" style={{ fontFamily: 'var(--font-body)', fontSize: 13.5, color: 'rgba(255,255,255,0.8)' }}>Startvecka, lördag</label>
         <select id="lk-vecka" value={vi} onChange={(e) => setVi(Number(e.target.value))} style={{
           height: 34, borderRadius: 8, border: '1px solid rgba(255,255,255,0.14)', background: '#1c1a17',
           color: '#f0ece4', fontSize: 14, padding: '0 8px', maxWidth: 170,

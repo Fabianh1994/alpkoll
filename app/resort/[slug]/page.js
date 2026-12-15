@@ -70,6 +70,7 @@ export async function generateMetadata({ params }) {
   const prisAttVisa = harPris(resort)
   const valutan = resort.lift_pass_currency || 'EUR'
   const dagspass = prisAttVisa ? pris(resort.lift_pass_day_eur, valutan, kurser) : null
+  const sexdagar = prisAttVisa ? pris(resort.lift_pass_week_eur, valutan, kurser) : null
   const sasong = prisAttVisa ? VERIFIERADE[resort.slug].sasong : null
 
   // Beskrivningen nämner bara orter som sidan länkar en jämförelse till.
@@ -106,6 +107,7 @@ export async function generateMetadata({ params }) {
     fallhojd: tal(fallhojdFor(resort)),
     pistKm: tal(resort.total_pistes_km),
     dagspass: dagspass?.kr,
+    sexdagar: sexdagar?.kr,
     sasong,
     starkast,
     resan,

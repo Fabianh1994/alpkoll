@@ -1039,7 +1039,8 @@ export default async function ResortPage({ params }) {
                       </h3>
                       <p style={{ fontFamily: 'var(--font-body)', fontSize: 13.5, color: 'rgba(255,255,255,0.62)', lineHeight: 1.7, margin: 0 }}>
                         {f.svar}
-                        {f.lank ? <>{' '}<Link href={f.lank.href} style={{ color: '#D4A574', textDecoration: 'none' }}>{f.lank.text}</Link></> : null}
+                        {f.lank?.extern ? <>{' '}<a href={f.lank.href} target="_blank" rel="noopener noreferrer" style={{ color: '#D4A574', textDecoration: 'none' }}>{f.lank.text}</a></> : null}
+                        {f.lank && !f.lank.extern ? <>{' '}<Link href={f.lank.href} style={{ color: '#D4A574', textDecoration: 'none' }}>{f.lank.text}</Link></> : null}
                       </p>
                     </div>
                   ))}

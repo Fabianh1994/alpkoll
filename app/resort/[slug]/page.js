@@ -21,12 +21,12 @@ import { nattagFor, restidText, sasongenSlut, stationFor } from '../../../lib/na
 import { restid } from '../../../lib/travel'
 import { STADER, bilresa, linjeMeningar, linjerFor } from '../../../lib/restider'
 import { land, region } from '../../../lib/countries'
-import { barnPris, dagOchManad, forkop, gratisUnder, pristyp, prissida, seniorPris, VERIFIERADE, harPris, UTAN_PRIS } from '../../../lib/liftkortspriser'
+import { REFERENSVECKA_NR, barnPris, dagOchManad, forkop, gratisUnder, pristyp, prissida, seniorPris, VERIFIERADE, harPris, UTAN_PRIS } from '../../../lib/liftkortspriser'
 import { vanligaFragor } from '../../../lib/vanligaFragor'
 import { delomraden, fallhojd as fallhojdFor, pistadeDelar, spannMening, summaText, tal } from '../../../lib/delomraden'
 import { getOrtbilder } from '../../../lib/ortbilder'
 import { kreditering } from '../../../lib/kreditering'
-import { jamforOrdning, ortBeskrivning, ortTitel, resanKort } from '../../../lib/sokresultat'
+import { aktuellSasong, jamforOrdning, ortBeskrivning, ortTitel, resanKort } from '../../../lib/sokresultat'
 import Bildgalleri from './Bildgalleri'
 import { SemboVarDuBor } from '../../SemboBoende'
 import Partnerlank from '../../Partnerlank'
@@ -108,6 +108,7 @@ export async function generateMetadata({ params }) {
     pistKm: tal(resort.total_pistes_km),
     dagspass: dagspass?.kr,
     sexdagar: sexdagar?.kr,
+    vecka: sasong === aktuellSasong() ? REFERENSVECKA_NR : null,
     sasong,
     starkast,
     resan,

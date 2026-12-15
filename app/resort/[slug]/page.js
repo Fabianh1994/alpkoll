@@ -21,12 +21,12 @@ import { nattagFor, restidText, sasongenSlut, stationFor } from '../../../lib/na
 import { restid } from '../../../lib/travel'
 import { STADER, bilresa, linjeMeningar, linjerFor } from '../../../lib/restider'
 import { land, region } from '../../../lib/countries'
-import { REFERENSVECKA_NR, barnPris, dagOchManad, forkop, gratisUnder, pristyp, prissida, seniorPris, VERIFIERADE, harPris, UTAN_PRIS } from '../../../lib/liftkortspriser'
+import { barnPris, dagOchManad, forkop, gratisUnder, pristyp, prissida, seniorPris, VERIFIERADE, harPris, UTAN_PRIS } from '../../../lib/liftkortspriser'
 import { vanligaFragor } from '../../../lib/vanligaFragor'
 import { delomraden, fallhojd as fallhojdFor, pistadeDelar, spannMening, summaText, tal } from '../../../lib/delomraden'
 import { getOrtbilder } from '../../../lib/ortbilder'
 import { kreditering } from '../../../lib/kreditering'
-import { aktuellSasong, jamforOrdning, ortBeskrivning, ortTitel, resanKort } from '../../../lib/sokresultat'
+import { jamforOrdning, narVeckan, ortBeskrivning, ortTitel, resanKort } from '../../../lib/sokresultat'
 import Bildgalleri from './Bildgalleri'
 import { SemboVarDuBor } from '../../SemboBoende'
 import Partnerlank from '../../Partnerlank'
@@ -34,7 +34,7 @@ import { VAR_BO } from '../../../lib/varbo'
 import { sasongenFor } from '../../../lib/sasongen'
 import Sasongen from './Sasongen'
 import Liftkortsruta from './Liftkortsruta'
-import { andraVeckor, barnVeckopris, forkopVecka, REFERENS_INDEX, VECKA_SAKNAS, VECKOR, veckopris } from '../../../lib/liftkortsveckor'
+import { andraVeckor, barnVeckopris, billigasteVeckan, forkopVecka, REFERENS_INDEX, VECKA_SAKNAS, VECKOR, veckopris } from '../../../lib/liftkortsveckor'
 import { taSigDit } from '../../../lib/tasigdit'
 
 // Ortsidorna genereras statiskt vid bygget och byggs om en gång i timmen.
@@ -102,13 +102,28 @@ export async function generateMetadata({ params }) {
     flyg: resort.nearest_airport || null,
   })
 
+  // Billigaste veckan som är kvar och barnets lägsta pris, för
+  // beskrivningen (lib/sokresultat.js). Samma veckopriser som veckoväljaren
+  // på sidan (lib/liftkortsveckor.js).
+  const vecka = prisAttVisa ? billigasteVeckan(resort) : null
+  const krFor = (belopp) => pris(belopp, valutan, kurser)?.kr || null
+  const barnet = prisAttVisa ? barnPris(resort) : null
+  const barnTal = barnet?.pris
+    ? VECKOR.map((v, i) => (Date.parse(`${v.datum}T00:00:00Z`) > Date.now() ? barnVeckopris(resort, i, barnet.pris) : null))
+      .filter((x) => x != null)
+    : []
+
   const description = ortBeskrivning({
     namn: resort.name,
     fallhojd: tal(fallhojdFor(resort)),
     pistKm: tal(resort.total_pistes_km),
     dagspass: dagspass?.kr,
     sexdagar: sexdagar?.kr,
-    vecka: sasong === aktuellSasong() ? REFERENSVECKA_NR : null,
+    billigast: vecka ? { kr: krFor(vecka.billigast), nar: narVeckan(vecka.datum, vecka.lov) } : null,
+    sammaAllaVeckor: Boolean(vecka?.sammaAllaVeckor),
+    barnFran: barnTal.length ? krFor(Math.min(...barnTal)) : null,
+    barnSamma: barnTal.length > 0 && Math.max(...barnTal) === Math.min(...barnTal),
+    barnAlder: barnet?.fran && barnet?.till ? `${barnet.fran}–${barnet.till} år` : null,
     sasong,
     starkast,
     resan,

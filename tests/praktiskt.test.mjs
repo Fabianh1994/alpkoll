@@ -15,6 +15,7 @@ test('Hafjell får gondol, öppettider och parkering under säsongen', () => {
   assert.equal(f.length, 3)
   assert.match(f[0].fraga, /gondolen/)
   assert.match(f[1].svar, /julafton/)
+  assert.match(f[0].svar, /140 cm/)
   assert.match(f[2].svar, /80 NOK/)
 })
 

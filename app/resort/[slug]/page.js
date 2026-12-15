@@ -26,7 +26,7 @@ import { vanligaFragor } from '../../../lib/vanligaFragor'
 import { delomraden, fallhojd as fallhojdFor, pistadeDelar, spannMening, summaText, tal } from '../../../lib/delomraden'
 import { getOrtbilder } from '../../../lib/ortbilder'
 import { kreditering } from '../../../lib/kreditering'
-import { jamforOrdning, ortBeskrivning, ortTitel, resanKort } from '../../../lib/sokresultat'
+import { jamforOrdning, narVeckan, ortBeskrivning, ortTitel, resanKort } from '../../../lib/sokresultat'
 import Bildgalleri from './Bildgalleri'
 import { SemboVarDuBor } from '../../SemboBoende'
 import Partnerlank from '../../Partnerlank'
@@ -34,7 +34,7 @@ import { VAR_BO } from '../../../lib/varbo'
 import { sasongenFor } from '../../../lib/sasongen'
 import Sasongen from './Sasongen'
 import Liftkortsruta from './Liftkortsruta'
-import { andraVeckor, barnVeckopris, forkopVecka, REFERENS_INDEX, VECKA_SAKNAS, VECKOR, veckopris } from '../../../lib/liftkortsveckor'
+import { andraVeckor, barnVeckopris, billigasteVeckan, forkopVecka, REFERENS_INDEX, VECKA_SAKNAS, VECKOR, veckopris } from '../../../lib/liftkortsveckor'
 import { taSigDit } from '../../../lib/tasigdit'
 
 // Ortsidorna genereras statiskt vid bygget och byggs om en gång i timmen.
@@ -70,6 +70,7 @@ export async function generateMetadata({ params }) {
   const prisAttVisa = harPris(resort)
   const valutan = resort.lift_pass_currency || 'EUR'
   const dagspass = prisAttVisa ? pris(resort.lift_pass_day_eur, valutan, kurser) : null
+  const sexdagar = prisAttVisa ? pris(resort.lift_pass_week_eur, valutan, kurser) : null
   const sasong = prisAttVisa ? VERIFIERADE[resort.slug].sasong : null
 
   // Beskrivningen nämner bara orter som sidan länkar en jämförelse till.
@@ -101,11 +102,23 @@ export async function generateMetadata({ params }) {
     flyg: resort.nearest_airport || null,
   })
 
+  // Billigaste veckan som är kvar och barnets lägsta pris, för
+  // beskrivningen (lib/sokresultat.js). Samma veckopriser som veckoväljaren
+  // på sidan (lib/liftkortsveckor.js).
+  const vecka = prisAttVisa ? billigasteVeckan(resort) : null
+  const krFor = (belopp) => pris(belopp, valutan, kurser)?.kr || null
+  const barnet = prisAttVisa ? barnPris(resort) : null
+
   const description = ortBeskrivning({
     namn: resort.name,
     fallhojd: tal(fallhojdFor(resort)),
     pistKm: tal(resort.total_pistes_km),
     dagspass: dagspass?.kr,
+    sexdagar: sexdagar?.kr,
+    billigast: vecka ? { kr: krFor(vecka.billigast), nar: narVeckan(vecka.datum, vecka.lov) } : null,
+    sammaAllaVeckor: Boolean(vecka?.sammaAllaVeckor),
+    barnSportlov: barnet?.pris ? krFor(barnet.pris) : null,
+    barnAlder: barnet?.fran && barnet?.till ? `${barnet.fran}–${barnet.till} år` : null,
     sasong,
     starkast,
     resan,

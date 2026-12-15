@@ -108,10 +108,6 @@ export async function generateMetadata({ params }) {
   const vecka = prisAttVisa ? billigasteVeckan(resort) : null
   const krFor = (belopp) => pris(belopp, valutan, kurser)?.kr || null
   const barnet = prisAttVisa ? barnPris(resort) : null
-  const barnTal = barnet?.pris
-    ? VECKOR.map((v, i) => (Date.parse(`${v.datum}T00:00:00Z`) > Date.now() ? barnVeckopris(resort, i, barnet.pris) : null))
-      .filter((x) => x != null)
-    : []
 
   const description = ortBeskrivning({
     namn: resort.name,
@@ -121,8 +117,7 @@ export async function generateMetadata({ params }) {
     sexdagar: sexdagar?.kr,
     billigast: vecka ? { kr: krFor(vecka.billigast), nar: narVeckan(vecka.datum, vecka.lov) } : null,
     sammaAllaVeckor: Boolean(vecka?.sammaAllaVeckor),
-    barnFran: barnTal.length ? krFor(Math.min(...barnTal)) : null,
-    barnSamma: barnTal.length > 0 && Math.max(...barnTal) === Math.min(...barnTal),
+    barnSportlov: barnet?.pris ? krFor(barnet.pris) : null,
     barnAlder: barnet?.fran && barnet?.till ? `${barnet.fran}–${barnet.till} år` : null,
     sasong,
     starkast,

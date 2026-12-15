@@ -29,14 +29,14 @@ test('ort utan pris behåller den gamla titeln och lovar inget pris', () => {
   assert.ok(text.includes('fallhöjd'), text)
 })
 
-test('pris som beror på veckan: billigaste veckan och sportlovet, barnpriset före jämförelsen', () => {
+test('pris som beror på veckan: billigaste veckan och sportlovet, barnpriset samma vecka som sportlovspriset', () => {
   const text = ortBeskrivning({
     namn: 'Åre', fallhojd: '939', pistKm: '91', dagspass: '835 kr', sexdagar: '4 118 kr', sasong: '26/27', nu: DEC,
-    billigast: { kr: '3 519 kr', nar: 'i januari' }, barnFran: '2 817 kr', barnAlder: '7–17 år',
+    billigast: { kr: '3 519 kr', nar: 'i januari' }, barnSportlov: '3 297 kr', barnAlder: '7–17 år',
     starkast: ['avancerad', 'offpist'], resan: 'Flyg till Östersund', jamforMed: ['Sälen', 'Trysil'],
   })
   assert.ok(text.startsWith('Liftkort 6 dagar, vuxen: 3 519 kr i januari, 4 118 kr på sportlovet vecka 9.'), text)
-  assert.ok(text.includes('Barn 7–17 år från 2 817 kr.'), text)
+  assert.ok(text.includes('Barn 7–17 år: 3 297 kr på sportlovet.'), text)
   assert.ok(!/fallhöjd|Starkast/.test(text), text)
   assert.ok(text.length <= 155, `${text.length}: ${text}`)
 })
@@ -84,10 +84,10 @@ test('bilresan i hela timmar', () => {
   assert.equal(resanKort({ nordisk: true, bil: [{ stad: 'Stockholm', minuter: 354 }] }), 'Ca 6 timmar med bil från Stockholm')
 })
 
-test('samma barnpris alla veckor: inget "från"', () => {
+test('bara sportlovsveckan känd: barnpriset utan upprepat "på sportlovet"', () => {
   const text = ortBeskrivning({
     namn: 'Idre Fjäll', fallhojd: '302', pistKm: '41', dagspass: '745 kr', sexdagar: '3 142 kr', sasong: '26/27', nu: DEC,
-    barnFran: '2 451 kr', barnAlder: '8–15 år', barnSamma: true,
+    barnSportlov: '2 451 kr', barnAlder: '8–15 år',
   })
   assert.ok(text.includes('Barn 8–15 år: 2 451 kr.'), text)
 })

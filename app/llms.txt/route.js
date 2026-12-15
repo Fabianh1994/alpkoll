@@ -64,6 +64,7 @@ ${[
   lank('Var ska man bo i Sälen?', '/var-bo-i-salen', 'Sälens sex områden jämförda, och vem som hyr ut i varje'),
   lank('Var ska man bo i Åre?', '/var-bo-i-are', 'Åre by, Björnen, Tegefjäll och Duved jämförda, och vem som hyr ut i varje'),
   lank('Var ska man bo i Trysil?', '/var-bo-i-trysil', 'Turistsenteret, Fageråsen och byn jämförda, och vem som hyr ut i varje'),
+  lank('Var ska man bo i Branäs?', '/var-bo-i-branas', 'Branäsdalen, Berget och Mattesdalen jämförda, och vem som hyr ut i varje'),
   lank('Bästa skidorterna för barnfamiljer', '/skidorter-for-barnfamiljer', 'topplista för Sverige, Norden och Alperna, med motivering och nackdel för varje ort'),
 ].join('\n')}
 

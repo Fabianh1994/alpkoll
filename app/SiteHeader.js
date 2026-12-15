@@ -35,7 +35,7 @@ const MENY = [
   { label: 'Liftkortspriser', href: '/liftkortspriser', match: (p) => p === '/liftkortspriser' },
   {
     label: 'Guider', href: '/sportlov',
-    match: (p) => ['/sportlov', '/pasklov', '/nattaget-till-alperna', '/tag-till-fjallen', '/ta-sig-till-salen', '/ta-sig-till-are', '/skidorter-for-barnfamiljer', '/var-bo-i-salen', '/var-bo-i-are', '/var-bo-i-trysil', '/liftkortsindex', '/fallhojd'].includes(p) || p.startsWith('/sportlov/') || p.startsWith('/pasklov/'),
+    match: (p) => ['/sportlov', '/pasklov', '/nattaget-till-alperna', '/tag-till-fjallen', '/ta-sig-till-salen', '/ta-sig-till-are', '/skidorter-for-barnfamiljer', '/var-bo-i-salen', '/var-bo-i-are', '/var-bo-i-trysil', '/var-bo-i-branas', '/liftkortsindex', '/fallhojd'].includes(p) || p.startsWith('/sportlov/') || p.startsWith('/pasklov/'),
     under: [
       { label: 'Sportlov', href: '/sportlov' },
       { label: 'Påsklov', href: '/pasklov' },
@@ -47,6 +47,7 @@ const MENY = [
       { label: 'Var bo i Sälen', href: '/var-bo-i-salen' },
       { label: 'Var bo i Åre', href: '/var-bo-i-are' },
       { label: 'Var bo i Trysil', href: '/var-bo-i-trysil' },
+      { label: 'Var bo i Branäs', href: '/var-bo-i-branas' },
       { label: 'Liftkortsindex', href: '/liftkortsindex' },
       { label: 'Fallhöjd i skidorterna', href: '/fallhojd' },
     ],

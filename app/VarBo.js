@@ -237,9 +237,22 @@ export default async function VarBo({ slug }) {
         <div style={{ ...kort, borderColor: 'rgba(212,165,116,0.25)', padding: 'clamp(20px, 4vw, 28px)', margin: '24px 0 0' }}>
           <h2 style={{ ...etikett, margin: '0 0 12px' }}>Boende i hela {o.ort}</h2>
           <BookingKnapp ort={o} sid={`var-bo-i-${slug}-boende-${slug}`} />
+          {o.helaOrtenLank && (
+            // Orter utan Bookingknapp (lib/booking.js) länkar till den som hyr ut mest.
+            <Partnerlank
+              partner="direkt"
+              sok={{ url: o.helaOrtenLank[1] }}
+              markning={null}
+              style={{ display: 'inline-block', border: '1px solid rgba(212,165,116,0.5)', borderRadius: 8, padding: '12px 16px', textDecoration: 'none' }}
+            >
+              <span style={{ fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 600, color: ACCENT }}>
+                {o.helaOrtenLank[0]} <span aria-hidden="true">↗</span>
+              </span>
+              <span style={dold}> (öppnas i ny flik)</span>
+            </Partnerlank>
+          )}
           <p style={{ ...brod, fontSize: 14, margin: '14px 0 0', color: 'rgba(255,255,255,0.55)' }}>
-            Mycket av boendet hyrs ut av liftbolagen och lokala stugförmedlare och finns inte på Booking.
-            Vem som hyr ut i varje område står under området nedan.
+            {o.helaOrten || 'Mycket av boendet hyrs ut av liftbolagen och lokala stugförmedlare och finns inte på Booking. Vem som hyr ut i varje område står under området nedan.'}
           </p>
         </div>
 
@@ -305,7 +318,7 @@ export default async function VarBo({ slug }) {
             Källor och hur sidan är gjord
           </summary>
           <Stycke
-            delar={[...o.kallor, ` Hämtat ${HAMTAD}. Uthyrarna står i bokstavsordning.`]}
+            delar={[...o.kallor, ` Hämtat ${o.hamtad || HAMTAD}. Uthyrarna står i bokstavsordning.`]}
             style={{ ...brod, fontSize: 13, color: 'rgba(255,255,255,0.5)', margin: '10px 0 0' }}
           />
         </details>

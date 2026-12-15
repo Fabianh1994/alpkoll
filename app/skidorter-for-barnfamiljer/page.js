@@ -404,8 +404,9 @@ export default async function SkidorterForBarnfamiljer() {
 
         <p style={{ ...brod, fontSize: 14.5, margin: '30px 0 0' }}>
           Vidare: var ska man bo i <Link href="/var-bo-i-salen" style={{ color: ACCENT }}>Sälen</Link>,{' '}
-          <Link href="/var-bo-i-are" style={{ color: ACCENT }}>Åre</Link> och{' '}
-          <Link href="/var-bo-i-trysil" style={{ color: ACCENT }}>Trysil</Link>,{' '}
+          <Link href="/var-bo-i-are" style={{ color: ACCENT }}>Åre</Link>,{' '}
+          <Link href="/var-bo-i-trysil" style={{ color: ACCENT }}>Trysil</Link> och{' '}
+          <Link href="/var-bo-i-branas" style={{ color: ACCENT }}>Branäs</Link>,{' '}
           <Link href="/sportlov" style={{ color: ACCENT }}>sportlovet {AR}</Link>,{' '}
           <Link href="/jamfor" style={{ color: ACCENT }}>jämför två orter</Link> och{' '}
           <Link href="/liftkortspriser" style={{ color: ACCENT }}>liftkortspriser</Link>.

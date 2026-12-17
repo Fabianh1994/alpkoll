@@ -93,3 +93,14 @@ test('12 december: Åre och Kläppen har öppnat, Idre och Branäs väntar på d
   assert.equal(sasongenFor('idre-fjall', d).kort, 'Delvis öppet, säsongen börjar 19 december')
   assert.equal(sasongenFor('branas', d).kort, 'Öppet varje dag från 18 december')
 })
+
+test('Idre efter öppning: "Säsongen till 4 april", borta efter 4 april', () => {
+  const gammal = SASONGEN['idre-fjall'].oppnade
+  SASONGEN['idre-fjall'].oppnade = true
+  try {
+    assert.equal(sasongenFor('idre-fjall', new Date('2027-01-10T12:00:00Z')).kort, 'Säsongen till 4 april')
+    assert.equal(sasongenFor('idre-fjall', new Date('2027-04-05T12:00:00Z')), null)
+  } finally {
+    SASONGEN['idre-fjall'].oppnade = gammal
+  }
+})

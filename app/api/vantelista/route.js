@@ -2,7 +2,7 @@ import { supabase } from '../../../lib/supabase'
 
 // En anmälan till Skidkortets väntelista, från formuläret på skidkortet.se.
 //
-// Sparar e-post, vad personen åker, var hen åker oftast och var anmälan kom
+// Sparar e-post, vad personen åker, var hen åker och var anmälan kom
 // ifrån i tabellen vantelista via funktionen skriv_upp
 // (supabase/migrations/055_vantelista.sql och 068_vantelista_ort.sql). Ingen IP-adress
 // och ingen kaka.
@@ -42,7 +42,10 @@ export async function POST(req) {
   const typ = TYPER.has(d?.typ) ? d.typ : null
   const k = String(d?.kalla || '')
   const kalla = KALLA.test(k) ? k : 'alpkoll'
-  const ort = ORTER.has(d?.ort) ? d.ort : null
+  // En eller flera orter. Okända värden och dubbletter tas bort.
+  const valda = Array.isArray(d?.ort) ? d.ort : [d?.ort]
+  const orter = [...new Set(valda.filter((o) => ORTER.has(o)))]
+  const ort = orter.length ? orter : null
 
   // skriv_upp hoppar tyst över en adress som redan står på listan, så att
   // svaret inte avslöjar vilka adresser som finns.

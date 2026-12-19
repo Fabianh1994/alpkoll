@@ -90,7 +90,7 @@ export default function PrivacyPage() {
           På <Lank href="https://www.skidkortet.se">skidkortet.se</Lank> kan du skriva
           upp dig på väntelistan för Skidkortet, ett medlemskap med rabatt runt
           skidresan som Fabian Henningsson driver. Anmälan sparas i Alpkolls databas:
-          din e-postadress, vad du åker (utför, längd eller båda), var du åker oftast om du har
+          din e-postadress, vad du åker (utför, längd eller båda), var du åker om du har
           valt det, var du hittade formuläret och när
           du skrev upp dig.
         </p>

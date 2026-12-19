@@ -25,7 +25,10 @@ set search_path = public
 as $$
   insert into public.vantelista (epost, typ, kalla, ort)
   values (trim(p_epost), p_typ, p_kalla, p_ort)
-  on conflict ((lower(epost))) do nothing;
+  -- Står adressen redan på listan fylls bara en tom ort i. Svaret blir
+  -- detsamma, så det avslöjar inte vilka adresser som finns.
+  on conflict ((lower(epost))) do update
+    set ort = coalesce(vantelista.ort, excluded.ort);
 $$;
 
 revoke all on function public.skriv_upp(text, text, text, text[]) from public, anon, authenticated;

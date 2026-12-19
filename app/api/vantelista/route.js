@@ -13,7 +13,7 @@ const KALLA = /^[a-z0-9-]{1,40}$/
 // "Var åker du oftast?" på skidkortet.se. Samma lista som där och i SQL 068; allt annat
 // sparas som inget svar.
 const ORTER = new Set([
-  'salen', 'are', 'idre', 'vemdalen', 'funasfjallen', 'trysil', 'alperna', 'annan',
+  'salen', 'are', 'idre', 'vemdalen', 'funasfjallen', 'branas', 'langd-hemma', 'annan',
 ])
 
 // Formuläret på skidkortet.se skickar hit från en annan domän. Bara de

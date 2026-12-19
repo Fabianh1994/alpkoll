@@ -10,7 +10,7 @@
 --   select coalesce(ort, 'inte angett') as ort, count(*) from vantelista group by 1 order by 2 desc;
 
 alter table public.vantelista
-  add column if not exists ort text check (ort in ('salen', 'are', 'idre', 'vemdalen', 'funasfjallen', 'trysil', 'alperna', 'annan'));
+  add column if not exists ort text check (ort in ('salen', 'are', 'idre', 'vemdalen', 'funasfjallen', 'branas', 'langd-hemma', 'annan'));
 
 -- Den gamla funktionen tar tre värden. Den tas bort så att det bara finns
 -- en skriv_upp, annars vet databasen inte vilken som menas.

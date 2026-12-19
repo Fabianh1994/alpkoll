@@ -191,9 +191,21 @@ export default async function Liftkortsindex() {
           Finland, Alperna och Andorra. Varje pris är hämtat ur ortens egen prislista{lastSpann ? `, ${lastSpann},` : ''} och gäller
           vuxen, sex dagar i följd från lördag 27 februari 2027, vecka 9 (sportlov i bl.a. Stockholm och Västerås). {pristypRegel(orter, { forkopUnder: false })}
         </p>
-        <p style={{ ...brod, fontSize: 14, margin: '0 0 34px', color: 'rgba(255,255,255,0.55)' }}>
+        <p style={{ ...brod, fontSize: 14, margin: '0 0 10px', color: 'rgba(255,255,255,0.55)' }}>
           Omräknat mot ECB:s kurs den {skrivDatum(kurser.datum)}. Alperna är {alper.length} orter i
           Österrike, Frankrike, Schweiz och Italien; Andorra räknas inte dit.
+        </p>
+        {/* Dagens PS byggde en artikel på indexet 2026-12-18. Priserna i
+            artikeln lästes om på orternas egna sidor 2026-12-19 och stämde.
+            Raden gäller indexet 2026/2027: ta bort den när SASONG byts. */}
+        <p style={{ ...brod, fontSize: 14, margin: '0 0 34px', color: 'rgba(255,255,255,0.55)' }}>
+          Dagens PS skrev om indexet den 18 december 2026:{' '}
+          <a
+            href="https://www.dagensps.se/weekend/resor/liftkortet-i-are-kostar-som-i-alperna-men-ger-halva-pisten/"
+            target="_blank"
+            rel="noopener"
+            style={{ color: ACCENT }}
+          >Liftkortet i Åre kostar som i Alperna – men ger halva pisten</a>.
         </p>
 
         <section style={{ marginBottom: 44 }}>

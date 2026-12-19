@@ -3,14 +3,14 @@
 -- Fabian vill kunna säga till ett företag "så här många på listan åker hos er"
 -- när han ringer inför säsongen 2027/28. Fältet är frivilligt i formuläret.
 --
--- Kör den här FÖRE ändringen i /api/vantelista. Den gamla koden fortsätter
+-- Kör HELA filen på en gång (klistra in allt, tryck Run), och FÖRE ändringen i /api/vantelista. Den gamla koden fortsätter
 -- att fungera, eftersom orten är valfri i funktionen.
 --
 -- Läsa:
 --   select coalesce(ort, 'inte angett') as ort, count(*) from vantelista group by 1 order by 2 desc;
 
 alter table public.vantelista
-  add column if not exists ort text check (ort ~ '^[a-z0-9-]{1,40}$');
+  add column if not exists ort text check (ort in ('salen', 'are', 'idre', 'vemdalen', 'funasfjallen', 'trysil', 'alperna', 'annan'));
 
 -- Den gamla funktionen tar tre värden. Den tas bort så att det bara finns
 -- en skriv_upp, annars vet databasen inte vilken som menas.
@@ -27,5 +27,8 @@ as $$
   on conflict ((lower(epost))) do nothing;
 $$;
 
-revoke all on function public.skriv_upp(text, text, text, text) from public;
+revoke all on function public.skriv_upp(text, text, text, text) from public, anon, authenticated;
 grant execute on function public.skriv_upp(text, text, text, text) to anon;
+
+-- Säg till Supabase att funktionerna har ändrats.
+notify pgrst, 'reload schema';

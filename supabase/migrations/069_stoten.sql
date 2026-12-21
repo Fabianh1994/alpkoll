@@ -129,13 +129,17 @@ values
    'Nätpris, vuxen 18+. Dag: sportlov v7–9 (14 feb–7 mar 2027). Sex dagar: prislistans högsta nivå 2 995 (spann 2 371–2 995); sportlovet är högsta nivån för 1, 3 och 7 dagar. Stötens veckokort 7 dagar: 3 120 på sportlovet. Ungdom 7–17 sex dagar 2 352. Barn 0–6 gratis med hjälm och keycard (65 kr).')
 on conflict (resort_slug, season, product) do nothing;
 
--- Bilden: hjältebild på position 0. Licens och fotograf lästa på filsidan
--- 2026-12-21.
+-- Bilderna: hjältebild på position 0 (soligt, pist med snöklädda granar
+-- och utsikt mot fjällen, tagen i Stöten 25 feb 2013), kvällsbilden på 1.
+-- Licens och fotograf lästa på filsidorna 2026-12-21.
 insert into public.resort_images
   (resort_slug, position, url, width, height, source, source_page,
    license, license_url, photographer, attribution_required, alt)
 values
-('stoten', 0, 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/St%C3%B6ten_-_panoramio.jpg/1920px-St%C3%B6ten_-_panoramio.jpg', 1920, 1280, 'wikimedia',
+('stoten', 0, 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/St%C3%B6ten_-_panoramio_%281%29.jpg/1920px-St%C3%B6ten_-_panoramio_%281%29.jpg', 1920, 1280, 'wikimedia',
+ 'https://commons.wikimedia.org/wiki/File:St%C3%B6ten_-_panoramio_(1).jpg',
+ 'CC BY-SA 3.0', 'https://creativecommons.org/licenses/by-sa/3.0', 'Fanny S Forsdik', true, 'Pist med snöklädda granar högt upp i Stöten, med utsikt över skog och fjäll'),
+('stoten', 1, 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/St%C3%B6ten_-_panoramio.jpg/1920px-St%C3%B6ten_-_panoramio.jpg', 1920, 1280, 'wikimedia',
  'https://commons.wikimedia.org/wiki/File:St%C3%B6ten_-_panoramio.jpg',
  'CC BY-SA 3.0', 'https://creativecommons.org/licenses/by-sa/3.0', 'Fanny S Forsdik', true, 'Utsikt från backen i Stöten över skog och fjäll i kvällsljus')
 on conflict (resort_slug, position) do nothing;

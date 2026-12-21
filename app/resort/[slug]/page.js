@@ -328,10 +328,13 @@ export default async function ResortPage({ params }) {
     const v = billigasteVeckan(resort)
     const kr = (belopp) => rakt(pris(belopp, valuta, kurser))
     const franVeckolistan = v && v.datum !== VECKOR[REFERENS_INDEX].datum
-    const kollat = franVeckolistan && (!prisLast || VECKOPRIS_LAST > prisLast) ? VECKOPRIS_LAST : prisLast
+    const kollat = franVeckolistan ? VECKOPRIS_LAST : prisLast
     const kollText = kollat ? `, kollat ${skrivDatum(kollat)}` : ''
     if (v?.sammaAllaVeckor) return `Sex dagar för en vuxen kostar ${kr(v.billigast)}, samma pris alla veckor januari–mars${kollText}.`
-    if (v) return `Sex dagar för en vuxen kostar från ${kr(v.billigast)} med start ${dagOchManad(v.datum)}${kollText}.`
+    // Sportlovsveckan står med, eftersom rutan under öppnar på den
+    // (granskning 2026-12-21: två olika tal bredvid varandra såg ut som ett fel).
+    const v9 = franVeckolistan && veckokort ? ` och ${rakt(veckokort)} på sportlovet vecka 9` : ''
+    if (v) return `Sex dagar för en vuxen kostar från ${kr(v.billigast)} med start ${dagOchManad(v.datum)}${v9}${kollText}.`
     return veckokort ? `Sex dagar för en vuxen kostar ${rakt(veckokort)} sportlovsveckan, vecka 9${kollText}.` : null
   })()
   const liftkortRubrik = forst && prismeta?.sasong === '26/27'

@@ -784,3 +784,14 @@ Myrkdalen kontrollerad samma dag: "Hverdagskupp" gäller bara 1–3-dagarskort p
   februari 659–729). Inget kassapris visas, så nätpriset lagras som för
   Voss och Geilo. Kvot 4,92. Orten flyttad från `UTAN_PRIS` till
   `VERIFIERADE`.
+
+## 2026-12-21 — Sälen och Vemdalen omlästa (migration 069)
+
+SkiStars bokning, Playwright, "Priset gäller idag 2026-12-21", vuxen, start
+lördag 27.2.2027. Priset online samma dag (ordinarie) har stigit ca 1 %:
+Sälen 715 / 3 439 -> 722 / 3 470 SEK, Vemdalen 721 / 3 512 -> 727 / 3 544 SEK.
+Förköpen är oförändrade (Sälen 650 / 3 126, Vemdalen 655 / 3 193), utom för
+start 9 januari. Åre lästes samma dag och var oförändrat (835 / 4 118).
+I koden ändrades samtidigt familjepasset i Sälen (4 300 -> 4 339), barn och
+senior (Sälen 2 755 -> 2 780, Vemdalen 2 799 -> 2 825) och alla sju veckorna i
+lib/liftkortsveckor.js. Trysil och Hemsedal lästes inte om (NOK).

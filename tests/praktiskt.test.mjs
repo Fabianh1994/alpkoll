@@ -5,7 +5,7 @@ import { vanligaFragor } from '../lib/vanligaFragor.js'
 
 const hafjell = { slug: 'hafjell', name: 'Hafjell' }
 const salen = {
-  slug: 'salen', name: 'Sälen', country: 'Sweden', lift_pass_week_eur: 3439, lift_pass_day_eur: 715,
+  slug: 'salen', name: 'Sälen', country: 'Sweden', lift_pass_week_eur: 3470, lift_pass_day_eur: 722,
   lift_pass_currency: 'SEK', altitude_base: 572, altitude_top: 887, ski_area: null,
 }
 const d = (iso) => new Date(`${iso}T12:00:00Z`)
@@ -32,11 +32,11 @@ test('Hafjells praktiska frågor försvinner efter säsongen', () => {
 test('Familjefrågan i Sälen räknar som familjeräknaren', () => {
   const f = vanligaFragor(salen, [salen], null, d('2026-12-15')).find((x) => /familj/.test(x.fraga))
   assert.ok(f)
-  // 2 × 3 439 + 2 × 2 755, och förköp 2 × 3 126 + 2 × 2 505
-  assert.match(f.svar, /12 388 kr|12 388 kr/)
+  // 2 × 3 470 + 2 × 2 780, och förköp 2 × 3 126 + 2 × 2 505
+  assert.match(f.svar, /12 500 kr|12 500 kr/)
   assert.match(f.svar, /11 262 kr|11 262 kr/)
-  // Familjepass 4 300 + 2 × 2 755, och förköp 3 909 + 2 × 2 505
-  assert.match(f.svar, /9 810 kr|9 810 kr/)
+  // Familjepass 4 339 + 2 × 2 780, och förköp 3 909 + 2 × 2 505
+  assert.match(f.svar, /9 899 kr|9 899 kr/)
   assert.match(f.svar, /8 919 kr|8 919 kr/)
 })
 

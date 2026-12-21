@@ -1,4 +1,4 @@
--- 069 · Sälens och Vemdalens ordinarie liftkortspris omläst 2026-12-21
+-- 070 · Sälens och Vemdalens ordinarie liftkortspris omläst 2026-12-21
 --
 -- Läst i SkiStars bokning 2026-12-21 ("Priset gäller idag 2026-12-21"),
 -- Playwright, inget köpt, SkiPass vuxen, start lördag 27.2.2027.

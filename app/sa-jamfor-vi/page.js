@@ -22,6 +22,7 @@ import JuridiskSida, { Avsnitt, Lank, Stark } from '../JuridiskSida';
 import { getResorts } from '../../lib/resorts';
 import { harPris } from '../../lib/liftkortspriser';
 import { DELOMRADEN } from '../../lib/delomraden';
+import { KONTAKT } from '../../lib/kontakt';
 
 // Antalen räknas ur datan. Handskrivna tal här ("sex orter utan pris",
 // "trettio orter av trettioåtta", "170 kilometer") stod kvar långt efter
@@ -185,7 +186,7 @@ export default async function SaJamforViPage() {
         <p>
           Siffror åldras och orter bygger nya liftar. Ser du något som inte
           stämmer, skriv till{' '}
-          <Lank href="mailto:hello@alpkoll.com">hello@alpkoll.com</Lank> — det
+          <Lank href={`mailto:${KONTAKT}`}>{KONTAKT}</Lank> — det
           är den snabbaste vägen att få det rättat.
         </p>
       </Avsnitt>

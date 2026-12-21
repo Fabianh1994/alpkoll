@@ -7,8 +7,8 @@
 // släppa sidor ur indexet, och de får arbetas tillbaka efteråt.
 //
 // Sidan visar ingen annons, ingen partner och ingen avsändare — bara att
-// sajten är stängd och vart man kan skriva. hello@alpkoll.com tar emot via
-// ImprovMX; adresser på alpkoll.se studsar, den domänen har inga MX-poster.
+// sajten är stängd och vart man kan skriva. Adressen är KONTAKT i
+// lib/kontakt.js, fabian@alpkoll.se i Zoho Mail.
 //
 // Typsnitten är sajtens egna, latin-delen av Bebas Neue och Barlow ur
 // next/font, kopierade till public/underhall/ så att sidan inte hämtar
@@ -18,10 +18,11 @@
 // Sätt till false och deploya för att öppna sajten igen. Inget annat
 // behöver ändras.
 import { NextResponse } from 'next/server'
+import { KONTAKT } from './lib/kontakt'
 
 const UNDERHALL = false
 
-const MEJL = 'hello@alpkoll.com'
+const MEJL = KONTAKT
 
 const HJALTE = encodeURIComponent(
   'https://odlzoewjwyipiopttucv.supabase.co/storage/v1/object/public/images/valerii-ladomyriak-A9Ci7flea_U-unsplash.jpg'

@@ -46,20 +46,40 @@ begin;
 --     Sälen och Idre Fjäll.
 --   Snowpark 7: skiresort 4/5, två hopplinjer och jibbpark; Kläppen har 8
 --     med 5/5 och nationalarenan.
---   Familj 9: skiresort 5/5 "fully geared towards families", barn till och
---     med sex år gratis. 10 har Kläppen och Sälen; Stötens egen uppgift
---     om en utmärkelse saknar år och källa.
+--   Familj 10, som Kläppen och Sälen: Freerides läsare röstade fram Stöten
+--     till Sveriges bästa skidort för barnfamiljer 2021, 2022 och 2024
+--     (stoten.se/skidakning-stoten/, freeride.se/tag/sveriges-basta/),
+--     skiresort 5/5 "fully geared towards families", barn till och med sex
+--     år gratis. Kläppen fick 10 på samma tre skäl i 050.
 --   Afterski 5: skiresort 3/5, "tends to be more relaxed". Som Kläppen.
+--     Brasseriet har afterski varje eftermiddag och Tipi Bar har öppet
+--     torsdag–lördag kväll (stoten.se, öppettider).
 --   Bykänsla 6: anläggning kring liftarna, regeln från omgång 6.
 --   Gott om plats 7: som Sälen och Kläppen; bara en äldre källa (Ski
 --     Safari 2017) beskriver tomma backar.
+--
+-- Namnen i texterna:
+--   Stötentorget, skidhyran och Brasseriet: stoten.se/oppettider ("Stöten
+--     Ski Shop Stötentorget Shop och hyra", "Brasseriet Afterski"),
+--     skiresort apres-ski ("At the Stötentorget valley station").
+--   Soltorget: stoten.se/skidakning-stoten/ "På Soltorget väntar
+--     familjevänliga nedfarter och aktiviteter för barn". Lill Haren: samma
+--     sida, "Lill Haren och andra gröna nedfarter".
+--   Skidtorget och Älvan: samma sida, "vid Skidtorget – inklusive …
+--     Älvan". Sexstolen: skiresort ski-lifts "Skidtorget (YOC 2026) 6pers.".
+--   Tipi Bar: stoten.se/oppettider "Tipi Bar Bar Torsdag 17.00–00.00 …
+--     Fredag och lördag 17.00–01.00".
+--   Fjällexpressen: hållplatsen "Sälen Stöten, Centrumanläggningen"
+--     (fjallexpressen.se). Snälltågets buss: "Stötentorget 17.50"
+--     (snalltaget.se/tag-till-salen). Transferbussen: "tillgänglig vid
+--     samtliga ankommande flyg" (stoten.se/magasin/flyg-till-salen/).
 --
 -- Liftkort: Stötens prislista 2026/27, nätpris (sidan säger att det
 -- alltid är billigare på nätet än på plats; priset på plats står inte).
 -- Dagskort sportlov v7–9: 636. Sex dagar: prislistan anger "2 371–2 995"
 -- och sportlovstabellen visar bara 1, 3 och 7 dagar, där sportlovet är
 -- seriens högsta nivå (636, 1 903, 3 120). 2 995 är därför den högsta
--- nivån, härledd, och kontrolleras i bokningen för start 28.2.2027.
+-- nivån, härledd, och kontrolleras i bokningen för start 27.2.2027.
 -- Vuxen 18+, ungdom 7–17, barn 0–6 gratis med hjälm och keycard.
 
 insert into resorts (
@@ -87,11 +107,11 @@ insert into resorts (
   'Scandinavian Mountains', 'SCR', 20,
   20, 'med bil från flygplatsen',
   6, 9, 6, 5,
-  5, 7, 9,
+  5, 7, 10,
   5, 6, 7,
   'https://www.stoten.se/', 'https://www.stoten.se/pistkarta/',
-  'Stöten passar dig som åker med barn eller lär dig åka. Det mesta av pisten är lätt, nästan hela området går att åka i lätta nedfarter, och barn till och med sex år åker gratis med hjälm. Stöten har eget liftkort, och SkiStars SkiPass gäller inte här. Vill du åka brant är Stöten fel val. Fallhöjden är liten, och Åre har mer än dubbelt så mycket. Vill du ha ny pist varje dag en hel vecka är Stöten också fel val. SkiStars fyra områden i Sälen har ungefär dubbelt så mycket pist, men kräver ett annat liftkort. Vill du gå ut på kvällen passar Åre bättre. Afterskin i Stöten är i Brasseriet på Stötentorget på eftermiddagen.',
-  'Stötentorget är huvudtorget, med liftar, skidhyra och Brasseriet. Med små barn passar Soltorget, där de familjevänliga nedfarterna och barnens aktiviteter finns. Vid Skidtorget ligger de brantare backarna, bland dem Älvan, och där går den nya sexstolsliften.',
+  'Stöten passar dig som åker med barn eller lär dig åka. Det mesta av pisten är lätt, nästan hela området går att åka i lätta nedfarter, och barn till och med sex år åker gratis med hjälm. Stöten har eget liftkort, och SkiStars SkiPass gäller inte här. Vill du åka brant är Stöten fel val. Fallhöjden är liten, och Åre har mer än dubbelt så mycket. Vill du ha ny pist varje dag en hel vecka är Stöten också fel val. SkiStars fyra områden i Sälen har ungefär dubbelt så mycket pist, men kräver ett annat liftkort. Afterskin är i Brasseriet på Stötentorget, och Tipi Bar har öppet på kvällen torsdag till lördag. Vill du gå ut fler kvällar i veckan passar Åre bättre.',
+  'Vid Stötentorget finns liftar, skidhyra och Brasseriet. Med små barn passar Soltorget, där de familjevänliga nedfarterna och barnens aktiviteter finns. Vid Skidtorget ligger de brantare backarna, bland dem Älvan, och där går den nya sexstolsliften.',
   'Stötentorget, Soltorget, Skidtorget',
   'Under vintersäsongen stannar Fjällexpressen i Stöten. Med tåg åker du till Mora och tar bussen sista biten. Snälltågets buss från Mora stannar i Stöten på lördagar. Flyger du är Scandinavian Mountains Airport porten, och en transferbuss går vid alla ankommande flyg.',
   false

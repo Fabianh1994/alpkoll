@@ -35,8 +35,8 @@ test('Familjefrågan i Sälen räknar som familjeräknaren', () => {
   // 2 × 3 439 + 2 × 2 755, och förköp 2 × 3 126 + 2 × 2 505
   assert.match(f.svar, /12 388 kr|12 388 kr/)
   assert.match(f.svar, /11 262 kr|11 262 kr/)
-  // Familjepass 4 339 + 2 × 2 755, och förköp 3 909 + 2 × 2 505
-  assert.match(f.svar, /9 849 kr|9 849 kr/)
+  // Familjepass 4 300 + 2 × 2 755, och förköp 3 909 + 2 × 2 505
+  assert.match(f.svar, /9 810 kr|9 810 kr/)
   assert.match(f.svar, /8 919 kr|8 919 kr/)
 })
 

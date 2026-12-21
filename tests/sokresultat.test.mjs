@@ -72,9 +72,9 @@ test('aldrig mer än 160 tecken', () => {
 })
 
 test('billigaste veckan räknas bara bland veckor som inte har börjat', () => {
-  const ort = { slug: 'salen', lift_pass_week_eur: 3439 }
-  assert.deepEqual(billigasteVeckan(ort, DEC), { billigast: 2996, datum: '2027-01-09', lov: null, sammaAllaVeckor: false })
-  assert.equal(billigasteVeckan(ort, new Date('2027-01-20T12:00:00Z')).billigast, 3336)
+  const ort = { slug: 'salen', lift_pass_week_eur: 3470 }
+  assert.deepEqual(billigasteVeckan(ort, DEC), { billigast: 3023, datum: '2027-01-09', lov: null, sammaAllaVeckor: false })
+  assert.equal(billigasteVeckan(ort, new Date('2027-01-20T12:00:00Z')).billigast, 3367)
   assert.equal(billigasteVeckan({ slug: 'idre-fjall', lift_pass_week_eur: 3142 }, DEC), null)
   assert.equal(narVeckan('2027-03-27', 'påsk'), 'i påsk')
   assert.equal(narVeckan('2027-01-09'), 'i januari')

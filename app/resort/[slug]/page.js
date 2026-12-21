@@ -34,7 +34,9 @@ import { VAR_BO } from '../../../lib/varbo'
 import { sasongenFor } from '../../../lib/sasongen'
 import Sasongen from './Sasongen'
 import Liftkortsruta from './Liftkortsruta'
-import { andraVeckor, barnVeckopris, billigasteVeckan, forkopVecka, REFERENS_INDEX, VECKA_SAKNAS, VECKOR, veckopris } from '../../../lib/liftkortsveckor'
+import { andraVeckor, barnVeckopris, billigasteVeckan, forkopVecka, REFERENS_INDEX, VECKA_SAKNAS, VECKOPRIS_LAST, VECKOR, veckopris } from '../../../lib/liftkortsveckor'
+import { LIFTKORT_FORST, pistkartaNamn } from '../../../lib/liftkortForst'
+import Hopprad from './Hopprad'
 import { taSigDit } from '../../../lib/tasigdit'
 
 // Ortsidorna genereras statiskt vid bygget och byggs om en gång i timmen.
@@ -315,6 +317,30 @@ export default async function ResortPage({ params }) {
     : null
 
 
+  // Orterna i lib/liftkortForst.js har liftkortet och pistkartan först
+  // på sidan, och rubriken bär säsongen. Första meningen svarar på
+  // "vad kostar liftkortet": lägsta sexdagarspriset för en vuxen bland
+  // veckorna som är kvar, samma tal som Google-beskrivningen
+  // (lib/sokresultat.js), och dagen priset kollades.
+  const forst = LIFTKORT_FORST.has(resort.slug)
+  const franMening = (() => {
+    if (!forst || !prisAttVisa) return null
+    const v = billigasteVeckan(resort)
+    const kr = (belopp) => rakt(pris(belopp, valuta, kurser))
+    const franVeckolistan = v && v.datum !== VECKOR[REFERENS_INDEX].datum
+    const kollat = franVeckolistan ? VECKOPRIS_LAST : prisLast
+    const kollText = kollat ? `, kollat ${skrivDatum(kollat)}` : ''
+    if (v?.sammaAllaVeckor) return `Sex dagar för en vuxen kostar ${kr(v.billigast)}, samma pris alla veckor januari–mars${kollText}.`
+    // Sportlovsveckan står med, eftersom rutan under öppnar på den
+    // (granskning 2026-12-21: två olika tal bredvid varandra såg ut som ett fel).
+    const v9 = franVeckolistan && veckokort ? ` och ${rakt(veckokort)} på sportlovet vecka 9` : ''
+    if (v) return `Sex dagar för en vuxen kostar från ${kr(v.billigast)} med start ${dagOchManad(v.datum)}${v9}${kollText}.`
+    return veckokort ? `Sex dagar för en vuxen kostar ${rakt(veckokort)} sportlovsveckan, vecka 9${kollText}.` : null
+  })()
+  const liftkortRubrik = forst && prismeta?.sasong === '26/27'
+    ? `Liftkort ${resort.name} 2026/27`
+    : forst ? `Liftkort ${resort.name}` : `Liftkort och priser i ${resort.name}`
+
   // Jämförelserna orten förekommer i. Utan det här blocket nås
   // /jamfor-sidorna bara från väljaren och sitemapen, och ortsidan
   // förblir den återvändsgränd den varit sedan sajten byggdes: du står
@@ -506,6 +532,88 @@ export default async function ResortPage({ params }) {
       }
     : null
 
+  // Liftkortet och pistkartan, som står först på sidan för orterna i
+  // lib/liftkortForst.js och på sin vanliga plats för resten.
+  // Kortet lovar en pistkarta: utan kartadress visas det inte alls,
+  // i stället för att bli en död länk eller leda till startsidan.
+  const pistkortet = resort.piste_map_url ? (
+              <a id={forst ? undefined : 'pistkarta'} href={resort.piste_map_url} target="_blank" rel="noopener noreferrer" style={{ display: 'block', marginTop: forst ? 0 : 16, scrollMarginTop: 90, textDecoration: 'none', background: '#1c1a17', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 10, padding: '20px 22px', position: 'relative', overflow: 'hidden' }}>
+                <svg viewBox="0 0 400 80" style={{ position: 'absolute', bottom: 0, right: 0, width: '55%', opacity: 0.04, pointerEvents: 'none' }}>
+                  <path d="M400,80 L400,35 L350,10 L310,30 L280,5 L240,28 L210,15 L170,38 L130,20 L100,40 L60,25 L30,45 L0,35 L0,80 Z" fill="#D4A574" />
+                </svg>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16, position: 'relative' }}>
+                  <div style={{ width: 40, height: 40, borderRadius: 8, flexShrink: 0, background: 'rgba(212,165,116,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D4A574" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                      <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
+                      <line x1="8" y1="2" x2="8" y2="18" />
+                      <line x1="16" y1="6" x2="16" y2="22" />
+                    </svg>
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    {forst ? null : <div style={{ fontFamily: 'var(--font-heading)', fontSize: 16, color: '#f0ece4', letterSpacing: '0.04em', marginBottom: 4 }}>Pistkarta {pistkartaNamn(resort)}</div>}
+                    <p style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(255,255,255,0.57)', lineHeight: 1.5, margin: '0 0 12px' }}>Se hela pistkartan för {resort.name}, med alla nedfarter och liftar, på ortens officiella karta.</p>
+                    <span style={{ fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 600, color: '#D4A574', letterSpacing: '0.04em' }}>Öppna pistkartan →</span>
+                  </div>
+                </div>
+              </a>
+  ) : null
+
+  const liftkortSektion = (
+            <>
+            {/* What it costs */}
+            <div id="liftkort" style={{ marginBottom: 48, scrollMarginTop: 90 }}>
+              {/*
+                Rubriken hette "Vad det kostar" och innehöll varken ordet
+                liftkort eller ortens namn. Frågorna som når sidan gör
+                det: "liftkort sälen pris", "vad kostar liftkort i sälen",
+                "liftkort hemsedal pris", "sälen skipass pris". En rubrik
+                som bär samma ord som frågan är det ortsidan har och som
+                den generella prislistan aldrig kan få — den sidan har
+                noll exponeringar på sex månader just för att den svarar
+                på en fråga ingen ställer.
+              */}
+              <h2 style={sectionTitle}>{liftkortRubrik}</h2>
+              {franMening ? <p style={{ fontFamily: 'var(--font-body)', fontSize: 15, color: '#f0ece4', lineHeight: 1.6, margin: '-8px 0 16px' }}>{franMening}</p> : null}
+              <div style={{ ...card, padding: '20px 24px' }}>
+                {prisAttVisa ? (
+                  <Liftkortsruta
+                    veckor={veckoData}
+                    start={REFERENS_INDEX}
+                    utanVecka={prismeta?.sasong !== '26/27'}
+                    typ={omraknat && !lastRad ? pristyp(resort).replace(/\.$/, ', omräknat till kronor.') : pristyp(resort)}
+                    veckorRad={veckorRad}
+                    paketRad={paketRad}
+                    lastRad={lastRad}
+                    raknare={raknare}
+                  >
+                        <span style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 18px', marginTop: 6 }}>
+                          {kopsida ? (
+                            <a href={kopsida} target="_blank" rel="noopener noreferrer" style={{ color: '#D4A574', textDecoration: 'none' }}>Ortens egen prissida ›</a>
+                          ) : null}
+                          <Link href="/liftkortspriser" style={{ color: '#D4A574', textDecoration: 'none' }}>Jämför alla orter ›</Link>
+                        </span>
+                        {prismeta?.not ? (
+                          <details style={{ marginTop: 8 }}>
+                            <summary style={{ cursor: 'pointer', color: 'rgba(255,255,255,0.7)' }}>Vad kortet gäller</summary>
+                            <p style={{ margin: '6px 0 0' }}>{prismeta.not}</p>
+                          </details>
+                        ) : null}
+                  </Liftkortsruta>
+                ) : (
+                <div style={{ background: 'rgba(212,165,116,0.05)', border: '1px solid rgba(212,165,116,0.1)', borderRadius: 8, padding: '12px 16px' }}>
+                  <div style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(255,255,255,0.57)', lineHeight: 1.6 }}>
+                        Vi visar inget liftkortspris för {resort.name}.{' '}
+                        {utanPris?.skal ? <>{utanPris.skal}{' '}</> : null}
+                        Ett pris vi inte kan belägga mot ortens egen prislista är sämre än inget pris. De priser vi har belagt står i{' '}
+                        <Link href="/liftkortspriser" style={{ color: '#D4A574', textDecoration: 'none' }}>prislistan</Link>.
+                  </div>
+                </div>
+                )}
+              </div>
+            </div>
+            </>
+  )
+
   return (
     <div style={{ background: '#121110', minHeight: '100vh', color: '#f0ece4' }}>
 
@@ -629,6 +737,11 @@ export default async function ResortPage({ params }) {
             ))}
           </div>
           {arets && <Sasongen s={arets} />}
+          <Hopprad lankar={[
+            { href: '#liftkort', text: 'Liftkort' },
+            ...(resort.piste_map_url ? [{ href: '#pistkarta', text: 'Pistkarta' }] : []),
+            ...(fragor.length > 0 ? [{ href: '#vanliga-fragor', text: 'Vanliga frågor' }] : []),
+          ]} />
         </div>
       </div>
 
@@ -654,6 +767,16 @@ export default async function ResortPage({ params }) {
 
           {/* ── Left column ── */}
           <div>
+
+            {/* Liftkort och pistkarta först, före beskrivningen, för orterna
+                i lib/liftkortForst.js (styrelsen 21 december 2026). */}
+            {forst && liftkortSektion}
+            {forst && pistkortet && (
+              <div id="pistkarta" style={{ marginBottom: 48, scrollMarginTop: 90 }}>
+                <h2 style={sectionTitle}>Pistkarta {pistkartaNamn(resort)}</h2>
+                {pistkortet}
+              </div>
+            )}
 
             {resort.notes && (
               <div style={{ background: 'rgba(212,165,116,0.06)', border: '1px solid rgba(212,165,116,0.15)', borderLeft: '3px solid #D4A574', borderRadius: '0 10px 10px 0', padding: '16px 20px', marginBottom: 48 }}>
@@ -805,29 +928,7 @@ export default async function ResortPage({ params }) {
                   </div>
                 ))}
               </div>
-              {/* Kortet lovar en pistkarta: utan kartadress visas det inte alls,
-                  i stället för att bli en död länk eller leda till startsidan. */}
-              {resort.piste_map_url && (
-              <a href={resort.piste_map_url} target="_blank" rel="noopener noreferrer" style={{ display: 'block', marginTop: 16, textDecoration: 'none', background: '#1c1a17', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 10, padding: '20px 22px', position: 'relative', overflow: 'hidden' }}>
-                <svg viewBox="0 0 400 80" style={{ position: 'absolute', bottom: 0, right: 0, width: '55%', opacity: 0.04, pointerEvents: 'none' }}>
-                  <path d="M400,80 L400,35 L350,10 L310,30 L280,5 L240,28 L210,15 L170,38 L130,20 L100,40 L60,25 L30,45 L0,35 L0,80 Z" fill="#D4A574" />
-                </svg>
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16, position: 'relative' }}>
-                  <div style={{ width: 40, height: 40, borderRadius: 8, flexShrink: 0, background: 'rgba(212,165,116,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D4A574" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                      <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
-                      <line x1="8" y1="2" x2="8" y2="18" />
-                      <line x1="16" y1="6" x2="16" y2="22" />
-                    </svg>
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontFamily: 'var(--font-heading)', fontSize: 16, color: '#f0ece4', letterSpacing: '0.04em', marginBottom: 4 }}>Pistkarta</div>
-                    <p style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(255,255,255,0.57)', lineHeight: 1.5, margin: '0 0 12px' }}>Se hela pistkartan för {resort.name}, med alla nedfarter och liftar, på ortens officiella karta.</p>
-                    <span style={{ fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 600, color: '#D4A574', letterSpacing: '0.04em' }}>Öppna pistkartan →</span>
-                  </div>
-                </div>
-              </a>
-              )}
+              {!forst && pistkortet}
             </div>
 
             {/* Resort scores */}
@@ -985,56 +1086,7 @@ export default async function ResortPage({ params }) {
               {bookingDestination && <SemboVarDuBor slug={resort.slug} namn={resort.name} />}
             </div>
 
-            {/* What it costs */}
-            <div style={{ marginBottom: 48 }}>
-              {/*
-                Rubriken hette "Vad det kostar" och innehöll varken ordet
-                liftkort eller ortens namn. Frågorna som når sidan gör
-                det: "liftkort sälen pris", "vad kostar liftkort i sälen",
-                "liftkort hemsedal pris", "sälen skipass pris". En rubrik
-                som bär samma ord som frågan är det ortsidan har och som
-                den generella prislistan aldrig kan få — den sidan har
-                noll exponeringar på sex månader just för att den svarar
-                på en fråga ingen ställer.
-              */}
-              <h2 style={sectionTitle}>Liftkort och priser i {resort.name}</h2>
-              <div style={{ ...card, padding: '20px 24px' }}>
-                {prisAttVisa ? (
-                  <Liftkortsruta
-                    veckor={veckoData}
-                    start={REFERENS_INDEX}
-                    utanVecka={prismeta?.sasong !== '26/27'}
-                    typ={omraknat && !lastRad ? pristyp(resort).replace(/\.$/, ', omräknat till kronor.') : pristyp(resort)}
-                    veckorRad={veckorRad}
-                    paketRad={paketRad}
-                    lastRad={lastRad}
-                    raknare={raknare}
-                  >
-                        <span style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 18px', marginTop: 6 }}>
-                          {kopsida ? (
-                            <a href={kopsida} target="_blank" rel="noopener noreferrer" style={{ color: '#D4A574', textDecoration: 'none' }}>Ortens egen prissida ›</a>
-                          ) : null}
-                          <Link href="/liftkortspriser" style={{ color: '#D4A574', textDecoration: 'none' }}>Jämför alla orter ›</Link>
-                        </span>
-                        {prismeta?.not ? (
-                          <details style={{ marginTop: 8 }}>
-                            <summary style={{ cursor: 'pointer', color: 'rgba(255,255,255,0.7)' }}>Vad kortet gäller</summary>
-                            <p style={{ margin: '6px 0 0' }}>{prismeta.not}</p>
-                          </details>
-                        ) : null}
-                  </Liftkortsruta>
-                ) : (
-                <div style={{ background: 'rgba(212,165,116,0.05)', border: '1px solid rgba(212,165,116,0.1)', borderRadius: 8, padding: '12px 16px' }}>
-                  <div style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(255,255,255,0.57)', lineHeight: 1.6 }}>
-                        Vi visar inget liftkortspris för {resort.name}.{' '}
-                        {utanPris?.skal ? <>{utanPris.skal}{' '}</> : null}
-                        Ett pris vi inte kan belägga mot ortens egen prislista är sämre än inget pris. De priser vi har belagt står i{' '}
-                        <Link href="/liftkortspriser" style={{ color: '#D4A574', textDecoration: 'none' }}>prislistan</Link>.
-                  </div>
-                </div>
-                )}
-              </div>
-            </div>
+            {!forst && liftkortSektion}
 
             {/* ── Vanliga frågor ──
                 Direkt efter priserna, eftersom prisfrågan är den som söks
@@ -1042,7 +1094,7 @@ export default async function ResortPage({ params }) {
                 kom för, och en fråga man måste klicka på för att läsa
                 svaret är en omväg. */}
             {fragor.length > 0 && (
-              <div style={{ marginBottom: 48 }}>
+              <div id="vanliga-fragor" style={{ marginBottom: 48, scrollMarginTop: 90 }}>
                 <h2 style={sectionTitle}>Vanliga frågor om {resort.name}</h2>
                 <div style={{ ...card, padding: '0 24px' }}>
                   {fragor.map((f, i) => (

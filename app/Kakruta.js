@@ -9,12 +9,18 @@
 //  - Ja- och nej-knappen är lika stora och ser likadana ut. Ett nej ska vara
 //    lika lätt som ett ja.
 //  - Inga förifyllda val. Att stänga eller scrolla förbi rutan är inget ja.
-//  - Valet går att ändra när som helst, via "Kakinställningar" i sidfoten.
+//  - Valet går att ändra när som helst, via "Kakinställningar" i sidfoten,
+//    och det står i rutan innan besökaren svarar.
 //
 // Rutan täcker inte sidan och har ingen mörk bakgrund bakom sig: två av tre
 // besökare läser på mobil, och en ruta som döljer innehållet får många att
 // lämna. På mobil ligger den ovanför menyraden längst ner, på dator i
 // nedre vänstra hörnet.
+//
+// På mobil är rutan högst 110 px hög, med frågan och förklaringen i samma
+// stycke. Raden "Liftkort · Pistkarta · Vanliga frågor" på ortsidorna slutar
+// 484 px ner och ska gå att trycka på vid 390×664 (iPhone med Safaris
+// verktygsfält framme). Blir texten tre rader täcks raden igen.
 //
 // Valet sparas i localStorage och inte i en kaka. Att minnas ett nej är
 // nödvändigt för att kunna respektera det och kräver inget samtycke.
@@ -225,18 +231,20 @@ export default function Kakruta() {
       }}>
         Får Alpkoll använda kakor?
       </h2>
+      {/* Mellanrummet när rubriken och texten står på samma rad på mobil. */}
+      {' '}
       <p id="kakruta-text" style={{
         fontSize: 13,
         lineHeight: 1.5,
         margin: '0 0 12px',
         color: 'rgba(240,236,228,0.72)',
       }}>
-        De visar hur sidan används, så att den kan bli bättre.{' '}
-        <Link href="/privacy#kakor" style={{ color: '#D4A574', textDecoration: 'none', whiteSpace: 'nowrap' }}>
+        De visar hur sidan används. Du kan ändra dig när som helst.{' '}
+        <Link href="/privacy#kakor" className="kakruta-las-mer" style={{ color: '#D4A574', textDecoration: 'none', whiteSpace: 'nowrap' }}>
           Läs mer ›
         </Link>
       </p>
-      <div style={{ display: 'flex', gap: 10 }}>
+      <div className="kakruta-knappar" style={{ display: 'flex', gap: 10 }}>
         <button ref={forstaKnapp} type="button" style={knapp} onClick={() => valj('nej')}>
           Nej, tack
         </button>
@@ -249,13 +257,29 @@ export default function Kakruta() {
         .kakruta {
           left: 12px;
           right: 12px;
-          /* Ovanför menyraden längst ner: 10 px luft + 48 px flikar. */
-          bottom: calc(70px + env(safe-area-inset-bottom, 0px));
         }
         .kakruta button:hover { background: rgba(212,165,116,0.2) !important; }
         .kakruta button:focus-visible { outline: 2px solid #D4A574; outline-offset: 2px; }
+        @media (max-width: 768px) {
+          .kakruta {
+            padding: 9px 12px 10px !important;
+            /* 4 px luft ovanför menyraden. */
+            bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+            font-size: 13.5px;
+            line-height: 19px;
+          }
+          .kakruta h2, .kakruta p {
+            display: inline !important;
+            font-size: inherit !important;
+            line-height: inherit !important;
+          }
+          .kakruta-knappar { margin-top: 7px; }
+          .kakruta-knappar button { height: 44px; padding: 0 12px !important; }
+          /* Större tryckyta utan att raden blir högre. */
+          .kakruta-las-mer { padding: 10px 12px 6px 4px; margin: 0 -12px 0 -4px; }
+        }
         @media (min-width: 769px) {
-          .kakruta { left: 24px; right: auto; bottom: 24px; max-width: 400px; }
+          .kakruta { left: 24px; right: auto; bottom: 24px; max-width: 440px; }
         }
         /* Liggande telefon: rubriken stryks så att rutan tar mindre plats. */
         @media (max-height: 500px) {

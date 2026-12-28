@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { VERIFIERADE, familjepass, forkop } from '../lib/liftkortspriser.js'
+import { VERIFIERADE, familjepass, forkop, forkopsRabatt } from '../lib/liftkortspriser.js'
 import { REFERENS_INDEX, VECKOPRIS, forkopVecka } from '../lib/liftkortsveckor.js'
 import { vanligaFragor } from '../lib/vanligaFragor.js'
 
@@ -45,7 +45,16 @@ test('frågan om priset nämner inte förköpet efter sista köpdagen', () => {
   assert.doesNotMatch(svar(efter('2027-01-17')), /17 januari|2.827/)
 })
 
-test('Sälens familjepass döljs när förköpet är slut', () => {
-  assert.ok(familjepass(ort('salen', 3470), sent('2027-02-26')))
-  assert.equal(familjepass(ort('salen', 3470), efter('2027-02-26')), null)
+test('Sälens familjefråga står kvar utan nätpris när förköpet är slut', () => {
+  const salen = { ...ort('salen', 3470), name: 'Sälen', country: 'Sweden', altitude_base: 572, altitude_top: 887 }
+  const svar = (nu) => vanligaFragor(salen, [salen], null, nu).find((x) => /familj/.test(x.fraga)).svar
+  assert.equal(familjepass(salen, sent('2027-02-26')).forkop, 3909)
+  assert.match(svar(sent('2027-02-26')), /på nätet senast 26 februari/)
+  assert.equal(familjepass(salen, efter('2027-02-26')).forkop, null)
+  assert.match(svar(efter('2027-02-26')), /9.899 kr\./)
+  assert.doesNotMatch(svar(efter('2027-02-26')), /nätet|NaN|null/)
+})
+
+test('rabattspannet räknas på alla förköp, eftersom senare veckor går att köpa', () => {
+  assert.equal(forkopsRabatt(ort('funasfjallen', 3130)), 15)
 })

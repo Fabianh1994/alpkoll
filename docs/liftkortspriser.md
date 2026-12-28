@@ -56,8 +56,8 @@ nedan.
 | are | SEK | 843 | **4 156** | 4,93 | 26/27 | SkiStar, ordinarie ("Online samma dag"), omläst 2026-12-28 (071); förköp 759 / 3 744 |
 | salen | SEK | 722 | **3 470** | 4,81 | 26/27 | inkluderar två skiddagar i Trysil. Ordinarie, omläst 2026-12-21 (070); förköp 650 / 3 126 |
 | vemdalen | SEK | 727 | **3 544** | 4,87 | 26/27 | SkiStar, ordinarie ("Online samma dag"), omläst 2026-12-21 (070); förköp 655 / 3 193 |
-| trysil | NOK | 852 | **4 186** | 4,91 | 26/27 | hämtat på SkiStars norska sida, i NOK, se not nedan. Ordinarie; förköp 775 / 3 806 (064) |
-| hemsedal | NOK | 852 | **4 146** | 4,86 | 26/27 | hämtat på SkiStars norska sida, i NOK. Ordinarie; förköp 775 / 3 769 (064) |
+| trysil | NOK | 852 | **4 186** | 4,91 | 26/27 | hämtat på SkiStars norska sida, i NOK, se not nedan. Ordinarie; förköp 775 / 3 806 (064), omläst 2026-12-28 (071) |
+| hemsedal | NOK | 852 | **4 146** | 4,86 | 26/27 | hämtat på SkiStars norska sida, i NOK. Ordinarie; förköp 775 / 3 769 (064), omläst 2026-12-28 (071) |
 | myrkdalen | NOK | 660 | **2 620** | 3,97 | gällande 26/27 | bekräftad mot ortens egen prislista 2026-08-25. Kapat pris: 6, 7 och 8 sammanhängande dagar kostar alla 2 620. Valfria dagar kostar 3 050 |
 | hafjell | NOK | 729 | **3 589** | 4,92 | 26/27 | nätpris ur Alpincos bokningskalender, start 27.2.2027; produkten heter "6–8 dagar". Läst 2026-12-08 (065) |
 | voss | NOK | 675 | **2 750** | 4,07 | 26/27 | "6-8 dagerskort", sammanhängande, kväll och gondol ingår. Nätpris ur bokningskalendern, 2 750 för varje startdag 8.2–7.3.2027 och dagskortet 675 varje dag (049). 2026-08-25 visade kalendern 2 990 och 675 / 720 |

@@ -479,7 +479,7 @@ export default async function NattagetTillAlperna() {
                   <tr>
                     {['Station', 'Framme lördag', `Restid från ${SVERIGE.avgangsstation}`].map((h, i) => (
                       <th key={h} style={{
-                        ...etikett, textAlign: i === 0 ? 'left' : 'right', padding: '16px 14px',
+                        ...etikett, textAlign: i === 0 ? 'left' : 'right', padding: '16px 8px',
                         borderBottom: '1px solid rgba(255,255,255,0.07)', verticalAlign: 'bottom',
                       }}>{h}</th>
                     ))}
@@ -492,7 +492,7 @@ export default async function NattagetTillAlperna() {
                   <tr>
                     <td colSpan={3} style={{
                       fontFamily: 'var(--font-body)', fontSize: 13.5, color: ACCENT,
-                      padding: '14px 14px', background: 'rgba(212,165,116,0.05)',
+                      padding: '14px 8px', background: 'rgba(212,165,116,0.05)',
                     }}>
                       Avgång {SVERIGE.avgangsstation} — {SVERIGE.avgangsdag}{' '}
                       {SVERIGE.avgang}
@@ -502,13 +502,13 @@ export default async function NattagetTillAlperna() {
                     <tr key={s.namn} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
                       <td style={{
                         fontFamily: 'var(--font-body)', fontSize: 14.5, fontWeight: 500,
-                        color: '#f0ece4', padding: '14px 14px', whiteSpace: 'nowrap',
+                        color: '#f0ece4', padding: '14px 8px', whiteSpace: 'nowrap',
                       }}>{s.namn}</td>
                       {[s.ut, restidText(s.restidMin)].map((v, i) => (
                         <td key={i} style={{
                           fontFamily: 'var(--font-body)', fontSize: 14,
                           color: i === 1 ? ACCENT : 'rgba(255,255,255,0.55)',
-                          padding: '14px 14px', textAlign: 'right', whiteSpace: 'nowrap',
+                          padding: '14px 8px', textAlign: 'right', whiteSpace: 'nowrap',
                         }}>{v}</td>
                       ))}
                     </tr>

@@ -1011,7 +1011,7 @@ export default function Reseplanerare({ ort, kurser, boende = null, helsida = fa
         </div>
       )}
 
-      {boende && (!resor || visaDetaljer) && (
+      {boende && (visaDetaljer || (helsida && !resor)) && (
         <Boende ort={ort} boende={boende} alder={alderKlar} framme={boendeFran(hemat ? sparat.dit?.[ditSatt] : vald, ortZon) || (!vald && datumValt && tid >= '20:00' && hem && nattag(ort.slug, hem, datum) ? plusDagar(datum, 1) : null)} sen={sentFramme(hemat ? sparat.dit?.[ditSatt] : vald, ortZon)} datum={datumValt ? (sokt?.datum || datum) : null} hemDatum={datumValt ? (sokt?.hemDatum || hemDatum) : null} antal={antal} barn={barn} ordning={boendeOrdning} setOrdning={setBoendeOrdning} />
       )}
     </div>
@@ -2071,7 +2071,8 @@ function Tidslinje({ resa, kurser, antal, barn, ort, mal, fran, hemat, aktiv, se
         <p className="resa-notis">Inget flyg den dagen går att hinna om du åker {klocka(resa.valdStart)}. Här är dagens snabbaste resa med flyg, och då behöver du åka hemifrån {klocka(resa.start)}.</p>
       )}
 
-      {resa.foreTid && !resa.tidigare && (
+      {/* Flyget hinns med bil, men tåg och flygbuss kan kräva en tidigare start än läsaren valde. */}
+      {resa.satt === 'flyg' && !hemat && !resa.tidigare && resa.start < resa.valdStart - 15 * 60000 && (
         <p className="resa-notis">För att hinna med flyget behöver du åka hemifrån {klocka(resa.start)}, tidigare än {klocka(resa.valdStart)} som du valde.</p>
       )}
 

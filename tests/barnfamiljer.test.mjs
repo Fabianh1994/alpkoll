@@ -37,3 +37,11 @@ test('boendet går till egen guide, ortens sida, Sembo eller Booking', () => {
   assert.equal(familjeboende('idre-fjall').typ, 'sembo')
   assert.equal(familjeboende('levi').typ, 'booking')
 })
+
+test('noterna: nätpris, bara vuxenförköp och SaastalCard', () => {
+  const n = (o) => familjekort(o, { SEK: 11, CHF: 0.93 }, nu).noter.join(' ').replace(/\u00a0/g, ' ')
+  assert.equal(n(ort('stoten', 2995)), 'Pris på nätet.')
+  assert.match(n(ort('funasfjallen', 3130)), /2 661 kr på nätet senast 28 januari, mot 3 130 kr/)
+  assert.match(n(ort('saas-fee', 419, 'CHF')), /8-åringen gratis, och då blir det ca/)
+  assert.equal(n(ort('salen', 3470)), '')
+})

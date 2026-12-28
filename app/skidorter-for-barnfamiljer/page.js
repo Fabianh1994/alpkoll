@@ -130,7 +130,7 @@ function Familjeruta({ ort, kort: k }) {
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '16px 28px', margin: '16px 0 0', padding: '16px 0 0', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
       {k && (
         <div>
-          <div style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(255,255,255,0.58)' }}>Liftkort vecka 9, två vuxna och {BARN}</div>
+          <div style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(255,255,255,0.58)' }}>Liftkort sex dagar vecka 9, två vuxna och {BARN}</div>
           <div style={{ fontFamily: 'var(--font-body)', fontSize: 20, fontWeight: 600, color: '#f0ece4', margin: '4px 0 0' }}>{k.ordinarie}</div>
           {k.natet && (
             <div style={{ fontFamily: 'var(--font-body)', fontSize: 14, lineHeight: 1.5, color: 'rgba(255,255,255,0.72)' }}>{k.natet} på nätet senast {k.senast}</div>
@@ -138,7 +138,7 @@ function Familjeruta({ ort, kort: k }) {
           {k.vuxenpris.length > 0 && (
             <div style={{ fontFamily: 'var(--font-body)', fontSize: 13, lineHeight: 1.5, color: 'rgba(255,255,255,0.58)' }}>{k.vuxenpris.join('- och ')}-åringen betalar vuxenpris.</div>
           )}
-          {k.not && <div style={{ fontFamily: 'var(--font-body)', fontSize: 13, lineHeight: 1.5, color: 'rgba(255,255,255,0.58)' }}>{k.not}</div>}
+          {k.noter.map((n) => <div key={n} style={{ fontFamily: 'var(--font-body)', fontSize: 13, lineHeight: 1.5, color: 'rgba(255,255,255,0.58)' }}>{n}</div>)}
           <Link href={`/resort/${ort.slug}#liftkort`} style={steg}>
             {olikaVeckor(ort.slug) ? 'Pris för andra veckor ›' : `Mer om liftkortet i ${ort.name} ›`}
           </Link>
@@ -458,7 +458,8 @@ export default async function SkidorterForBarnfamiljer() {
             Ski Club GB och Snowthere, länkade under varje ort. Körtiderna är uppmätta med samma
             ruttmotor för alla orter, och liftkortspriset är sexdagarskort för två
             vuxna och {BARN} med start {dagOchManad(REFERENSSTART)} {REFERENSSTART.slice(0, 4)} (vecka 9), ordinarie pris
-            omräknat till kronor. Där orten säljer billigare i förväg står det priset under. Ingen ort kan betala för sin placering.{' '}
+            omräknat till kronor. Där orten bara visar sitt nätpris står det vid summan, och där vi har hela
+            familjens pris i förväg står det under. Ingen ort kan betala för sin placering.{' '}
             <Link href="/sa-jamfor-vi" style={{ color: ACCENT }}>Så jämför vi</Link>.
           </p>
         </section>

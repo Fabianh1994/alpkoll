@@ -422,7 +422,7 @@ export default async function NattagetTillAlperna() {
               ombord den här natten också.
             </p>
             <div style={{ ...kort, overflowX: 'auto', marginBottom: 40 }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr>
                     {['Station', 'Avgår lördag'].map((h, i) => (
@@ -474,13 +474,13 @@ export default async function NattagetTillAlperna() {
               vid stationen. Går du vidare med transferbuss tillkommer den tiden.
             </p>
             <div style={{ ...kort, overflowX: 'auto', marginBottom: 40 }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 460 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr>
                     {['Station', 'Framme lördag', `Restid från ${SVERIGE.avgangsstation}`].map((h, i) => (
                       <th key={h} style={{
                         ...etikett, textAlign: i === 0 ? 'left' : 'right', padding: '16px 14px',
-                        borderBottom: '1px solid rgba(255,255,255,0.07)', whiteSpace: 'nowrap',
+                        borderBottom: '1px solid rgba(255,255,255,0.07)', verticalAlign: 'bottom',
                       }}>{h}</th>
                     ))}
                   </tr>

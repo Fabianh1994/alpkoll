@@ -1,25 +1,27 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { barnGratisSvar } from '../lib/barnfamiljer.js'
+import { barnGratisRader } from '../lib/barnfamiljer.js'
 import { prisrad } from '../lib/varboPris.js'
 
 const o = (slug, name) => ({ slug, name })
+
+const barnGratisSvar = (n, a) => barnGratisRader(n, a).join(' ')
 
 test('gratissvaret nämner varje ort som har en gratisålder', () => {
   const svar = barnGratisSvar(
     [o('klappen', 'Kläppen'), o('idre-fjall', 'Idre Fjäll'), o('salen', 'Sälen'), o('levi', 'Levi')],
     [o('alta-badia', 'Alta Badia'), o('courchevel', 'Courchevel'), o('saas-fee', 'Saas-Fee'), o('val-gardena', 'Val Gardena')],
   )
-  assert.match(svar, /under åtta år i Kläppen och Idre Fjäll, under sju år i Sälen och under sex år i Levi/)
-  assert.match(svar, /I Alperna är det gratis under fem år i Courchevel\./)
-  assert.match(svar, /Med en vuxen som köper liftkort åker barn gratis under åtta år i Alta Badia\./)
+  assert.match(svar, /under åtta år i Kläppen och Idre Fjäll och under sju år i Sälen\./)
+  assert.match(svar, /I Alperna åker barn gratis under fem år i Courchevel\./)
+  assert.match(svar, /Tillsammans med en vuxen som har liftkort åker barn gratis under åtta år i Alta Badia och under sex år i Levi\./)
   assert.match(svar, /SaastalCard/)
   assert.doesNotMatch(svar, /Val Gardena/)
 })
 
 test('tre orter i samma grupp får ett enda och', () => {
   const svar = barnGratisSvar([], [o('courchevel', 'Courchevel'), o('la-plagne', 'La Plagne'), o('alpe-d-huez', "Alpe d'Huez")])
-  assert.equal(svar, "I Alperna är det gratis under fem år i Courchevel, La Plagne och Alpe d'Huez.")
+  assert.equal(svar, "I Alperna åker barn gratis under fem år i Courchevel, La Plagne och Alpe d'Huez.")
 })
 
 test('prisraden visar båda priserna, och bara ordinarie efter sista köpdagen', () => {

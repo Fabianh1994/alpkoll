@@ -5,7 +5,7 @@ import { bokbaraResor, hamtaRolfs, idag, period, rolfsText } from '../lib/rolfs.
 const DAG = '2026-12-29'
 const a = (o) => ({ triptypeurl: 'flyg/skidorsaalbach', date: '2027-03-20', returndate: '2027-03-27', airport: 'GOT', price: 14165, seats_left: 9, bookable: 1, ...o })
 const las = (lista, dag = DAG) => bokbaraResor({ departures: lista }, 'saalbach', dag)
-const rent = (s) => s.replace(/\u00a0/g, ' ')
+const rent = (s) => s.replace(/\u00a0/g, ' ').replace(/\u2060/g, '')
 
 test('flygplatserna samlas per datum, billigast först, och Oslo räknas inte', () => {
   const r = las([a({ airport: 'ARN', price: 14715 }), a({ airport: 'OSL', price: 9000 }), a()])

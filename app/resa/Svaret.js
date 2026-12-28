@@ -5,6 +5,7 @@ import { sondag, ORTNAMN } from '../../lib/resa/skistarlive'
 import { useState } from 'react'
 import Image from 'next/image'
 import Partnerlank from '../Partnerlank'
+import { Ikon } from './Ikon'
 import { klocka, dag, langd, heltal, dagarSenare, svenskTid } from '../../lib/resa/resvag'
 import { flygplats } from '../../lib/resa/flygplatser'
 import { medResenarer } from '../../lib/resa/val'
@@ -14,10 +15,9 @@ import { TILL_FLYGPLATSEN, galler } from '../../lib/resa/kollektivpris'
 import { arlandavagen, annatPris } from '../../lib/resa/flygplatsvag'
 
 // Svaret överst i reseplaneraren: rådet i en mening, vad hela veckan
-// kostar, resdagen på några rader och sedan "Boka i den här ordningen".
-// Fabian valde 2026-12-03 förslaget "C med B:s bokningslista" efter sex
-// mänskliga granskare och styrelsen; underlaget ligger i
-// /mnt/project-files/alpkoll/resekarta/svar-forst/.
+// kostar, och resdagen klockslag för klockslag med bokningarna på sin plats.
+// Fabian valde 2026-12-28 skissen B3, "Resdagen i skymning"; underlaget ligger i
+// /mnt/project-files/alpkoll/resekarta/snyggare-resultat/b-varianter/.
 //
 // Allt annat (färdsätten sida vid sida, kartan, tidslinjen, uträkningen)
 // ligger ihopfällt under svaret, i Reseplanerare.js.
@@ -25,12 +25,14 @@ import { arlandavagen, annatPris } from '../../lib/resa/flygplatsvag'
 const ACCENT = '#D4A574'
 const TEXT = '#f0ece4'
 const KORT = '#1c1a17'
+const BG = '#121110'
 const DOV = 'rgba(240,236,228,0.72)'
+// Ljusare än DOV, för liten text som ligger på fotot.
+const LJUS = 'rgba(240,236,228,0.88)'
 const LINJE = 'rgba(240,236,228,0.12)'
 const NB = ' '
 
 const brod = { fontFamily: 'var(--font-body)', fontSize: 16, lineHeight: 1.5, color: TEXT, margin: 0 }
-const etikett = { fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: DOV, margin: 0 }
 const knapp = (fylld) => ({
   display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, boxSizing: 'border-box', width: '100%',
   minHeight: 48, padding: '12px 16px', borderRadius: 10, textDecoration: 'none', cursor: 'pointer',
@@ -39,10 +41,57 @@ const knapp = (fylld) => ({
   border: fylld ? '1px solid transparent' : '1px solid rgba(212,165,116,0.5)',
 })
 
-const kreditStil = { position: 'absolute', right: 8, bottom: 6, maxWidth: '70%', textAlign: 'right', fontFamily: 'var(--font-body)', fontSize: 11, color: 'rgba(255,255,255,0.75)', textDecoration: 'none', textShadow: '0 1px 4px rgba(0,0,0,0.8)' }
+const textknapp = { display: 'inline-flex', alignItems: 'center', minHeight: 44, background: 'none', border: 0, padding: 0, color: ACCENT, font: 'inherit', fontFamily: 'var(--font-body)', fontSize: 16, fontWeight: 600, cursor: 'pointer' }
+const radlank = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 48, padding: '6px 0', boxSizing: 'border-box', fontFamily: 'var(--font-body)', fontSize: 16, lineHeight: 1.3, fontWeight: 600, color: ACCENT, textDecoration: 'none' }
+const dagrubrik = { fontFamily: 'var(--font-heading)', fontWeight: 400, fontSize: 28, lineHeight: 1, letterSpacing: '0.02em', color: TEXT, margin: '0 0 24px' }
+
+// Fotot går ut i skärmens kanter bakom svaret. Toningen är så tät att texten
+// går att läsa även på ett foto av bara snö: guld på vitt ger då minst 4:1.
+const CSS = `
+body:has(.svaret.hel) { overflow-x: clip; }
+.svaret { position: relative; isolation: isolate; margin-top: 18px; }
+.svaret.hel { margin: 0 calc(50% - 50vw); }
+.svaret-foto { position: absolute; z-index: -1; inset: 0 0 auto; height: 900px; max-height: 100%; background: ${BG}; }
+.svaret-foto::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 90% 26% at 50% 26%, rgba(212,165,116,.22), rgba(212,165,116,0)), linear-gradient(180deg, rgba(18,17,16,.8) 0%, rgba(18,17,16,.66) 26%, rgba(18,17,16,.76) 48%, rgba(18,17,16,.84) 74%, ${BG} 100%); }
+.svaret-innehall { max-width: 1240px; margin: 0 auto; padding: 0; box-sizing: border-box; }
+.svaret.hel .svaret-innehall { padding: 88px 16px 24px; }
+.svaret:not(.hel) .svaret-foto { display: none; }
+.svaret-topp { padding: 0 8px; }
+.svaret-sokrad { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.svaret-tid { display: block; font-family: var(--font-heading); font-size: clamp(128px, 41vw, 160px); line-height: 1; letter-spacing: .02em; color: ${TEXT}; margin: 8px 0 0 -4px; }
+.svaret-pris { font-family: var(--font-heading); font-size: 40px; line-height: 1; letter-spacing: .02em; color: ${ACCENT}; margin: 0; }
+.svaret-dag { background: ${KORT}; border-radius: 16px; padding: 24px 16px; margin-top: 32px; }
+.svaret-punkt { display: grid; grid-template-columns: 56px 16px minmax(0, 1fr); gap: 16px; }
+.svaret-mobil { margin-top: 16px; }
+.svaret-dator { display: none; }
+.svaret-rakning { margin-top: 24px; border-top: 1px solid ${LINJE}; }
+.svaret-rakning summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; font-family: var(--font-body); font-size: 16px; font-weight: 600; color: ${TEXT}; cursor: pointer; list-style: none; }
+.svaret-rakning summary::-webkit-details-marker { display: none; }
+.svaret-rakning summary::after { content: '+'; color: ${ACCENT}; font-size: 22px; line-height: 1; }
+.svaret-rakning[open] summary::after { content: '−'; }
+.svaret-rakning[open] { margin-bottom: 0; }
+.svaret a:focus-visible, .svaret button:focus-visible, .svaret summary:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 2px; }
+@media (min-width: 1000px) {
+  .hel .svaret-foto { height: 100%; }
+  .hel .svaret-foto::after { background: linear-gradient(90deg, rgba(18,17,16,.5), rgba(18,17,16,0) 70%), radial-gradient(ellipse 60% 40% at 30% 30%, rgba(212,165,116,.2), rgba(212,165,116,0)), linear-gradient(180deg, rgba(18,17,16,.76) 0%, rgba(18,17,16,.56) 50%, rgba(18,17,16,.74) 100%); }
+  .svaret.hel .svaret-innehall { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 80px; align-items: start; padding: 104px 32px 48px; }
+  .hel .svaret-topp { padding: 0; }
+  .hel .svaret-sokrad { margin-bottom: 40px; }
+  .hel .svaret-tid { font-size: 208px; }
+  .hel .svaret-pris { font-size: 56px; }
+  .hel .svaret-dag { margin-top: 0; padding: 24px 32px; }
+  .hel .svaret-mobil { display: none; }
+  .hel .svaret-dator { display: block; margin-top: 16px; }
+}
+`
 
 /** Belopp med hårt mellanslag, så att "11 700 kr" inte bryts mitt i. */
 const kr = (lag, hog, del = 1) => `${ca(lag, hog, del)} kr`.replace(/ /g, NB)
+/** "Lördag 16 januari" */
+const langdag = (ms) => {
+  const t = new Intl.DateTimeFormat('sv-SE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Stockholm' }).format(new Date(ms))
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
 const vardag = (ms, zon) => new Intl.DateTimeFormat('sv-SE', { weekday: 'long', timeZone: zon }).format(new Date(ms))
 
 /** Huvudetapperna: fordon man bokar eller byter till, inte gång och väntan. */
@@ -100,43 +149,50 @@ export function radMening(r, { antal = 1, bilar = 1 } = {}) {
   return `Ta ${natt ? 'nattåget' : tag.every((e) => e.typ === 'buss') ? 'bussen' : 'tåget'}${bolag.length ? ` med ${bolag.join(' och ')}` : ''}${byten ? `, ${byten} ${byten === 1 ? 'byte' : 'byten'}` : ', utan byte'}.`
 }
 
-/** Resdagen på högst fem rader: hemifrån, de stora bytena, framme. */
+/** Resdagens hållpunkter: hemifrån, de stora bytena, framme. `steg` är bokningarna som visas där. */
 function punkter(r, ortNamn) {
   if (!r) return []
   const arlanda = arlandavagen(r)
-  const ut = [{ t: r.start, text: arlanda ? `Hemifrån, med ${arlanda.medel}` : 'Hemifrån' }]
+  const ut = [{ t: r.start, text: arlanda ? `Hemifrån, med ${arlanda.medel}` : 'Hemifrån', steg: r.satt === 'bil' ? ['bil'] : [] }]
   if (r.satt === 'bil') {
     for (const p of (r.pauser || []).filter((x) => x.natt)) ut.push({ t: p.startMs ?? p.start ?? null, text: p.ort || p.namn ? `Natt i ${p.ort || p.namn}` : 'Natt på vägen' })
   } else if (r.satt === 'flyg') {
     const f = r.etapper.find((e) => e.typ === 'flyg')
     if (f) {
-      ut.push({ t: f.start, text: `${fpNamn(f.fran?.kod, f.fran?.namn)}, flyget går` })
+      ut[0].steg = ['hemma']
+      ut.push({ t: f.start, text: `Flyget går från ${fpNamn(f.fran?.kod, f.fran?.namn)}`, steg: ['flyg'] })
       for (const [i, d] of (f.delar || []).slice(0, -1).entries()) {
         const nasta = f.delar[i + 1]
-        ut.push({ t: nasta?.avgang ? Date.parse(nasta.avgang) : Date.parse(d.ankomst), text: `${fpNamn(d.till)}, byte` })
+        ut.push({ t: Date.parse(d.ankomst), text: `Byte i ${fpNamn(d.till)}`, not: nasta?.avgang ? `Nästa flyg går ${klocka(Date.parse(nasta.avgang))}` : '' })
       }
       const vid = r.etapper.find((e, i) => i > r.etapper.indexOf(f) && (e.typ === 'transfer' || ((e.typ === 'tag' || e.typ === 'buss') && !e.slag)))
-      ut.push({ t: f.slut, text: `${fpNamn(f.till?.kod, f.till?.namn)}, landar${vid ? (vid.typ === 'transfer' ? ', transfer' : `, ${vid.typ === 'buss' ? 'buss' : 'tåg'} vidare`) : ''}` })
+      const vidMin = r.vidare?.valt === 'kollektivt' ? r.vidare?.kollektivt?.min : r.vidare?.taxi?.min
+      ut.push({ t: f.slut, text: `Landar i ${fpNamn(f.till?.kod, f.till?.namn)}`, not: vid && vidMin ? `Sedan ${vid.typ === 'transfer' ? 'taxi eller transfer' : vid.typ === 'buss' ? 'buss' : 'tåg'}, ca ${langd(vidMin)}` : '', steg: ['vidare'] })
     }
   } else {
     const tag = huvud(r)
     const valda = tag.length <= 3 ? tag : [tag[0], tag[tag.length - 1]]
-    for (const e of valda) ut.push({ t: e.start, text: `${e.fran?.namn || ''}, ${e.typ === 'buss' ? 'bussen' : 'tåget'} går`.replace(/^, /, '') })
+    for (const e of valda) ut.push({ t: e.start, text: `${e.typ === 'buss' ? 'Bussen' : 'Tåget'} går${e.fran?.namn ? ` från ${e.fran.namn}` : ''}`, not: e.slut > e.start ? `${langd((e.slut - e.start) / 60000)} till ${e.till?.namn || 'nästa byte'}` : '' })
+    if (ut[1]) ut[1].steg = ['tag']
     if (tag.length > 3) ut.splice(2, 0, { t: null, text: `${tag.length - 2} byten till` })
   }
-  ut.push({ t: r.slut, text: ortNamn, framme: true })
-  return ut.slice(0, 6)
+  ut.push({ t: r.slut, text: `Framme i ${ortNamn}`, framme: true, steg: ['boende', 'liftkort', 'hyra'] })
+  return ut
 }
 
 /**
- * Svaret och bokningslistan.
+ * Svaret: ankomsttiden och priset på ortens foto, och resdagen klockslag för
+ * klockslag med bokningarna där de används.
  *
  * @param dit, hem     resorna med det valda färdsättet
  * @param v            veckan() för resan
  * @param rad          radet(); null när inget gick att föreslå
  * @param valt         färdsättet som visas (läsaren kan välja ett annat)
+ * @param sokrad       { resa, vem, onAndra } raden om vad som är sökt
+ * @param helsida      true på /resa/<ort>, där fotot går ut i skärmens kanter;
+ *                     på ortsidan ligger svaret i en spalt utan foto
  */
-export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, rad, valt, onValj, antal, barn, alder, datum, hemDatum, boende, boendeLive, bilar = 1, rubrik, delaLank, harBil = true, unga = false }) {
+export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, rad, valt, onValj, antal, barn, alder, datum, hemDatum, boende, boendeLive, bilar = 1, rubrik, delaLank, harBil = true, unga = false, sokrad = null, helsida = false }) {
   if (!dit || !v) return null
   const framSammaDag = !dagarSenare(dit.start, dit.slut)
   const resanKand = v.resa.hog > 0 && !v.delar.some((d) => ['tag'].includes(d.id) && d.hog === 0)
@@ -144,6 +200,11 @@ export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, 
   const valdtAnnat = rad && valt !== rad.satt
   const NAMN = { bil: 'bil', tag: 'tåg', flyg: 'flyg' }
   const pkt = punkter(dit, ort.namn)
+  // En ny dag på resan får en egen rubrik på linjen.
+  const nyDag = (i) => {
+    const forra = pkt.slice(0, i).filter((x) => x.t).at(-1)
+    return i > 0 && !!pkt[i]?.t && !!forra && dagarSenare(forra.t, pkt[i].t) > 0
+  }
   // Vad det stora priset räknar in; skidhyran gäller bara de vuxna.
   const harBoende = v.delar.some((d) => d.id === 'boende')
   const ingar = [`Resan dit och hem`, harBoende ? 'boendet' : null, v.lift ? 'liftkortet' : null, v.hyr ? (barn ? 'skidhyran för de vuxna' : 'skidhyran') : null].filter(Boolean).join(', ').replace(/, ([^,]+)$/, ' och $1')
@@ -165,89 +226,196 @@ export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, 
     resanKand ? `${ingar.replace(/^Resan dit och hem/, 'Resan')} ${kr(v.lag, v.hog)}${perPerson ? ` (${kr(v.lag, v.hog, antal)} per person)` : ''}${saknas.length ? `, utan ${saknasText(saknas)}` : ''}.${tillkommerText ? ` ${tillkommerText}` : ''}`.replace(/\u00a0/g, ' ') : '',
   ].filter(Boolean).join('\n')
 
+  const steg = bokningssteg({ ort, ortZon, dit, v, antal, barn, alder, datum, hemDatum, natter, boende, boendeLive, harBil, unga })
+  const stegMed = (id) => steg.find((x) => x.id === id)
+  // Det som ska bokas först får guldknappen; bilen bokas inte, så då är det boendet.
+  const forst = steg.find((x) => x.lank || x.booking)
+
   return (
-    <section aria-label="Vårt råd" className="svaret" style={{ marginTop: 18 }}>
-      {/* På datorn står bokningslistan bredvid svaret, så att båda syns utan att man scrollar. */}
-      <style>{`@media (min-width: 1000px) { .svaret { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: start } .svaret > .svaret-lista { margin-top: 0 !important } }`}</style>
-      <div style={{ background: KORT, border: '1px solid rgba(255,255,255,0.07)', borderRadius: 14, padding: 'clamp(18px, 3vw, 26px)', overflow: 'hidden' }}>
-        {ort.bild && (
-          <div style={{ position: 'relative', height: 'clamp(100px, 24vw, 200px)', margin: 'calc(-1 * clamp(18px, 3vw, 26px)) calc(-1 * clamp(18px, 3vw, 26px)) 18px' }}>
-            <Image src={ort.bild.url} alt={ort.bild.alt} fill sizes="(min-width: 1000px) 640px, 100vw" style={{ objectFit: 'cover', objectPosition: 'center 35%' }} />
-            {ort.bild.kredit && (
-              ort.bild.kalla
-                ? <a href={ort.bild.kalla} target="_blank" rel="noopener noreferrer" style={kreditStil}>{ort.bild.kredit}</a>
-                : <span style={kreditStil}>{ort.bild.kredit}</span>
-            )}
-          </div>
-        )}
-        <p style={etikett}>{valdtAnnat ? `Med ${NAMN[valt]}` : 'Så skulle vi åka'}</p>
-        <h2 style={{ fontFamily: 'var(--font-heading)', fontWeight: 400, fontSize: 'clamp(30px, 7vw, 44px)', letterSpacing: '0.03em', lineHeight: 1.05, color: TEXT, margin: '6px 0 0' }}>
-          Framme i {ort.namn} {framSammaDag ? 'samma dag' : vardag(dit.slut, ortZon)} kl.{NB}{klocka(dit.slut)}
-        </h2>
-        <p style={{ ...brod, fontSize: 17, marginTop: 10 }}>{radMening(dit, { antal, bilar })}</p>
-        {rad?.varfor && !valdtAnnat && <p style={{ ...brod, color: DOV, marginTop: 4 }}>{rad.varfor}</p>}
-        {valdtAnnat && (
-          <p style={{ ...brod, color: DOV, marginTop: 4 }}>
-            Vårt råd är {NAMN[rad.satt]}. {rad.varfor}{' '}
-            <button type="button" onClick={() => onValj(rad.satt)} style={{ background: 'none', border: 0, padding: '10px 0', margin: '-10px 0', color: ACCENT, font: 'inherit', fontWeight: 600, cursor: 'pointer' }}>Visa {NAMN[rad.satt]} ›</button>
-          </p>
-        )}
-
-        {resanKand ? (
-          <div style={{ marginTop: 16 }}>
-            <p style={{ fontFamily: 'var(--font-heading)', fontSize: 'clamp(40px, 10vw, 56px)', lineHeight: 1, color: ACCENT, margin: 0 }}>
-              {kr(v.lag, v.hog)}
-            </p>
-            <p style={{ ...brod, marginTop: 4 }}>
-              {antal === 1 ? 'för dig' : `för er ${['två', 'tre', 'fyra', 'fem', 'sex', 'sju', 'åtta'][antal - 2] || antal}`}
-              {perPerson ? `, ${kr(v.lag, v.hog, antal)} per person` : ''}.{' '}
-              {ingar}.{tillkommerText ? ` ${tillkommerText}` : ''}
-            </p>
-            {saknas.length > 0 && (
-              <p style={{ ...brod, fontSize: 15, color: DOV, marginTop: 4 }}>
-                Utan {saknasText(saknas)}, som saknar pris här.
-              </p>
-            )}
-          </div>
-        ) : (
-          <p style={{ ...brod, color: DOV, marginTop: 12 }}>
-            Vi har inget säkert pris på resan, så den står hos bolagen. {v.lift?.vuxenKort ? `Liftkortet kostar ${kr(v.delar.find((d) => d.id === 'liftkort').lag, v.delar.find((d) => d.id === 'liftkort').hog)} för er.` : ''}
-          </p>
-        )}
-
-        <ol aria-label="Resdagen" style={{ listStyle: 'none', padding: 0, margin: '18px 0 0' }}>
-          {pkt.map((p, i) => (
-            <li key={i} style={{ display: 'grid', gridTemplateColumns: '62px 18px 1fr', alignItems: 'center', minHeight: 34 }}>
-              <span style={{ ...brod, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: p.framme ? ACCENT : TEXT }}>{p.t ? klocka(p.t) : ''}</span>
-              <span aria-hidden="true" style={{ position: 'relative', alignSelf: 'stretch', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                {i > 0 && <span style={{ position: 'absolute', top: 0, height: '50%', width: 2, background: 'rgba(212,165,116,0.4)' }} />}
-                {i < pkt.length - 1 && <span style={{ position: 'absolute', bottom: 0, height: '50%', width: 2, background: 'rgba(212,165,116,0.4)' }} />}
-                <span style={{ position: 'relative', width: 10, height: 10, borderRadius: '50%', background: p.framme ? ACCENT : KORT, border: `2px solid ${ACCENT}` }} />
-              </span>
-              <span style={{ ...brod, paddingLeft: 8, color: p.t ? TEXT : DOV }}>{p.text}</span>
-            </li>
-          ))}
-        </ol>
-        {hem && !hem.saknas && trAnnan && (
-          <p style={{ ...brod, marginTop: 10 }}>
-            Hem {dag(hem.start)}: från {ort.namn} {klocka(hem.start)}, hemma {dagarSenare(hem.start, hem.slut) ? `${vardag(hem.slut, 'Europe/Stockholm')} ` : ''}{klocka(hem.slut)} med flyget från {fpNamn(hemFlyg.fran?.kod, hemFlyg.fran?.namn)}. Priset gäller en biljett tur och retur som flyger hem från {fpNamn(v.medTr.till)}, med andra tider.
-          </p>
-        )}
-        {hem && !hem.saknas && !trAnnan && (
-          <p style={{ ...brod, marginTop: 10 }}>
-            Hem {dag(hem.start)}: från {ort.namn} {klocka(hem.start)}, hemma {dagarSenare(hem.start, hem.slut) ? `${vardag(hem.slut, 'Europe/Stockholm')} ` : ''}{klocka(hem.slut)}{arlandavagen(hem) ? ` med ${arlandavagen(hem).medel} från Arlanda` : ''}.
-          </p>
-        )}
-        {rad?.orimliga?.length > 0 && !valdtAnnat && (
-          <p style={{ ...brod, fontSize: 15, color: DOV, marginTop: 8 }}>
-            {rad.orimliga.map((o, i) => `${i ? (i === rad.orimliga.length - 1 ? ' och ' : ', ') : ''}${o.satt === 'bil' ? 'Bil' : o.satt === 'tag' ? 'Tåg' : 'Flyg'} tar ca ${Math.round((o.dorr || o.min) / 60)} tim${o.natt ? ', med en natt på vägen' : o.byten > 2 ? ` med ${o.byten} byten` : ''}`).join('').replace(/ och (Bil|Tåg|Flyg)/, (m, x) => ` och ${x.toLowerCase()}`)}.
-          </p>
-        )}
-        <Dela text={delaText} lank={delaLank} />
+    <section aria-label="Vårt råd" className={`svaret${helsida ? ' hel' : ''}`}>
+      <style>{CSS}</style>
+      <div className="svaret-foto" aria-hidden={helsida && ort.bild ? undefined : true}>
+        {helsida && ort.bild && <Image src={ort.bild.url} alt={ort.bild.alt} fill sizes="(min-width: 1000px) 100vw, 130vw" style={{ objectFit: 'cover', objectPosition: 'center 30%' }} />}
       </div>
+      <div className="svaret-innehall">
+        <div className="svaret-topp">
+          {sokrad && (
+            <div className="svaret-sokrad">
+              <div>
+                <p style={{ ...brod, fontWeight: 600 }}>{sokrad.resa}</p>
+                <p style={{ ...brod, fontSize: 14, color: LJUS }}>{sokrad.vem}</p>
+              </div>
+              <button type="button" onClick={sokrad.onAndra} style={textknapp}>Ändra</button>
+            </div>
+          )}
+          {valdtAnnat && <p style={{ ...brod, fontWeight: 600, color: ACCENT, marginBottom: 4 }}>Med {NAMN[valt]}</p>}
+          <h2 style={{ fontWeight: 400, margin: 0 }}>
+            <span style={{ ...brod, display: 'block', fontWeight: 600 }}>Framme i {ort.namn}{framSammaDag ? '' : ` ${vardag(dit.slut, ortZon)}`} klockan</span>{' '}
+            <span className="svaret-tid">{klocka(dit.slut)}</span>
+          </h2>
+          <p style={{ ...brod, fontWeight: 600 }}>{radMening(dit, { antal, bilar })}</p>
+          {dit.satt !== 'bil' && <p style={{ ...brod, fontWeight: 600 }}>{langd(dit.min)} dörr till dörr.</p>}
+          {rad?.varfor && !valdtAnnat && <p style={{ ...brod, marginTop: 4 }}>{rad.varfor}</p>}
+          {valdtAnnat && (
+            <p style={{ ...brod, marginTop: 4 }}>
+              Vårt råd är {NAMN[rad.satt]}. {rad.varfor}{' '}
+              <button type="button" onClick={() => onValj(rad.satt)} style={textknapp}>Visa {NAMN[rad.satt]} ›</button>
+            </p>
+          )}
 
-      <Bokningslista ort={ort} ortZon={ortZon} dit={dit} hem={hem} v={v} antal={antal} barn={barn} alder={alder} datum={datum} hemDatum={hemDatum} natter={natter} boende={boende} boendeLive={boendeLive} perPerson={perPerson} harBil={harBil} unga={unga} />
+          {resanKand ? (
+            <div style={{ marginTop: 24 }}>
+              <p className="svaret-pris">{kr(v.lag, v.hog)}</p>
+              <p style={{ ...brod, marginTop: 8 }}>
+                {antal === 1 ? 'för dig' : `för er ${['två', 'tre', 'fyra', 'fem', 'sex', 'sju', 'åtta'][antal - 2] || antal}`}
+                {perPerson ? `, ${kr(v.lag, v.hog, antal)} per person` : ''}.{' '}
+                {ingar}.{tillkommerText ? ` ${tillkommerText}` : ''}
+                {saknas.length > 0 ? ` Utan ${saknasText(saknas)}, som saknar pris här.` : ''}
+              </p>
+            </div>
+          ) : (
+            <p style={{ ...brod, marginTop: 16 }}>
+              Vi har inget säkert pris på resan, så den står hos bolagen. {v.lift?.vuxenKort ? `Liftkortet kostar ${kr(v.delar.find((d) => d.id === 'liftkort').lag, v.delar.find((d) => d.id === 'liftkort').hog)} för er.` : ''}
+            </p>
+          )}
+
+          {forst && <div style={{ marginTop: 24 }}><Boka steg={forst} ort={ort} plats="topp" fylld /></div>}
+          <div className="svaret-dator"><Dela text={delaText} lank={delaLank} /><Kredit bild={helsida ? ort.bild : null} /></div>
+        </div>
+
+        <div className="svaret-dag">
+          <h3 style={dagrubrik}>{langdag(dit.start)}</h3>
+          <ol aria-label="Resdagen" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+            {pkt.map((p, i) => (
+              <Punkt key={i} p={p} sista={i === pkt.length - 1} bryt={nyDag(i + 1)} nyDag={nyDag(i) ? langdag(p.t) : null}>
+                {(p.steg || []).map(stegMed).filter(Boolean).map((x) => <Bokning key={x.id} steg={x} ort={ort} harBil={harBil} />)}
+              </Punkt>
+            ))}
+          </ol>
+          {hem && !hem.saknas ? (
+            <div style={{ borderTop: `1px solid ${LINJE}`, paddingTop: 24 }}>
+              <h3 style={dagrubrik}>{langdag(hem.start)}</h3>
+              <ol aria-label="Hemresan" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                <Punkt p={{ t: hem.start, text: `Från ${ort.namn}`, not: trAnnan ? `Flyget hem går från ${fpNamn(hemFlyg.fran?.kod, hemFlyg.fran?.namn)}. Priset gäller en biljett tur och retur som flyger hem från ${fpNamn(v.medTr.till)}, med andra tider.` : '' }} bryt={dagarSenare(hem.start, hem.slut) > 0} />
+                <Punkt p={{ t: hem.slut, text: 'Hemma', not: arlandavagen(hem) ? `Med ${arlandavagen(hem).medel} från Arlanda` : '', framme: true }} nyDag={dagarSenare(hem.start, hem.slut) ? langdag(hem.slut) : null} sista />
+              </ol>
+            </div>
+          ) : datum && hemDatum && resanKand && (
+            <div style={{ borderTop: `1px solid ${LINJE}`, paddingTop: 24 }}>
+              <h3 style={{ ...dagrubrik, marginBottom: 8 }}>{langdag(svenskTid(hemDatum, '12:00'))}</h3>
+              <p style={{ ...brod, color: DOV }}>{v.medTr ? 'Flyget hem ingår i priset.' : 'Hemresan är räknad till samma pris som resan dit.'}</p>
+            </div>
+          )}
+          {rad?.orimliga?.length > 0 && !valdtAnnat && (
+            <p style={{ ...brod, fontSize: 14, color: DOV, marginTop: 24 }}>
+              {rad.orimliga.map((o, i) => `${i ? (i === rad.orimliga.length - 1 ? ' och ' : ', ') : ''}${o.satt === 'bil' ? 'Bil' : o.satt === 'tag' ? 'Tåg' : 'Flyg'} tar ca ${Math.round((o.dorr || o.min) / 60)} tim${o.natt ? ', med en natt på vägen' : o.byten > 2 ? ` med ${o.byten} byten` : ''}`).join('').replace(/ och (Bil|Tåg|Flyg)/, (m, x) => ` och ${x.toLowerCase()}`)}.
+            </p>
+          )}
+          <Rakning steg={steg} v={v} perPerson={perPerson} antal={antal} harBil={harBil} />
+        </div>
+        <div className="svaret-mobil"><Dela text={delaText} lank={delaLank} /><Kredit bild={helsida ? ort.bild : null} /></div>
+      </div>
     </section>
+  )
+}
+
+/** Fotografen, med länk till källan. */
+function Kredit({ bild }) {
+  if (!bild?.kredit) return null
+  const stil = { ...brod, display: 'inline-block', fontSize: 14, color: LJUS, textDecoration: 'none', padding: '10px 0' }
+  return bild.kalla
+    ? <a href={bild.kalla} target="_blank" rel="noopener noreferrer" style={stil}>{bild.kredit}</a>
+    : <span style={stil}>{bild.kredit}</span>
+}
+
+/** Ett klockslag på resdagens linje. */
+function Punkt({ p, sista = false, bryt = false, nyDag = null, children }) {
+  return (
+    <li>
+      {nyDag && <h3 style={{ ...dagrubrik, margin: '0 0 24px' }}>{nyDag}</h3>}
+      <div className="svaret-punkt">
+        <span style={{ fontFamily: 'var(--font-heading)', fontSize: 28, lineHeight: 1, letterSpacing: '0.02em', color: p.framme ? ACCENT : TEXT }}>{p.t ? klocka(p.t) : ''}</span>
+        <span aria-hidden="true" style={{ position: 'relative' }}>
+          {!sista && !bryt && <span style={{ position: 'absolute', top: 14, bottom: -6, left: 7, width: 2, background: 'rgba(212,165,116,0.6)' }} />}
+          <span style={{ position: 'absolute', top: 6, left: 0, width: 16, height: 16, boxSizing: 'border-box', borderRadius: '50%', background: p.framme ? ACCENT : KORT, border: `2px solid ${ACCENT}` }} />
+        </span>
+        <div style={{ minWidth: 0, paddingBottom: 24 }}>
+          <p style={{ ...brod, fontWeight: 600, lineHeight: '28px', color: p.t ? TEXT : DOV }}>{p.text}</p>
+          {p.not && <p style={{ ...brod, fontSize: 14, color: DOV }}>{p.not}</p>}
+          {children}
+        </div>
+      </div>
+    </li>
+  )
+}
+
+const prisText = (d) => (d && d.hog > 0 ? (d.uppskattad ? kr(d.lag, d.hog) : `${heltal(Math.round(d.lag))}${NB}kr`) : null)
+const saknasI = (s, harBil) => s.d?.saknas?.filter((x) => !(s.id === 'flyg' && /skidv|bagage|resväska/.test(x)) && (harBil || !/^parkeringen/.test(x))) || []
+
+/** Rutan vid ett klockslag: vad som ska bokas, vad det kostar och var. */
+function Bokning({ steg: s, ort, harBil }) {
+  const pris = prisText(s.d)
+  const saknas = pris ? saknasI(s, harBil) : []
+  const not = s.kortNot ?? s.hur
+  return (
+    <div style={{ marginTop: 8, padding: '12px 16px', borderRadius: 8, background: '#2b2722' }}>
+      <div style={{ display: 'flex', gap: 12 }}>
+        <span style={{ flexShrink: 0 }}><Ikon satt={s.ikon} storlek={22} /></span>
+        <div style={{ minWidth: 0 }}>
+          <p style={{ ...brod, fontWeight: 600 }}>{s.kort}</p>
+          {(pris || s.id !== 'boende') && <p style={{ ...brod, fontSize: 15, color: LJUS }}>{pris || 'pris hos bolaget'}</p>}
+          {not && <p style={{ ...brod, fontSize: 14, color: DOV }}>{not}</p>}
+          {saknas.length > 0 && <p style={{ ...brod, fontSize: 14, color: DOV }}>Utan pris här: {saknas.map((x) => x.replace(/\s*\(.*$/, '')).join(', ')}.</p>}
+        </div>
+      </div>
+      {s.lank && <Boka steg={s} ort={ort} plats="lista" />}
+      {s.booking && <Boka steg={{ ...s, lank: null }} ort={ort} plats="lista" eller={!!s.lank} />}
+    </div>
+  )
+}
+
+/** Länken till den som säljer. Guldknappen överst och raderna i rutorna är samma länk. */
+function Boka({ steg: s, ort, plats, fylld = false, eller = false }) {
+  const sid = `resa-${plats}-${ort.slug}`
+  const stil = fylld ? { ...knapp(true), minHeight: 56 } : radlank
+  const markningStyle = fylld ? { marginBottom: 6, color: LJUS } : { marginTop: 10, marginBottom: -6 }
+  return s.lank ? (
+    <Partnerlank partner={s.lank.partner} sid={sid} sok={s.lank.url ? { url: s.lank.url } : {}} markning={s.lank.partner === 'direkt' ? null : undefined} style={stil} markningStyle={markningStyle}>
+      <span>{fylld && s.id === 'tag' ? s.lank.text.replace(/^Biljett/, s.ikon === 'buss' ? 'Boka bussen' : 'Boka tåget') : s.lank.text}</span><span aria-hidden="true">›</span>
+    </Partnerlank>
+  ) : (
+    <Partnerlank sid={sid} sok={s.booking} style={stil} markningStyle={markningStyle}>
+      <span>{eller ? 'Hitta boende på Booking' : `Hitta boende i ${ort.namn}`}</span><span aria-hidden="true">›</span>
+    </Partnerlank>
+  )
+}
+
+/** Hopfällt: varje del av priset, vad den gäller och varifrån den kommer. */
+function Rakning({ steg, v, perPerson, antal, harBil }) {
+  return (
+    <details className="svaret-rakning">
+      <summary>Så har vi räknat priset</summary>
+      <ul style={{ listStyle: 'none', padding: 0, margin: '4px 0 0' }}>
+        {steg.map((s) => {
+          const saknas = saknasI(s, harBil)
+          return (
+            <li key={s.id} style={{ padding: '12px 0', borderTop: `1px solid ${LINJE}` }}>
+              <p style={{ ...brod, fontWeight: 600, display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                <span>{s.vad}</span><span style={{ whiteSpace: 'nowrap' }}>{prisText(s.d) || (s.id === 'boende' ? '' : 'pris hos bolaget')}</span>
+              </p>
+              {perPerson && s.d?.hog > 0 && <p style={{ ...brod, fontSize: 14, color: DOV, textAlign: 'right' }}>{kr(s.d.lag, s.d.hog, antal)} per person</p>}
+              <p style={{ ...brod, fontSize: 15, color: DOV, marginTop: 4 }}>{s.hur}</p>
+              {saknas.length > 0 && s.d?.hog > 0 && <p style={{ ...brod, fontSize: 15, color: DOV, marginTop: 4 }}>Utan pris här: {saknas.map((x) => x.replace(/\s*\(.*$/, '')).join(', ')}.</p>}
+            </li>
+          )
+        })}
+      </ul>
+      {v.resa.hog > 0 && (
+        <p style={{ ...brod, fontWeight: 600, padding: '12px 0 0', borderTop: `1px solid ${LINJE}`, display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+          <span>{v.delar.some((d) => d.id === 'boende') ? 'Totalt' : 'Totalt, utan boende'}</span><span style={{ whiteSpace: 'nowrap' }}>{kr(v.lag, v.hog)}</span>
+        </p>
+      )}
+    </details>
   )
 }
 
@@ -266,7 +434,8 @@ function Dela({ text, lank }) {
     } catch { /* delningen avbröts eller urklipp saknas */ }
   }
   return (
-    <button type="button" onClick={dela} style={{ ...knapp(false), justifyContent: 'center', marginTop: 16 }}>
+    <button type="button" onClick={dela} className="svaret-dela" style={{ ...knapp(false), justifyContent: 'center', background: BG, minHeight: 56 }}>
+      <Ikon satt="dela" storlek={20} />
       {klar ? 'Kopierat. Klistra in i gruppchatten' : 'Skicka resan till gruppchatten'}
     </button>
   )
@@ -323,11 +492,9 @@ function boendeText(b) {
   return `${fler ? vad.charAt(0).toUpperCase() + vad.slice(1) : vad}${minsta}${sex} ${b.periodNamn}.${med}${nara}${rum}${b.stiger ? ` ${b.stiger}` : ''} Källa: ${b.kalla}${b.matt ? `, ${b.matt}` : ''}.`
 }
 
-/** Bokningslistan: ett steg per sak att boka, i resans ordning. */
-function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, hemDatum, natter: nattAntal, boende, boendeLive, perPerson, harBil, unga }) {
+/** Ett steg per sak att boka, i den ordning de bör bokas. */
+function bokningssteg({ ort, ortZon, dit, v, antal, barn, alder, datum, hemDatum, natter: nattAntal, boende, boendeLive, harBil, unga }) {
   const del = (id) => v.delar.find((d) => d.id === id)
-  const prisText = (d) => (d && d.hog > 0 ? `${d.uppskattad ? kr(d.lag, d.hog) : `${heltal(Math.round(d.lag))}${NB}kr`}` : null)
-  const perText = (d) => (perPerson && d && d.hog > 0 ? `${kr(d.lag, d.hog, antal)} per person` : null)
   const vuxna = antal - barn
   const steg = []
   const flygE = dit.etapper.find((e) => e.typ === 'flyg')
@@ -345,6 +512,9 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
       const hd = del('hemma')
       steg.push({
         id: 'hemma',
+        ikon: arlanda ? 'buss' : forsta.typ,
+        kort: arlanda ? 'Buss till Arlanda och hem' : arBil ? (harBil ? 'Parkering' : 'Till flygplatsen') : 'Till flygplatsen och hem',
+        kortNot: arlanda && vag ? `Bussen ska gå senast ${klocka(vag.senastBuss)}. Köp den när flyget är bokat.` : '',
         vad: `Till ${fpNamn(flygE.fran?.kod, flygE.fran?.namn)}`,
         hur: arlanda
           ? `Flygbussarna från Cityterminalen är billigast av de tre: 129 kr per vuxen och väg, ca 45 min.${vag ? ` Ta en buss som går senast ${klocka(vag.senastBuss)}. Tiden hemifrån ovan gäller ${vag.medel}.` : ''}${hd?.hog > 0 ? ' Priset här är dit och hem för er alla.' : ''} Pendeltåget kostar ca 200 kr med Arlandas avgift, Arlanda Express 199–349 kr.`
@@ -357,6 +527,9 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
     const d = del('flyg')
     steg.push({
       id: 'flyg',
+      ikon: 'flyg',
+      kort: 'Flyg dit och hem',
+      kortNot: d?.saknas?.some((x) => /skidv|bagage/.test(x)) ? 'Lägg till skidväskan när du bokar.' : '',
       vad: 'Flyget',
       hur: `${f?.bolag || flygE.bolag || ''} ${flygE.fran?.kod}–${flygE.till?.kod}${v.medTr ? `, tur och retur${v.medTr.till && v.medTr.till !== flygE.till?.kod ? ` (biljetten ${v.medTr.fran || flygE.fran?.kod}–${v.medTr.till})` : ''}` : ', dit och hem'}${flygE.byten ? `, byte i ${(flygE.delar || []).slice(0, -1).map((x) => fpNamn(x.till)).join(' och ')}` : ''}.${d?.saknas?.some((s) => /skidv|bagage/.test(s)) ? ' Lägg till skidväskan när du bokar om biljetten saknar incheckat bagage.' : ''}`.trim(),
       d,
@@ -370,6 +543,9 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
     const forstaKoll = dit.etapper.slice(iFlyg + 1).find((e) => (e.typ === 'tag' || e.typ === 'buss') && !e.slag)
     steg.push({
       id: 'vidare',
+      ikon: kollektivt ? (forstaKoll?.typ || 'tag') : 'transfer',
+      kort: `${kollektivt ? (forstaKoll?.typ === 'buss' ? 'Buss' : 'Tåg') : 'Transfer'} till ${ort.namn} och tillbaka`,
+      kortNot: annatPris(dit, ort.slug) ? `Priset gäller ${annatPris(dit, ort.slug)}.` : '',
       vad: `Från ${fpNamn(flygE.till?.kod, flygE.till?.namn)} till ${ort.namn}`,
       hur: kollektivt
         ? `${forstaKoll?.typ === 'buss' ? 'Buss' : 'Tåg'}${forstaKoll?.bolag ? ` med ${forstaKoll.bolag}` : ''}${dit.vidare?.kollektivt?.min ? `, ${langd(dit.vidare.kollektivt.min)}` : ''}.${annatPris(dit, ort.slug) ? ` Priset gäller ett annat sätt: ${annatPris(dit, ort.slug)}.` : ''}`
@@ -383,6 +559,9 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
     const d = del('bil')
     steg.push({
       id: 'bil',
+      ikon: 'bil',
+      kort: `${v.k.rader.length > 1 ? 'Bränsle och avgifter' : 'Bränsle'} dit och hem`,
+      kortNot: '',
       vad: v.k.bilar > 1 ? `Bilresan, ${v.k.bilar} bilar` : 'Bilresan',
       hur: `${heltal(dit.km)} km åt varje håll. Bränsle${v.k.rader.length > 1 ? ' och avgifter' : ''} dit och hem.`,
       d,
@@ -393,6 +572,9 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
     const hem1 = tag.find((e) => e.lank)
     steg.push({
       id: 'tag',
+      ikon: tag.some((e) => e.typ === 'tag') ? 'tag' : 'buss',
+      kort: `${tag.some((e) => e.typ === 'tag') ? 'Tåg' : 'Buss'} dit och hem`,
+      kortNot: '',
       vad: tag.some((e) => e.typ === 'tag') ? 'Tåget' : 'Bussen',
       hur: `${[...new Set(tag.map((e) => e.bolag).filter(Boolean))].join(', ')}, dit och hem.`,
       d: del('tag'),
@@ -420,6 +602,10 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
     const altText = alt ? ` ${altVar} samma vecka för ${kr(plus(alt.lag), plus(alt.hog))} med städning och linne.` : ''
     steg.push({
       id: 'boende',
+      ikon: 'boende',
+      kort: datum ? `Boende, ${n} ${n === 1 ? 'natt' : 'nätter'}` : 'Boende',
+      // Utan pris behövs förklaringen direkt; med pris räcker det viktigaste.
+      kortNot: !bd?.info ? null : [bd.info.antal <= 2 && bd.info.enhet === 'fyra' ? 'Priset gäller ett boende för fyra.' : '', /fullbokat/i.test(bd.info.stiger || '') ? 'Nästan fullbokat.' : ''].filter(Boolean).join(' '),
       vad: 'Boendet',
       hur: datum
         ? `${n} ${n === 1 ? 'natt' : 'nätter'}, ${antal} ${antal === 1 ? 'person' : 'personer'}. ${bd?.info ? boendeText(bd.info) : lage.fullt ? `Nästan allt hos SkiStar är redan bokat i ${ort.namn} den här veckan, så vi har inget pris för ${antal <= 2 ? 'två' : 'er'}.${altText} Det som är kvar ser du hos SkiStar.` : `Vi har inget pris för boende i ${ort.namn} den här veckan, så det ingår inte i totalen. Priset ser du hos Booking.`}`
@@ -434,6 +620,10 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
     const l = v.lift
     steg.push({
       id: 'liftkort',
+      ikon: 'liftkort',
+      kort: `Liftkort, ${['en dag', 'två dagar', 'tre dagar', 'fyra dagar', 'fem dagar', 'sex dagar'][l.dagar - 1] || `${l.dagar} dagar`}`,
+      // Med barn säger raden vem som betalar och vem som åker gratis.
+      kortNot: barn ? null : '',
       vad: 'Liftkortet',
       hur: `${['En dag', 'Två dagar', 'Tre dagar', 'Fyra dagar', 'Fem dagar', 'Sex dagar'][l.dagar - 1] || `${l.dagar} dagar`}, ${vuxna} ${vuxna === 1 ? 'vuxen' : 'vuxna'}${l.sen ? `, varav ${l.sen} med seniorpris` : ''}${barnLift(l, barn)}. Säsongen ${l.sasong}.${unga ? ' Under 26 kan få ett lägre pris hos orten; summan räknar med vuxenpris.' : ''}`,
       d: lift,
@@ -441,63 +631,11 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
     })
   }
   const hyra = del('hyra')
-  if (hyra && v.hyr) steg.push({ id: 'hyra', vad: 'Skidhyran', hur: `Från ${heltal(v.hyr.kr)} kr per vuxen hos ${v.hyr.bolag}.`, d: hyra, lank: { partner: 'direkt', url: v.hyr.kalla, text: `Hyr hos ${v.hyr.bolag}` } })
+  if (hyra && v.hyr) steg.push({ id: 'hyra', ikon: 'liftkort', kort: 'Skidhyra', vad: 'Skidhyran', hur: `Från ${heltal(v.hyr.kr)} kr per vuxen hos ${v.hyr.bolag}.`, d: hyra, lank: { partner: 'direkt', url: v.hyr.kalla, text: `Hyr hos ${v.hyr.bolag}` } })
 
   // Bokningens ordning: det som tar slut först (flyg, boende), sedan transfer och
   // liftkort; tåget eller bussen till flygplatsen går att köpa sist.
   const ORDNING = ['flyg', 'bil', 'tag', 'boende', 'vidare', 'liftkort', 'hyra', 'hemma']
   steg.sort((a, b) => ORDNING.indexOf(a.id) - ORDNING.indexOf(b.id))
-
-  return (
-    <div className="svaret-lista" style={{ marginTop: 22 }}>
-      <h2 style={{ fontFamily: 'var(--font-heading)', fontWeight: 400, fontSize: 28, letterSpacing: '0.03em', color: TEXT, margin: '0 0 12px' }}>Boka i den här ordningen</h2>
-      <ol style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10 }}>
-        {steg.map((s, i) => {
-          const pris = prisText(s.d)
-          const per = perText(s.d)
-          const saknas = s.d?.saknas?.filter((x) => !(s.id === 'flyg' && /skidv|bagage|resväska/.test(x)) && (harBil || !/^parkeringen/.test(x))) || []
-          return (
-            <li key={s.id} style={{ background: KORT, border: '1px solid rgba(255,255,255,0.07)', borderRadius: 12, padding: 16 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'baseline' }}>
-                <p style={{ ...brod, fontWeight: 700 }}><span style={{ color: ACCENT, marginRight: 8 }}>{i + 1}</span>{s.vad}</p>
-                <p style={{ ...brod, fontWeight: 600, whiteSpace: 'nowrap', textAlign: 'right' }}>{pris || (s.id === 'boende' ? '' : 'pris hos bolaget')}</p>
-              </div>
-              {per && <p style={{ ...brod, fontSize: 15, color: DOV, textAlign: 'right' }}>{per}</p>}
-              <p style={{ ...brod, fontSize: 15, color: DOV, marginTop: 4 }}>{s.hur}</p>
-              {saknas.length > 0 && s.d?.hog > 0 && (
-                <p style={{ ...brod, fontSize: 15, color: DOV, marginTop: 4 }}>Utan pris här: {saknas.map((x) => x.replace(/\s*\(.*$/, '')).join(', ')}.</p>
-              )}
-              {s.booking && !s.lank && (
-                <div style={{ marginTop: 12 }}>
-                  <Partnerlank sid={`resa-lista-${ort.slug}`} sok={s.booking} style={knapp(false)} markningStyle={{ marginBottom: 6 }}>
-                    <span>Hitta boende i {ort.namn}</span><span aria-hidden="true">›</span>
-                  </Partnerlank>
-                </div>
-              )}
-              {s.lank && (
-                <div style={{ marginTop: 12 }}>
-                  <Partnerlank partner={s.lank.partner} sid={`resa-lista-${ort.slug}`} sok={s.lank.url ? { url: s.lank.url } : {}} markning={s.lank.partner === 'direkt' ? null : undefined} style={knapp(s.fylld)} markningStyle={{ marginBottom: 6 }}>
-                    <span>{s.lank.text}</span><span aria-hidden="true">›</span>
-                  </Partnerlank>
-                </div>
-              )}
-              {/* Boendet hos SkiStar först, där de flesta bokar; Booking bredvid. */}
-              {s.booking && s.lank && (
-                <div style={{ marginTop: 10 }}>
-                  <Partnerlank sid={`resa-lista-${ort.slug}`} sok={s.booking} style={knapp(false)} markningStyle={{ marginBottom: 6 }}>
-                    <span>Hitta boende på Booking</span><span aria-hidden="true">›</span>
-                  </Partnerlank>
-                </div>
-              )}
-            </li>
-          )
-        })}
-      </ol>
-      {v.resa.hog > 0 && (
-        <p style={{ ...brod, fontWeight: 700, margin: '14px 2px 0', display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-          <span>{v.delar.some((d) => d.id === 'boende') ? 'Totalt' : 'Totalt, utan boende'}</span><span style={{ whiteSpace: 'nowrap' }}>{kr(v.lag, v.hog)}</span>
-        </p>
-      )}
-    </div>
-  )
+  return steg
 }

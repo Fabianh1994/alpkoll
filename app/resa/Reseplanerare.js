@@ -83,7 +83,7 @@ const etikett = {
   textTransform: 'uppercase', color: 'rgba(240,236,228,0.66)',
 }
 
-export default function Reseplanerare({ ort, kurser, boende = null }) {
+export default function Reseplanerare({ ort, kurser, boende = null, helsida = false }) {
   // Ortens klocka: finska orter ligger en timme före svensk tid.
   const ortZon = ort.land === 'Finland' ? 'Europe/Helsinki' : 'Europe/Stockholm'
   const [lib, setLib] = useState(null)
@@ -669,15 +669,18 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
     return k.summa ? `ca ${heltal(Math.round(k.perPerson / 10) * 10)} kr/person, enkel väg${r.satt === 'bil' ? ', bränsle' : ''}` : null
   }
 
+  const svarKlart = ditKlar && !!svarSatt && !!ditResor[svarSatt] && !ditResor[svarSatt].saknas
+  const sokResa = `${(sokt?.hem || hem)?.namn?.split(',')[0] || 'Hemifrån'} till ${stuga ? stuga.namn : ort.namn}`
+  const sokVem = `${datumSpann(visDatum, visHem)} · ${barn ? `${antal - barn} vuxna och ${barn} barn` : `${antal} ${antal === 1 ? 'person' : antal === 2 ? 'vuxna' : 'personer'}`}${!harBil ? ' · ingen bil' : ''}${unga ? ' · under 26' : ''}`
+
   return (
     <div className="resa">
       <style>{CSS}</style>
 
       {resor && !visaForm ? (
-        <div className="resa-sokrad">
-          <p>
-            {(sokt?.hem || hem)?.namn?.split(',')[0] || 'Hemifrån'} → {stuga ? stuga.namn : ort.namn} · {datumSpann(visDatum, visHem)} · {barn ? `${antal - barn} vuxna och ${barn} barn` : `${antal} ${antal === 1 ? 'person' : antal === 2 ? 'vuxna' : 'personer'}`}{!harBil ? ' · ingen bil' : ''}{unga ? ' · under 26' : ''}
-          </p>
+        // När svaret är klart står raden på fotot i stället (Svaret.js).
+        <div className="resa-sokrad" hidden={svarKlart}>
+          <p>{sokResa} · {sokVem}</p>
           <button type="button" className="resa-lank" onClick={() => setVisaForm(true)}>Ändra</button>
         </div>
       ) : (
@@ -826,8 +829,10 @@ export default function Reseplanerare({ ort, kurser, boende = null }) {
 
       {resor && (
         <div ref={resultat} style={{ scrollMarginTop: 90 }}>
-          {ditKlar && svarSatt && ditResor[svarSatt] && !ditResor[svarSatt].saknas ? (
+          {svarKlart ? (
             <Svaret
+              helsida={helsida}
+              sokrad={visaForm ? null : { resa: sokResa, vem: sokVem, onAndra: () => setVisaForm(true) }}
               ort={ort}
               ortZon={ortZon}
               dit={ditResor[svarSatt]}
@@ -2597,6 +2602,10 @@ export const CSS = VALJ_CSS + `
 .resa-senior { display: flex; align-items: center; gap: 8px; color: #f0ece4; font-weight: 600; }
 /* Uppmaningen att skriva adressen behövs inte när resan redan är sökt. */
 main:has(.resa-sokrad) .resa-ingress { display: none; }
+.resa-sokrad[hidden] { display: none; }
+/* Med svaret på skärmen börjar sidan med fotot. Rubriken finns kvar för skärmläsare. */
+main:has(.resa-sokrad[hidden]):has(.svaret.hel) { padding-top: 0 !important; }
+main:has(.resa-sokrad[hidden]):has(.svaret.hel) .resa-rubrik { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .resa-detaljknapp { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 12px; margin: 22px 0 0; padding: 14px 2px; min-height: 52px; background: none; border: 0; border-top: 1px solid rgba(240,236,228,0.12); border-bottom: 1px solid rgba(240,236,228,0.12); color: #f0ece4; font-family: var(--font-body); font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; }
 .resa-detaljknapp span:last-child { color: #D4A574; font-size: 22px; line-height: 1; }
 .resa-detaljknapp:focus-visible { outline: 2px solid #D4A574; outline-offset: 2px; }

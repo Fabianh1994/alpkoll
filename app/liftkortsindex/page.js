@@ -195,6 +195,11 @@ export default async function Liftkortsindex() {
           Omräknat mot ECB:s kurs den {skrivDatum(kurser.datum)}. Alperna är {alper.length} orter i
           Österrike, Frankrike, Schweiz och Italien; Andorra räknas inte dit.
         </p>
+        <p style={{ ...brod, fontSize: 15, margin: '0 0 10px' }}>
+          Ska du åka i vinter? <Link href="/liftkortspriser" style={{ color: ACCENT, fontWeight: 600 }}>Priset för din vecka</Link>{' '}
+          står i prislistan, med barnpriser. Vad resan hemifrån och liftkortet kostar räknar du ut i{' '}
+          <Link href="/resa" style={{ color: ACCENT, fontWeight: 600 }}>reseplaneraren</Link>.
+        </p>
         {/* Dagens PS byggde en artikel på indexet 2026-12-18. Priserna i
             artikeln lästes om på orternas egna sidor 2026-12-19 och stämde.
             Raden gäller indexet 2026/2027: ta bort den när SASONG byts. */}

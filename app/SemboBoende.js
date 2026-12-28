@@ -52,3 +52,10 @@ export function SemboPlanerare({ slug, namn }) {
   if (!s) return null
   return <Rad s={s} namn={namn} sid={`resa-boende-${slug}`} stil={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(240,236,228,0.7)', margin: '14px 0 0', lineHeight: 1.5, maxWidth: 380 }} />
 }
+
+/** På /var-bo-sidan för en ort utan Bookingknapp (Branäs). */
+export function SemboVarBo({ slug, namn }) {
+  const s = SEMBO[slug]
+  if (!s) return null
+  return <Rad s={s} namn={namn} sid={`var-bo-i-${slug}-boende-${slug}`} stil={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(255,255,255,0.6)', lineHeight: 1.6, margin: '16px 0 0' }} />
+}

@@ -3,6 +3,8 @@ import Image from 'next/image'
 import SiteHeader from './SiteHeader'
 import SiteFooter from './SiteFooter'
 import Partnerlank from './Partnerlank'
+import Veckolankar from './Veckolankar'
+import { SemboVarBo } from './SemboBoende'
 import { SITE_URL } from '../lib/lang'
 import { bookingSok, BOOKING_BLA } from '../lib/booking'
 import { VAR_BO, VAR_BO_ORDNING, UTHYRARE, HAMTAD, PRISRAD } from '../lib/varbo'
@@ -92,6 +94,7 @@ function BookingKnapp({ ort, sid }) {
   const destination = bookingSok({ slug: ort.slug, name: ort.ort })
   if (!destination) return null
   return (
+    <>
     <Partnerlank
       sid={sid}
       sok={{ destination }}
@@ -103,13 +106,16 @@ function BookingKnapp({ ort, sid }) {
         Sök boende i {ort.ort} på Booking.com →
       </span>
     </Partnerlank>
+    <Veckolankar slug={ort.slug} namn={ort.ort} destination={destination} sid={`var-bo-i-${ort.slug}-boende`} />
+    </>
   )
 }
 
 const dold = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }
 
 // Uthyrarna som små kort, två eller tre i bredd på dator och ett på mobil.
-function Uthyrare({ nycklar }) {
+// Klicken räknas under partnern "direkt", skilt från dem som kan ge provision.
+function Uthyrare({ nycklar, slug }) {
   return (
     <ul style={{ listStyle: 'none', padding: 0, margin: '10px 0 0', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 8 }}>
       {[...nycklar].sort((x, y) => UTHYRARE[x].namn.localeCompare(UTHYRARE[y].namn, 'sv')).map((k) => {
@@ -118,6 +124,7 @@ function Uthyrare({ nycklar }) {
           <li key={k}>
             <Partnerlank
               partner={u.partner || 'direkt'}
+              sid={`var-bo-i-${slug}-uthyrare-${k}`}
               sok={{ url: u.url }}
               markning={null}
               style={{ display: 'block', height: '100%', boxSizing: 'border-box', padding: '11px 14px', borderRadius: 8, border: '1px solid rgba(212,165,116,0.28)', background: 'rgba(212,165,116,0.05)', textDecoration: 'none' }}
@@ -245,6 +252,7 @@ export default async function VarBo({ slug }) {
             // Orter utan Bookingknapp (lib/booking.js) länkar till den som hyr ut mest.
             <Partnerlank
               partner="direkt"
+              sid={`var-bo-i-${slug}-uthyrare-hela-orten`}
               sok={{ url: o.helaOrtenLank[1] }}
               markning={null}
               style={{ display: 'inline-block', border: '1px solid rgba(212,165,116,0.5)', borderRadius: 8, padding: '12px 16px', textDecoration: 'none' }}
@@ -258,6 +266,8 @@ export default async function VarBo({ slug }) {
           <p style={{ ...brod, fontSize: 14, margin: '14px 0 0', color: 'rgba(255,255,255,0.55)' }}>
             {o.helaOrten || 'Mycket av boendet hyrs ut av liftbolagen och lokala stugförmedlare och finns inte på Booking. Vem som hyr ut i varje område står under området nedan.'}
           </p>
+          {/* Sembo där orten saknar Bookingknapp. */}
+          {!bookingSok({ slug, name: o.ort }) && <SemboVarBo slug={slug} namn={o.ort} />}
         </div>
 
         {/* ── Områdena ── */}
@@ -295,7 +305,7 @@ export default async function VarBo({ slug }) {
                   })}
                 </p>
                 <div style={etikett}>Hyr boende i {a.namn}</div>
-                <Uthyrare nycklar={a.uthyrare} />
+                <Uthyrare nycklar={a.uthyrare} slug={slug} />
               </div>
             </section>
           )

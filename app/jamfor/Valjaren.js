@@ -95,6 +95,16 @@ export default function Valjaren({ orter }) {
     setSok('')
   }
 
+  // Rutorna överst ser ut att gå att trycka på, och besökare gör det
+  // (Clarity, december 2026). Ett tryck leder till sökrutan, och på en
+  // vald ort tar det bort den, så att den går att byta.
+  const tillSokrutan = (slug) => {
+    if (slug) setValda((f) => f.filter((s) => s !== slug))
+    setSok('')
+    sokRuta.current?.focus({ preventScroll: true })
+    sokRuta.current?.scrollIntoView({ block: 'start' })
+  }
+
   const [a, b] = valda
   const klar = valda.length === 2
   const adress = klar ? `/jamfor/${[a, b].sort().join('-vs-')}` : null
@@ -141,9 +151,12 @@ export default function Valjaren({ orter }) {
           align-items: center;
           flex-wrap: wrap;
         }
+        .valj-sok input { font-size: 13.5px; scroll-margin-top: 190px; }
         .valj-sok input::placeholder { color: rgba(255,255,255,0.52); }
         .valj-sok input:focus { border-color: ${ACCENT}; }
         @media (max-width: 640px) {
+          /* 16 px: iPhone zoomar annars in sidan när rutan får fokus. */
+          .valj-sok input { font-size: 16px; scroll-margin-top: 240px; }
           .valj-sok > div:first-child { flex-basis: 100%; }
           .valj-rutnat { grid-template-columns: 1fr 1fr; gap: 8px; }
           .valj-lada { grid-template-columns: 1fr 1fr; }
@@ -156,7 +169,9 @@ export default function Valjaren({ orter }) {
           korten längre ner. */}
       <div className="valj-lada">
         {[0, 1].map((i) => (
-          <div key={i} style={{
+          <button key={i} type="button" onClick={() => tillSokrutan(valda[i])}
+            aria-label={valda[i] ? `Byt ut ${namn(valda[i])}` : `Välj ${i === 0 ? 'första' : 'andra'} orten`} style={{
+            textAlign: 'left', cursor: 'pointer',
             border: `1px dashed ${valda[i] ? 'transparent' : 'rgba(255,255,255,0.14)'}`,
             background: valda[i] ? 'rgba(212,165,116,0.1)' : 'transparent',
             borderRadius: 8, padding: '10px 12px', minHeight: 46,
@@ -166,9 +181,9 @@ export default function Valjaren({ orter }) {
               {i === 0 ? 'Första orten' : 'Andra orten'}
             </span>
             <span style={{ fontFamily: 'var(--font-heading)', fontSize: 17, color: valda[i] ? '#f0ece4' : 'rgba(255,255,255,0.46)', letterSpacing: '0.03em', marginTop: 2 }}>
-              {valda[i] ? namn(valda[i]) : 'välj nedan'}
+              {valda[i] ? namn(valda[i]) : 'välj ort'}
             </span>
-          </div>
+          </button>
         ))}
 
         {klar ? (
@@ -180,12 +195,13 @@ export default function Valjaren({ orter }) {
             whiteSpace: 'nowrap',
           }}>Jämför →</Link>
         ) : (
-          <span style={{
+          <button type="button" onClick={() => tillSokrutan()} style={{
+            cursor: 'pointer', background: 'transparent',
             fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600,
             letterSpacing: '0.06em', textTransform: 'uppercase',
             color: 'rgba(255,255,255,0.47)', border: '1px solid rgba(255,255,255,0.08)',
             borderRadius: 8, padding: '13px 22px', textAlign: 'center', whiteSpace: 'nowrap',
-          }}>Jämför →</span>
+          }}>Jämför →</button>
         )}
       </div>
 
@@ -204,7 +220,7 @@ export default function Valjaren({ orter }) {
             aria-label="Sök skidort"
             style={{
               width: '100%', boxSizing: 'border-box',
-              fontFamily: 'var(--font-body)', fontSize: 13.5, color: '#f0ece4',
+              fontFamily: 'var(--font-body)', color: '#f0ece4',
               background: '#1c1a17', border: '1px solid rgba(255,255,255,0.1)',
               borderRadius: 40, padding: '11px 40px 11px 18px', outline: 'none',
             }}

@@ -14,6 +14,7 @@ import { fallhojd as fallhojdFor, summaMening, tal } from '../../../lib/delomrad
 import { bookingSok, BOOKING_BLA } from '../../../lib/booking'
 import { harPris } from '../../../lib/liftkortspriser'
 import Partnerlank from '../../Partnerlank'
+import Veckolankar from '../../Veckolankar'
 import Annonsmarkning from '../../Annonsmarkning'
 import { VAR_BO } from '../../../lib/varbo'
 import {
@@ -494,10 +495,10 @@ export default async function JamforPage({ params }) {
           <section style={{ marginTop: 48 }}>
             <h2 style={rubrik}>Boende i {medBoende.map((o) => o.ort.name).join(' och ')}</h2>
             <Annonsmarkning kompakt style={{ marginBottom: 10 }} />
-            <div className="jamfor-tva">
+            <div className="jamfor-tva" style={{ rowGap: 24 }}>
               {medBoende.map(({ ort, destination }) => (
+                <div key={ort.slug}>
                 <Partnerlank
-                  key={ort.slug}
                   sid={`jamfor-boende-${ort.slug}`}
                   sok={{ destination }}
                   markning={null}
@@ -506,6 +507,8 @@ export default async function JamforPage({ params }) {
                   <div style={{ fontFamily: 'var(--font-heading)', fontSize: 17, color: '#fff', letterSpacing: '0.03em', marginBottom: 3 }}>{ort.name}</div>
                   <div style={{ fontFamily: 'var(--font-body)', fontSize: 11.5, color: 'rgba(255,255,255,0.72)' }}>Sök boende på Booking.com →</div>
                 </Partnerlank>
+                <Veckolankar slug={ort.slug} namn={ort.name} destination={destination} sid="jamfor-boende" />
+                </div>
               ))}
             </div>
             {/* Orter med en sida om var man ska bo, se lib/varbo.js. */}

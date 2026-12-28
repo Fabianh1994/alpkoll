@@ -29,6 +29,8 @@ import { kreditering } from '../../../lib/kreditering'
 import { jamforOrdning, narVeckan, ortBeskrivning, ortTitel, resanKort } from '../../../lib/sokresultat'
 import Bildgalleri from './Bildgalleri'
 import { SemboVarDuBor } from '../../SemboBoende'
+import RolfsResa from '../../RolfsResa'
+import { ROLFS_RESOR } from '../../../lib/rolfs'
 import Partnerlank from '../../Partnerlank'
 import { VAR_BO } from '../../../lib/varbo'
 import { sasongenFor } from '../../../lib/sasongen'
@@ -1084,6 +1086,7 @@ export default async function ResortPage({ params }) {
                 </Partnerlank>
               )}
               {bookingDestination && <SemboVarDuBor slug={resort.slug} namn={resort.name} />}
+              {ROLFS_RESOR[resort.slug] && <RolfsResa slug={resort.slug} />}
             </div>
 
             {!forst && liftkortSektion}

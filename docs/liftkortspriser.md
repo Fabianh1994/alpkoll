@@ -53,7 +53,7 @@ nedan.
 | val-thorens | EUR | 84,20 | **421** | 5,00 | 26/27 | Les 3 Vallées. Fast pris från 19.12.26; lördagar 67,30 för en dag |
 | verbier | CHF | 94 | **409** | 4,35 | 26/27 | 4 Vallées, samma som våra 412 km. Verbier–Tzoumaz ensamt: 86/374 |
 | geilo | NOK | 690 | **3 174** | 4,60 | 26/27 | nätpris, dynamiskt, start 27.2.2027; produkten heter "6–8 dagar" |
-| are | SEK | 835 | **4 118** | 4,93 | 26/27 | SkiStar, ordinarie ("Online samma dag"); förköp 759 / 3 744 (064) |
+| are | SEK | 843 | **4 156** | 4,93 | 26/27 | SkiStar, ordinarie ("Online samma dag"), omläst 2026-12-28 (071); förköp 759 / 3 744 |
 | salen | SEK | 722 | **3 470** | 4,81 | 26/27 | inkluderar två skiddagar i Trysil. Ordinarie, omläst 2026-12-21 (070); förköp 650 / 3 126 |
 | vemdalen | SEK | 727 | **3 544** | 4,87 | 26/27 | SkiStar, ordinarie ("Online samma dag"), omläst 2026-12-21 (070); förköp 655 / 3 193 |
 | trysil | NOK | 852 | **4 186** | 4,91 | 26/27 | hämtat på SkiStars norska sida, i NOK, se not nedan. Ordinarie; förköp 775 / 3 806 (064) |
@@ -795,3 +795,18 @@ start 9 januari. Åre lästes samma dag och var oförändrat (835 / 4 118).
 I koden ändrades samtidigt familjepasset i Sälen (4 300 -> 4 339), barn och
 senior (Sälen 2 755 -> 2 780, Vemdalen 2 799 -> 2 825) och alla sju veckorna i
 lib/liftkortsveckor.js. Trysil och Hemsedal lästes inte om (NOK).
+
+## 2026-12-28 — Åre omläst, och förköp som gått ut döljs (migration 071)
+
+SkiStars bokning, Playwright, "Priset gäller idag 2026-12-28", vuxen, start
+lördag 27.2.2027. Åres pris online samma dag har stigit ca 1 %: 835 / 4 118 ->
+843 / 4 156 SEK, ungdom och senior 3 297 -> 3 327. Förköpet är oförändrat
+(759 / 3 744). Trysil (852 / 4 186 NOK) och Hemsedal (852 / 4 146 NOK) är
+oförändrade, lästa på skistar.com/no/online-booking med norskt webbläsarspråk;
+med svenskt språk visar samma sida SEK. Förköpet för start 9 januari steg i
+alla tre. Sälen och Vemdalen lästes också och är oförändrade sedan 21 december.
+
+`forkop()` jämför nu `senast` med dagens datum i svensk tid. Priset visas till
+och med sista köpdagen och försvinner dagen efter: Idre 17 januari, Kläppen
+och Funäsfjällen 28 januari, Levi 13 februari, SkiStar 26 februari. Samma
+regel gäller de andra veckorna (`forkopVecka`).

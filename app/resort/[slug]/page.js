@@ -34,7 +34,7 @@ import { VAR_BO } from '../../../lib/varbo'
 import { sasongenFor } from '../../../lib/sasongen'
 import Sasongen from './Sasongen'
 import Liftkortsruta from './Liftkortsruta'
-import { andraVeckor, barnVeckopris, billigasteVeckan, forkopVecka, REFERENS_INDEX, VECKA_SAKNAS, VECKOPRIS_LAST, VECKOR, veckopris } from '../../../lib/liftkortsveckor'
+import { andraVeckor, barnVeckopris, billigasteVeckan, forkopVecka, REFERENS_INDEX, VECKA_SAKNAS, veckoprisLast, VECKOR, veckopris } from '../../../lib/liftkortsveckor'
 import { LIFTKORT_FORST, pistkartaNamn } from '../../../lib/liftkortForst'
 import Hopprad from './Hopprad'
 import { taSigDit } from '../../../lib/tasigdit'
@@ -328,7 +328,7 @@ export default async function ResortPage({ params }) {
     const v = billigasteVeckan(resort)
     const kr = (belopp) => rakt(pris(belopp, valuta, kurser))
     const franVeckolistan = v && v.datum !== VECKOR[REFERENS_INDEX].datum
-    const kollat = franVeckolistan ? VECKOPRIS_LAST : prisLast
+    const kollat = franVeckolistan ? veckoprisLast(resort) : prisLast
     const kollText = kollat ? `, kollat ${skrivDatum(kollat)}` : ''
     if (v?.sammaAllaVeckor) return `Sex dagar för en vuxen kostar ${kr(v.billigast)}, samma pris alla veckor januari–mars${kollText}.`
     // Sportlovsveckan står med, eftersom rutan under öppnar på den

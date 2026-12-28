@@ -5,14 +5,15 @@ import { getResorts } from '../../lib/resorts'
 import { SITE_URL } from '../../lib/lang'
 import { land } from '../../lib/countries'
 import { arNordisk } from '../../lib/jamfor'
-import { harPris } from '../../lib/liftkortspriser'
-import { pris } from '../../lib/pris'
+import { REFERENSSTART, dagOchManad } from '../../lib/liftkortspriser'
+import { VECKOPRIS } from '../../lib/liftkortsveckor'
+import { bookingSok } from '../../lib/booking'
 import { hamtaKurser } from '../../lib/valuta'
 import { STADER, bilresa, narmastMedBil, timmar } from '../../lib/restider'
 import { nattagFor } from '../../lib/nattaget'
-import { AR } from '../../lib/sportlov'
-import { MOTIVERINGAR, SAKNAS, barnGratisRader, UPPDATERAD, PUBLICERAD, SASONG } from '../../lib/barnfamiljer'
-import { VAR_BO } from '../../lib/varbo'
+import { AR, skidveckan } from '../../lib/sportlov'
+import { MOTIVERINGAR, SAKNAS, barnGratisRader, familjeboende, familjekort, FAMILJ, UPPDATERAD, PUBLICERAD, SASONG } from '../../lib/barnfamiljer'
+import Partnerlank from '../Partnerlank'
 
 // Skidorter för barnfamiljer.
 //
@@ -105,6 +106,65 @@ function Poang({ namn, varde }) {
         <span style={{ display: 'block', height: '100%', width: `${varde * 10}%`, background: varde >= GRANS ? ACCENT : 'rgba(255,255,255,0.3)', borderRadius: 3 }} />
       </span>
       <span style={{ fontFamily: 'var(--font-body)', fontSize: 12.5, color: '#f0ece4', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{varde}</span>
+    </div>
+  )
+}
+
+// Länkarna i rutan är byggda för tummen: minst 44 px höga.
+const steg = {
+  display: 'inline-flex', alignItems: 'center', minHeight: 44,
+  fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 600, color: ACCENT, textDecoration: 'none',
+}
+
+const BARN = `barn ${FAMILJ.barn.join(' och ')} år`
+
+/** Har vi läst olika pris för olika veckor? Branäs har ett pris, och för Idre och Stöten vet vi bara sportlovets. */
+const olikaVeckor = (slug) => new Set((VECKOPRIS[slug]?.pris || []).filter((p) => p != null)).size > 1
+
+/** Vad liftkortet kostar familjen och var de hittar boende, sist i varje kort. */
+function Familjeruta({ ort, kort: k }) {
+  const b = familjeboende(ort.slug)
+  const sid = `barnfamiljer-boende-${ort.slug}`
+  const lov = skidveckan(9)
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '16px 28px', margin: '16px 0 0', padding: '16px 0 0', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+      {k && (
+        <div>
+          <div style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(255,255,255,0.58)' }}>Liftkort vecka 9, två vuxna och {BARN}</div>
+          <div style={{ fontFamily: 'var(--font-body)', fontSize: 20, fontWeight: 600, color: '#f0ece4', margin: '4px 0 0' }}>{k.ordinarie}</div>
+          {k.natet && (
+            <div style={{ fontFamily: 'var(--font-body)', fontSize: 14, lineHeight: 1.5, color: 'rgba(255,255,255,0.72)' }}>{k.natet} på nätet senast {k.senast}</div>
+          )}
+          {k.vuxenpris.length > 0 && (
+            <div style={{ fontFamily: 'var(--font-body)', fontSize: 13, lineHeight: 1.5, color: 'rgba(255,255,255,0.58)' }}>{k.vuxenpris.join('- och ')}-åringen betalar vuxenpris.</div>
+          )}
+          {k.not && <div style={{ fontFamily: 'var(--font-body)', fontSize: 13, lineHeight: 1.5, color: 'rgba(255,255,255,0.58)' }}>{k.not}</div>}
+          <Link href={`/resort/${ort.slug}#liftkort`} style={steg}>
+            {olikaVeckor(ort.slug) ? 'Pris för andra veckor ›' : `Mer om liftkortet i ${ort.name} ›`}
+          </Link>
+        </div>
+      )}
+      {!k && (
+        <div>
+          <div style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(255,255,255,0.58)' }}>Liftkort</div>
+          <div style={{ fontFamily: 'var(--font-body)', fontSize: 14, lineHeight: 1.5, color: 'rgba(255,255,255,0.72)', margin: '4px 0 0' }}>Vi har inget veckopris för {ort.name} än.</div>
+        </div>
+      )}
+      <div>
+        <div style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(255,255,255,0.58)' }}>Boende</div>
+        {b.typ === 'guide' && <Link href={b.path} style={steg}>Välj område i {b.ort} ›</Link>}
+        {b.typ === 'direkt' && <Partnerlank partner="direkt" sid={sid} sok={{ url: b.url }} style={steg}>Boenden på {ort.name}s egen sida ›</Partnerlank>}
+        {b.typ === 'sembo' && (
+          <Partnerlank partner="sembo" sid={sid} sok={{ url: b.url }} markningStyle={{ marginTop: 6 }} style={steg}>
+            {b.paket ? `Flyg + hotell till ${ort.name} ›` : `Boenden i ${ort.name} hos Sembo ›`}
+          </Partnerlank>
+        )}
+        {b.typ === 'booking' && bookingSok(ort) && (
+          <Partnerlank sid={sid} sok={{ destination: bookingSok(ort), checkin: lov?.start, checkout: lov?.slut, vuxna: FAMILJ.vuxna, barn: FAMILJ.barn.length, alder: FAMILJ.barn }} markningStyle={{ marginTop: 6 }} style={steg}>
+            Boenden i {ort.name} vecka 9 ›
+          </Partnerlank>
+        )}
+      </div>
     </div>
   )
 }
@@ -284,7 +344,6 @@ export default async function SkidorterForBarnfamiljer() {
             <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
             {grupp.lista.map((o, plats) => {
               const m = MOTIVERINGAR[o.slug]
-              const kr = harPris(o) ? pris(o.lift_pass_week_eur, o.lift_pass_currency || 'EUR', kurser)?.kr : null
               // Till alporterna räknas bilen från Malmö, samma val som
               // bilMening i lib/restider.js: 22 timmar från Stockholm
               // hjälper ingen att välja.
@@ -318,13 +377,10 @@ export default async function SkidorterForBarnfamiljer() {
                   <p style={{ ...brod, fontSize: 14, margin: 0 }}>
                     {bil && <>Med bil {timmar(bil.minuter)} från {fran.namn}. </>}
                     {tag && <>Nattåget går hit. </>}
-                    {kr && <>Liftkort för sex dagar {kr}. </>}
-                    {VAR_BO[o.slug] && (
-                      <Link href={VAR_BO[o.slug].path} style={{ color: ACCENT }}>Vilket område i {VAR_BO[o.slug].ort}?</Link>
-                    )}
                   </p>
+                  <Familjeruta ort={o} kort={familjekort(o, kurser)} />
                   {m?.kallor?.length > 0 && (
-                    <p style={{ ...brod, fontSize: 12.5, margin: '10px 0 0', color: 'rgba(255,255,255,0.48)' }}>
+                    <p style={{ ...brod, fontSize: 12.5, margin: '12px 0 0', color: 'rgba(255,255,255,0.48)' }}>
                       Källor:{' '}
                       {m.kallor.map((k, i) => (
                         <span key={k.url}>
@@ -400,8 +456,9 @@ export default async function SkidorterForBarnfamiljer() {
             Pistfördelning, liftar och höjder kommer från skiresort.com för alla orter. Barnområden,
             barnpriser och skidskolor kommer från orternas egna sidor, skiresort.com:s familjebetyg,
             Ski Club GB och Snowthere, länkade under varje ort. Körtiderna är uppmätta med samma
-            ruttmotor för alla orter, och liftkortspriset är sexdagarskortet för en vuxen i
-            högsäsong, omräknat till kronor. Ingen ort kan betala för sin placering.{' '}
+            ruttmotor för alla orter, och liftkortspriset är sexdagarskort för två
+            vuxna och {BARN} med start {dagOchManad(REFERENSSTART)} {REFERENSSTART.slice(0, 4)} (vecka 9), ordinarie pris
+            omräknat till kronor. Där orten säljer billigare i förväg står det priset under. Ingen ort kan betala för sin placering.{' '}
             <Link href="/sa-jamfor-vi" style={{ color: ACCENT }}>Så jämför vi</Link>.
           </p>
         </section>

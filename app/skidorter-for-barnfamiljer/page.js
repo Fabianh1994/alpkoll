@@ -11,7 +11,7 @@ import { hamtaKurser } from '../../lib/valuta'
 import { STADER, bilresa, narmastMedBil, timmar } from '../../lib/restider'
 import { nattagFor } from '../../lib/nattaget'
 import { AR } from '../../lib/sportlov'
-import { MOTIVERINGAR, SAKNAS, UPPDATERAD, PUBLICERAD, SASONG } from '../../lib/barnfamiljer'
+import { MOTIVERINGAR, SAKNAS, barnGratisRader, UPPDATERAD, PUBLICERAD, SASONG } from '../../lib/barnfamiljer'
 import { VAR_BO } from '../../lib/varbo'
 
 // Skidorter för barnfamiljer.
@@ -136,6 +136,7 @@ export default async function SkidorterForBarnfamiljer() {
   const toppSverige = svenska.slice(0, 3)
   const toppAlperna = alporter.slice(0, 3)
 
+  const gratisRader = barnGratisRader(nordiska, alporter)
   const fragor = [
     toppSverige.length > 0 && {
       fraga: 'Vilken skidort i Sverige är bäst för barnfamiljer?',
@@ -149,7 +150,8 @@ export default async function SkidorterForBarnfamiljer() {
     },
     {
       fraga: 'Var åker barn gratis i liftarna?',
-      svar: 'I Branäs åker barn upp till sex år gratis och i Idre Fjäll barn under åtta. I Alta Badia åker barn under åtta år gratis med en betalande vuxen, och i Saas-Fee barn under nio när en förälder köper sexdagarskort.',
+      svar: gratisRader.join(' '),
+      rader: gratisRader,
     },
     {
       fraga: 'Sverige eller Alperna med små barn?',
@@ -385,7 +387,9 @@ export default async function SkidorterForBarnfamiljer() {
           {fragor.map((f) => (
             <div key={f.fraga} style={{ marginBottom: 18 }}>
               <h3 style={{ fontFamily: 'var(--font-body)', fontSize: 16.5, fontWeight: 600, color: '#f0ece4', margin: '0 0 6px' }}>{f.fraga}</h3>
-              <p style={{ ...brod, fontSize: 15, margin: 0 }}>{f.svar}</p>
+              {(f.rader || [f.svar]).map((rad) => (
+                <p key={rad} style={{ ...brod, fontSize: 15, margin: '0 0 8px' }}>{rad}</p>
+              ))}
             </div>
           ))}
         </section>

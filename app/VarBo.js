@@ -5,7 +5,9 @@ import SiteFooter from './SiteFooter'
 import Partnerlank from './Partnerlank'
 import { SITE_URL } from '../lib/lang'
 import { bookingSok, BOOKING_BLA } from '../lib/booking'
-import { VAR_BO, VAR_BO_ORDNING, UTHYRARE, HAMTAD } from '../lib/varbo'
+import { VAR_BO, VAR_BO_ORDNING, UTHYRARE, HAMTAD, PRISRAD } from '../lib/varbo'
+import { prisrad } from '../lib/varboPris'
+import { getResort } from '../lib/resorts'
 import { getOrtbilder } from '../lib/ortbilder'
 import { kreditering } from '../lib/kreditering'
 import { taSigDit } from '../lib/tasigdit'
@@ -153,10 +155,12 @@ export default async function VarBo({ slug }) {
   const o = ort(slug)
   const andra = VAR_BO_ORDNING.filter((s) => s !== slug).map((s) => VAR_BO[s])
 
-  // Ortens bilder ur resort_images. Svarar Supabase inte blir listan tom
-  // och sidan visas utan bilder, som före.
+  // Ortens bilder ur resort_images. En ort utan bilder får rubriken utan bild.
   const bilder = (await getOrtbilder(slug)).filter((b) => farOptimeras(b.url))
   const hjalte = bilder.find((b) => b.position === 0)
+
+  const pris = o.liftkort.includes(PRISRAD) ? prisrad(await getResort(slug)) : null
+  const liftkort = o.liftkort.map((d) => (d === PRISRAD ? pris : d)).filter(Boolean)
   const omradesbild = (a) => a.bild != null
     ? bilder.find((b) => b.position === a.bild && b.alt?.includes(a.namn))
     : null
@@ -299,7 +303,7 @@ export default async function VarBo({ slug }) {
 
         {/* ── Liftkortet och resan ── */}
         <h2 style={{ ...rubrik('clamp(28px, 4.5vw, 38px)'), marginTop: 52 }}>{o.liftkortRubrik || 'Liftkortet'}</h2>
-        {o.liftkort.map((delar, i) => (
+        {liftkort.map((delar, i) => (
           <Stycke key={i} delar={delar} style={{ ...brod, margin: '0 0 14px' }} />
         ))}
         {o.fotnot && <Stycke delar={o.fotnot} style={{ ...brod, fontSize: 14.5, margin: 0, color: 'rgba(255,255,255,0.57)' }} />}

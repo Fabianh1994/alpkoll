@@ -7,6 +7,9 @@ import VarBo, { varBoMetadata } from '../VarBo'
 // redan har hittat behålls. Titeln börjar sedan 23 november med "Boende i
 // Sälen", det folk söker på (3 600 sökningar i månaden).
 
+// Sidan visar liftkortspriset ur databasen och ett förköp med sista köpdag.
+export const revalidate = 3600
+
 export const metadata = varBoMetadata('salen')
 
 export default function Page() {

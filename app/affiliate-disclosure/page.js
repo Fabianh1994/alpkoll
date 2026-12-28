@@ -1,18 +1,20 @@
 // app/affiliate-disclosure/page.js
 import JuridiskSida, { Avsnitt, Lank, Stark, KONTAKT } from '../JuridiskSida';
 import { hasAffiliateId } from '../../lib/booking';
-import { PLANERAREN_SYNLIG } from '../../lib/features';
+
+// Samma villkor som för aviasales i app/Partnerlank.js.
+const aviasalesSparas = Boolean(process.env.NEXT_PUBLIC_TRAVELPAYOUTS_MARKER);
 
 export const metadata = {
   title: 'Affiliateinformation — Alpkoll',
   description:
-    'Hur Alpkoll finansieras: affiliate-länkar till Booking.com, vad de betyder för dig och varför de inte påverkar hur orterna presenteras.',
+    'Hur Alpkoll finansieras: affiliate-länkar till bland andra Booking.com och Sembo, vad de betyder för dig och varför de inte påverkar hur orterna presenteras.',
   alternates: { canonical: '/affiliate-disclosure' },
 };
 
 export default function AffiliateDisclosurePage() {
   return (
-    <JuridiskSida titel="Affiliateinformation" uppdaterad="augusti 2026">
+    <JuridiskSida titel="Affiliateinformation" uppdaterad="december 2026">
       <Avsnitt titel="Hur Alpkoll finansieras">
         <p>
           Alpkoll är gratis att använda. Sajten finansieras genom
@@ -24,18 +26,15 @@ export default function AffiliateDisclosurePage() {
 
       <Avsnitt titel="Vilka vi länkar till">
         <p>Utgående länkar som kan ge provision går till:</p>
+        {/* Samma partner som i PARTNERS i app/Partnerlank.js. */}
         <ul style={{ marginTop: 8, paddingLeft: 20 }}>
-          <li>
-            <Stark>Booking.com</Stark> — boende på orten
-          </li>
-          {/* Flygsöket ligger i reseplaneraren, som är dold tills den är
-              genomgången (se lib/features.js). Att räkna upp Skyscanner som
-              en länk läsaren kan klicka på vore fel så länge sidan inte syns. */}
-          {PLANERAREN_SYNLIG && (
-            <li>
-              <Stark>Skyscanner</Stark> — flygsök och prisjämförelse
-            </li>
-          )}
+          <li><Stark>Booking.com</Stark>: boende</li>
+          <li><Stark>Sembo</Stark>: boende, även med flyg</li>
+          <li><Stark>TT-Line</Stark>: bilfärja till Tyskland</li>
+          <li><Stark>Rolfs Flyg &amp; Buss</Stark>: skidresor med flyg, hotell och transfer</li>
+          <li><Stark>Lindskrog</Stark>: parkering vid Arlanda</li>
+          {aviasalesSparas && <li><Stark>Aviasales</Stark>: flyg</li>}
+          <li><Stark>Kiwitaxi</Stark>: transfer från flygplatsen</li>
         </ul>
         <p style={{ marginTop: 12 }}>
           Klickar du på en sådan länk hamnar du hos partnern. Bokningen sker
@@ -43,13 +42,13 @@ export default function AffiliateDisclosurePage() {
           länkar är märkta med <code>rel=&quot;sponsored&quot;</code>, som
           branschstandarden föreskriver.
         </p>
-        {hasAffiliateId && (
-          <p style={{ marginTop: 12 }}>
-            Samarbetet med Booking.com går via affiliatenätverket CJ, som sköter
-            mätning och utbetalning. Vad som skickas dit när du klickar står i
-            vår <Lank href="/privacy">integritetspolicy</Lank>.
-          </p>
-        )}
+        <p style={{ marginTop: 12 }}>
+          Mätning och utbetalning sköts av affiliatenätverk:{' '}
+          {hasAffiliateId && 'CJ för Booking.com, '}Adtraction för Sembo,
+          TT-Line, Rolfs och Lindskrog, och Travelpayouts för{' '}
+          {aviasalesSparas && 'Aviasales och '}Kiwitaxi. Vad de får veta när
+          du klickar står i vår <Lank href="/privacy">integritetspolicy</Lank>.
+        </p>
 
         {hasAffiliateId && (
           <p style={{ marginTop: 12 }}>

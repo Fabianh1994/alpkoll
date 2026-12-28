@@ -162,7 +162,7 @@ export default async function SaJamforViPage() {
           Sajten finansieras av affiliatelänkar till bokningstjänster, och de
           länkarna är märkta där de står. Provisionen påverkar varken ordningen,
           poängen eller vilka orter som finns på sajten — den hänger på om du
-          bokar boende, inte på vilken ort du väljer. Mer om det står i vår{' '}
+          bokar hos en partner, inte på vilken ort du väljer. Mer om det står i vår{' '}
           <Lank href="/affiliate-disclosure">affiliateinformation</Lank>.
         </p>
       </Avsnitt>

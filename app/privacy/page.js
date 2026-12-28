@@ -4,6 +4,10 @@ import { hasAffiliateId } from '../../lib/booking';
 import { anvanderClarity } from '../../lib/clarity';
 import Kakinstallningar from '../Kakinstallningar';
 
+// Samma villkor som för aviasales i app/Partnerlank.js: utan markör är
+// länken en vanlig länk utan provision.
+const aviasalesSparas = Boolean(process.env.NEXT_PUBLIC_TRAVELPAYOUTS_MARKER);
+
 export const metadata = {
   title: 'Integritetspolicy — Alpkoll',
   // Beskrivningen följer brytaren i lib/clarity.js, så att Google inte
@@ -16,7 +20,7 @@ export const metadata = {
 
 export default function PrivacyPage() {
   return (
-    <JuridiskSida titel="Integritetspolicy" uppdaterad="november 2026">
+    <JuridiskSida titel="Integritetspolicy" uppdaterad="december 2026">
       <Avsnitt titel="Vilka vi är">
         <p>
           Alpkoll är ett jämförelseverktyg för skidorter som drivs från Sverige.
@@ -64,25 +68,72 @@ export default function PrivacyPage() {
           </p>
         )}
 
-        {/* Stycket beskriver en behandling som inte sker förrän
-            affiliatespårningen är påslagen. Utan ID byggs en vanlig
-            söklänk, ingenting skickas till något nätverk, och en policy
-            som beskriver det ändå hade varit lika fel som en som tiger
-            när det väl sker. Samma flagga styr annonsmärkningen. */}
-        {hasAffiliateId && (
-          <p style={{ marginTop: 12 }}>
-            <Stark>När du klickar på en partnerlänk:</Stark> våra länkar till
-            Booking.com går via affiliatenätverket CJ, som drivs av Epsilon
-            International UK Ltd. I samma stund som du klickar tar de emot din
-            IP-adress, uppgifter om din webbläsare, tidpunkten och vilken sida
-            på Alpkoll du kom från. Det sker för att Booking ska veta att
-            besökaren kom härifrån, så att vi får provision om du bokar. CJ är
-            själva personuppgiftsansvariga för den behandlingen, uppgifterna
-            behandlas på servrar i USA med EU-kommissionens standardavtalsklausuler
-            som skydd, och de sparas i upp till sex år. Ingenting av detta sker
-            medan du läser — bara när du klickar.
-          </p>
-        )}
+        {/* Partnerna och nätverken här ska vara samma som i PARTNERS i
+            app/Partnerlank.js. Får sajten en ny partner läggs den till här
+            och på /affiliate-disclosure i samma ändring. Uppgifterna om vad
+            nätverken sparar kommer från deras egna policyer, lästa
+            2026-12-28: adtraction.com/privacy-policy och Travelpayouts
+            Tools Privacy Policy. CJ-punkten följer SPARNING i lib/booking.js:
+            utan spårning är Booking-länken en vanlig söklänk och ingenting
+            skickas till CJ. Länkarna har rel="noreferrer", så webbläsaren
+            skickar inte sidans adress; sidan framgår av spårningsnamnet i
+            länken (Kiwitaxis kortlänk har inget). */}
+        <p style={{ marginTop: 12 }}>
+          <Stark>När du klickar på en länk märkt Annons:</Stark> länken visar
+          partnern att du kom från Alpkoll, så att vi får provision om du
+          bokar. Mätningen sköts av ett affiliatenätverk, som tar emot
+          uppgifter från din webbläsare när du klickar. I länken kan det också
+          stå vad du har valt, till exempel ort, datum, antal resande och
+          barnens ålder, och vilken knapp du klickade på.
+        </p>
+        <p style={{ marginTop: 12 }}>
+          Innan du klickar får nätverken inga uppgifter om dig. Söker du flyg i
+          reseplaneraren kan vår server fråga Travelpayouts om priser, och
+          skickar då bara flygplatser och datum.
+        </p>
+        <ul style={{ marginTop: 12, paddingLeft: 20 }}>
+          {hasAffiliateId && (
+            <li>
+              <Stark>Booking.com, via CJ.</Stark> CJ drivs av Epsilon
+              International UK Ltd. De tar emot din IP-adress, uppgifter om din
+              webbläsare, tidpunkten och vilken sida på Alpkoll du kom från.
+              Uppgifterna behandlas på servrar i USA med EU-kommissionens
+              standardavtalsklausuler som skydd och sparas i upp till sex år.
+            </li>
+          )}
+          <li style={{ marginTop: 10 }}>
+            <Stark>Sembo, TT-Line, Rolfs Flyg &amp; Buss och Lindskrog, via
+            Adtraction.</Stark> Adtraction AB är ett svenskt bolag. De kan
+            behandla din IP-adress, webbläsare och operativsystem, tidpunkten
+            och vilken sida på Alpkoll du kom från. Bokar du kan de också få ordernummer
+            och belopp. Uppgifterna sparas i upp till tolv månader. Enligt
+            Adtraction kan uppgifter ibland föras över till länder utanför EU,
+            och deras kaka används bara om du säger ja till kakor hos partnern.{' '}
+            <Lank href="https://adtraction.com/privacy-policy/">Adtractions policy</Lank>
+          </li>
+          <li style={{ marginTop: 10 }}>
+            <Stark>Kiwitaxi, via Travelpayouts.</Stark> Travelpayouts drivs av
+            Go Travel Un Limited i Hongkong. De tar emot din IP-adress,
+            uppgifter om din webbläsare och att du kom från Alpkoll.
+            Uppgifterna kan lagras både i och utanför EU. Travelpayouts anger
+            ingen fast tid, utan sparar dem så länge de behövs för att bekräfta
+            bokningen och räkna ut provisionen. Travelpayouts och Kiwitaxi kan
+            sätta kakor när du klickar.{' '}
+            <Lank href="https://support.travelpayouts.com/hc/en-us/articles/42058019787794-Travelpayouts-Tools-Privacy-Policy">Travelpayouts policy</Lank>
+          </li>
+          {aviasalesSparas && (
+            <li style={{ marginTop: 10 }}>
+              <Stark>Aviasales, via Travelpayouts.</Stark> Länken går direkt till
+              Aviasales, med vårt partnernummer och vilken knapp du klickade på
+              i adressen. Där gäller Aviasales egen policy.{' '}
+              <Lank href="https://www.aviasales.com/privacy">Aviasales policy</Lank>
+            </li>
+          )}
+        </ul>
+        <p style={{ marginTop: 12 }}>
+          Nätverken är själva personuppgiftsansvariga för det de samlar in.
+          Vill du se eller få bort uppgifter hos dem vänder du dig till dem.
+        </p>
       </Avsnitt>
 
       <Avsnitt titel="Väntelistan för Skidkortet" id="vantelistan">
@@ -153,7 +204,8 @@ export default function PrivacyPage() {
               på clarity.ms och bing.com tar du bort i webbläsarens inställningar.
             </p>
             <p style={{ marginTop: 12 }}>
-              Vercel Web Analytics och partnerlänkarna sätter inga kakor.
+              Vercel Web Analytics och partnerlänkarna sätter inga kakor på
+              alpkoll.se.
               Kartan på ortsidorna kommer från Google och laddas först när du
               klickar på Visa karta; då kan Google sätta sina kakor. Samma sak
               gäller reseplaneraren (Resan dit): Google laddas först när du

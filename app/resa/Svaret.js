@@ -302,7 +302,7 @@ export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, 
             </div>
           ) : datum && hemDatum && resanKand && (
             <div style={{ borderTop: `1px solid ${LINJE}`, paddingTop: 24 }}>
-              <h3 style={{ ...dagrubrik, marginBottom: 8 }}>{langdag(svenskTid(hemDatum, '12:00'))}</h3>
+              <h3 style={{ ...dagrubrik, margin: '0 0 8px' }}>{langdag(svenskTid(hemDatum, '12:00'))}</h3>
               <p style={{ ...brod, color: DOV }}>{v.medTr ? 'Flyget hem ingår i priset.' : 'Hemresan är räknad till samma pris som resan dit.'}</p>
             </div>
           )}

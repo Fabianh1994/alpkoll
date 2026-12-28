@@ -130,7 +130,7 @@ function Familjeruta({ ort, kort: k }) {
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '16px 28px', margin: '16px 0 0', padding: '16px 0 0', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
       {k && (
         <div>
-          <div style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(255,255,255,0.58)' }}>Liftkort sex dagar vecka 9, två vuxna och {BARN}</div>
+          <div style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(255,255,255,0.58)', textWrap: 'balance' }}>Liftkort sex dagar vecka 9, två vuxna och {BARN}</div>
           <div style={{ fontFamily: 'var(--font-body)', fontSize: 20, fontWeight: 600, color: '#f0ece4', margin: '4px 0 0' }}>{k.ordinarie}</div>
           {k.natet && (
             <div style={{ fontFamily: 'var(--font-body)', fontSize: 14, lineHeight: 1.5, color: 'rgba(255,255,255,0.72)' }}>{k.natet} på nätet senast {k.senast}</div>

@@ -21,7 +21,7 @@ import { nattagFor, restidText, sasongenSlut, stationFor } from '../../../lib/na
 import { restid } from '../../../lib/travel'
 import { STADER, bilresa, linjeMeningar, linjerFor } from '../../../lib/restider'
 import { land, region } from '../../../lib/countries'
-import { barnPris, dagOchManad, forkop, gratisUnder, pristyp, prissida, seniorPris, VERIFIERADE, harPris, UTAN_PRIS } from '../../../lib/liftkortspriser'
+import { aldersRegler, barnPris, dagOchManad, forkop, gratisUnder, pristyp, prissida, seniorPris, VERIFIERADE, harPris, UTAN_PRIS } from '../../../lib/liftkortspriser'
 import { vanligaFragor } from '../../../lib/vanligaFragor'
 import { delomraden, fallhojd as fallhojdFor, pistadeDelar, spannMening, summaText, tal } from '../../../lib/delomraden'
 import { getOrtbilder } from '../../../lib/ortbilder'
@@ -1045,7 +1045,7 @@ export default async function ResortPage({ params }) {
                 <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(255,255,255,0.55)', lineHeight: 1.6, margin: '0 0 14px' }}>
                   Skriv var du bor, så visas resan med bil, tåg och flyg på kartan.
                 </p>
-                <Reseplanerare ort={{ slug: resort.slug, namn: resort.name, lat: Number(resort.latitude), lng: Number(resort.longitude), portkod: resort.nearest_airport_code || null }} kurser={kurser} />
+                <Reseplanerare ort={{ slug: resort.slug, namn: resort.name, land: resort.country || null, lat: Number(resort.latitude), lng: Number(resort.longitude), portkod: resort.nearest_airport_code || null, ...(prisAttVisa ? { liftkort: { kr: kronorTal(resort.lift_pass_week_eur, valuta, kurser), sasong: VERIFIERADE[resort.slug].sasong }, alder: aldersRegler(resort) } : {}) }} kurser={kurser} boende={bookingDestination} />
                 <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, margin: '14px 0 0' }}>
                   <Link href={`/resa?ort=${resort.slug}&jamfor=${resort.slug}`} style={{ color: '#D4A574', textDecoration: 'none' }}>Jämför resan hit med andra orter på kartan ›</Link>
                 </p>

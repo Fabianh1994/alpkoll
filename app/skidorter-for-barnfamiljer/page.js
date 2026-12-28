@@ -11,7 +11,7 @@ import { hamtaKurser } from '../../lib/valuta'
 import { STADER, bilresa, narmastMedBil, timmar } from '../../lib/restider'
 import { nattagFor } from '../../lib/nattaget'
 import { AR } from '../../lib/sportlov'
-import { MOTIVERINGAR, SAKNAS, UPPDATERAD, PUBLICERAD, SASONG } from '../../lib/barnfamiljer'
+import { MOTIVERINGAR, SAKNAS, barnGratisSvar, UPPDATERAD, PUBLICERAD, SASONG } from '../../lib/barnfamiljer'
 import { VAR_BO } from '../../lib/varbo'
 
 // Skidorter för barnfamiljer.
@@ -149,7 +149,7 @@ export default async function SkidorterForBarnfamiljer() {
     },
     {
       fraga: 'Var åker barn gratis i liftarna?',
-      svar: 'I Branäs åker barn upp till sex år gratis och i Idre Fjäll barn under åtta. I Alta Badia åker barn under åtta år gratis med en betalande vuxen, och i Saas-Fee barn under nio när en förälder köper sexdagarskort.',
+      svar: barnGratisSvar(nordiska, alporter),
     },
     {
       fraga: 'Sverige eller Alperna med små barn?',

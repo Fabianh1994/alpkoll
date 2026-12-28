@@ -8,7 +8,7 @@ import Partnerlank from '../Partnerlank'
 import Annonsmarkning from '../Annonsmarkning'
 import { SITE_URL } from '../../lib/lang'
 import {
-  HAMTAD, KOMFORT, ORTER, PRAKTISKT, SASONG, SASONG_SLUT,
+  HAMTAD, KOMFORT, ORTER, PRAKTISKT, SASONG, SASONG_SLUT, SISTA_HEM, SISTA_UT,
   STATIONER, SVERIGE, restidText, sasongenSlut, stationFor, stockholmstillagg,
 } from '../../lib/nattaget'
 
@@ -226,6 +226,7 @@ export default async function NattagetTillAlperna() {
               {SVERIGE.avgangsdag} {SVERIGE.avgang} och framme i Alperna på
               lördagsmorgonen. Hemresan går från Österrike lördag kväll och är i{' '}
               {SVERIGE.avgangsort} {SVERIGE.hemkomst} på {SVERIGE.hemkomstdag}en.
+              Sista tåget ut går {SISTA_UT} och sista tåget hem {SISTA_HEM}.
             </p>
             <p style={{ ...brod, margin: '0 0 40px' }}>
               {utanBuss.length > 0 && (
@@ -421,7 +422,7 @@ export default async function NattagetTillAlperna() {
               ombord den här natten också.
             </p>
             <div style={{ ...kort, overflowX: 'auto', marginBottom: 40 }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 380 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', }}>
                 <thead>
                   <tr>
                     {['Station', 'Avgår lördag'].map((h, i) => (

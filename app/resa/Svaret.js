@@ -11,6 +11,7 @@ import { medResenarer } from '../../lib/resa/val'
 import { transferPris } from '../../lib/resa/transferpris'
 import { ca } from '../../lib/resa/veckan'
 import { TILL_FLYGPLATSEN, galler } from '../../lib/resa/kollektivpris'
+import { arlandavagen, annatPris } from '../../lib/resa/flygplatsvag'
 
 // Svaret överst i reseplaneraren: rådet i en mening, vad hela veckan
 // kostar, resdagen på några rader och sedan "Boka i den här ordningen".
@@ -102,7 +103,8 @@ export function radMening(r, { antal = 1, bilar = 1 } = {}) {
 /** Resdagen på högst fem rader: hemifrån, de stora bytena, framme. */
 function punkter(r, ortNamn) {
   if (!r) return []
-  const ut = [{ t: r.start, text: 'Hemifrån' }]
+  const arlanda = arlandavagen(r)
+  const ut = [{ t: r.start, text: arlanda ? `Hemifrån, med ${arlanda.medel}` : 'Hemifrån' }]
   if (r.satt === 'bil') {
     for (const p of (r.pauser || []).filter((x) => x.natt)) ut.push({ t: p.startMs ?? p.start ?? null, text: p.ort || p.namn ? `Natt i ${p.ort || p.namn}` : 'Natt på vägen' })
   } else if (r.satt === 'flyg') {
@@ -158,7 +160,7 @@ export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, 
   const delaText = [
     `${rubrik}, ${antal} ${antal === 1 ? 'person' : 'personer'}:`,
     radMening(dit, { antal, bilar }),
-    `Dit: hemifrån ${klocka(dit.start)}, framme ${framSammaDag ? '' : `${vardag(dit.slut, ortZon)} `}${klocka(dit.slut)}.`,
+    `Dit: hemifrån ${klocka(dit.start)}${arlandavagen(dit) ? ` med ${arlandavagen(dit).medel}` : ''}, framme ${framSammaDag ? '' : `${vardag(dit.slut, ortZon)} `}${klocka(dit.slut)}.`,
     hem && !hem.saknas ? `Hem: från ${ort.namn} ${klocka(hem.start)}, hemma ${dagarSenare(hem.start, hem.slut) ? `${vardag(hem.slut, 'Europe/Stockholm')} ` : ''}${klocka(hem.slut)}${trAnnan ? ` med flyget från ${fpNamn(hemFlyg.fran?.kod, hemFlyg.fran?.namn)}; biljetten tur och retur via ${fpNamn(v.medTr.till)} har andra tider` : ''}.` : '',
     resanKand ? `${ingar.replace(/^Resan dit och hem/, 'Resan')} ${kr(v.lag, v.hog)}${perPerson ? ` (${kr(v.lag, v.hog, antal)} per person)` : ''}${saknas.length ? `, utan ${saknasText(saknas)}` : ''}.${tillkommerText ? ` ${tillkommerText}` : ''}`.replace(/\u00a0/g, ' ') : '',
   ].filter(Boolean).join('\n')
@@ -233,7 +235,7 @@ export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, 
         )}
         {hem && !hem.saknas && !trAnnan && (
           <p style={{ ...brod, marginTop: 10 }}>
-            Hem {dag(hem.start)}: från {ort.namn} {klocka(hem.start)}, hemma {dagarSenare(hem.start, hem.slut) ? `${vardag(hem.slut, 'Europe/Stockholm')} ` : ''}{klocka(hem.slut)}.
+            Hem {dag(hem.start)}: från {ort.namn} {klocka(hem.start)}, hemma {dagarSenare(hem.start, hem.slut) ? `${vardag(hem.slut, 'Europe/Stockholm')} ` : ''}{klocka(hem.slut)}{arlandavagen(hem) ? ` med ${arlandavagen(hem).medel} från Arlanda` : ''}.
           </p>
         )}
         {rad?.orimliga?.length > 0 && !valdtAnnat && (
@@ -339,12 +341,13 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
       const arBil = forsta.typ === 'bil'
       // Till Arlanda visar vi det billigaste först, Flygbussarna, inte bara den väg Google valde.
       const arlanda = !arBil && flygE.fran?.kod === 'ARN' && galler(TILL_FLYGPLATSEN.ARN, dit.etapper[0]?.fran)
+      const vag = arlandavagen(dit)
       const hd = del('hemma')
       steg.push({
         id: 'hemma',
         vad: `Till ${fpNamn(flygE.fran?.kod, flygE.fran?.namn)}`,
         hur: arlanda
-          ? `Flygbussarna från Cityterminalen är billigast av de tre: 129 kr per vuxen och väg, ca 45 min, så åk lite tidigare än tiden ovan.${hd?.hog > 0 ? ' Priset här är dit och hem för er alla.' : ''} Pendeltåget kostar ca 200 kr med Arlandas avgift, Arlanda Express 199–349 kr.`
+          ? `Flygbussarna från Cityterminalen är billigast av de tre: 129 kr per vuxen och väg, ca 45 min.${vag ? ` Ta en buss som går senast ${klocka(vag.senastBuss)}. Tiden hemifrån ovan gäller ${vag.medel}.` : ''}${hd?.hog > 0 ? ' Priset här är dit och hem för er alla.' : ''} Pendeltåget kostar ca 200 kr med Arlandas avgift, Arlanda Express 199–349 kr.`
           : arBil ? (harBil ? `Bil till flygplatsen, ${langd(forsta.min)}. Parkeringen tillkommer.` : `Tåg eller buss till flygplatsen, eller skjuts. Tiden ovan räknar med bil, ca ${langd(forsta.min)}.`) : `${forsta.linje && !/^\d+$/.test(forsta.linje) ? forsta.linje : forsta.bolag || 'Tåg'} från ${forsta.fran?.namn}, dit och hem.`,
         d: del('hemma'),
         lank: arlanda ? { partner: 'direkt', url: 'https://www.flygbussarna.se/', text: 'Biljett hos Flygbussarna' } : !arBil && forsta.lank ? { partner: 'direkt', url: forsta.lank, text: `Biljett hos ${forsta.bolag}` } : (arBil && harBil && flygE.fran?.kod === 'ARN' ? { partner: 'lindskrog', text: 'Parkering vid Arlanda' } : null),
@@ -369,7 +372,7 @@ function Bokningslista({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, he
       id: 'vidare',
       vad: `Från ${fpNamn(flygE.till?.kod, flygE.till?.namn)} till ${ort.namn}`,
       hur: kollektivt
-        ? `${forstaKoll?.typ === 'buss' ? 'Buss' : 'Tåg'}${forstaKoll?.bolag ? ` med ${forstaKoll.bolag}` : ''}${dit.vidare?.kollektivt?.min ? `, ${langd(dit.vidare.kollektivt.min)}` : ''}.`
+        ? `${forstaKoll?.typ === 'buss' ? 'Buss' : 'Tåg'}${forstaKoll?.bolag ? ` med ${forstaKoll.bolag}` : ''}${dit.vidare?.kollektivt?.min ? `, ${langd(dit.vidare.kollektivt.min)}` : ''}.${annatPris(dit, ort.slug) ? ` Priset gäller ett annat sätt: ${annatPris(dit, ort.slug)}.` : ''}`
         : `${[30, 60].includes(dit.vidare?.taxiExtra) ? 'Delad transfer' : 'Taxi eller transfer'}${dit.vidare?.taxi?.min ? `, ca ${langd(dit.vidare.taxi.min)}` : ''}. Bokas i förväg${antal > 4 ? `; ni är ${antal}, så boka minibuss eller ${Math.ceil(antal / 4)} bilar` : ''}.`,
       d: vd,
       lank: kollektivt

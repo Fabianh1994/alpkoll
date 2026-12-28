@@ -70,7 +70,7 @@ export default async function ResaSida({ params }) {
     <div style={{ background: '#121110', minHeight: '100vh', color: '#f0ece4' }}>
       <SiteHeader />
       <main style={{ maxWidth: 1240, margin: '0 auto', padding: '104px clamp(16px, 4vw, 32px) 90px' }}>
-        <p className="resa-rubrik" style={{ fontFamily: 'var(--font-body)', fontSize: 12, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(240,236,228,0.5)', margin: '0 0 10px' }}>
+        <p className="resa-overrad" style={{ fontFamily: 'var(--font-body)', fontSize: 12, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(240,236,228,0.5)', margin: '0 0 10px' }}>
           <Link href={`/resort/${r.slug}`} style={{ color: '#D4A574', textDecoration: 'none' }}>{r.name}</Link> · Resan dit
         </p>
         <h1 className="resa-rubrik" style={{ fontFamily: 'var(--font-heading)', fontWeight: 400, fontSize: 'clamp(38px, 6vw, 64px)', letterSpacing: '0.03em', lineHeight: 1, margin: '0 0 12px' }}>

@@ -2605,6 +2605,7 @@ main:has(.resa-sokrad) .resa-ingress { display: none; }
 .resa-sokrad[hidden] { display: none; }
 /* Med svaret på skärmen börjar sidan med fotot. Rubriken finns kvar för skärmläsare. */
 main:has(.resa-sokrad[hidden]):has(.svaret.hel) { padding-top: 0 !important; }
+main:has(.resa-sokrad[hidden]):has(.svaret.hel) .resa-overrad { display: none; }
 main:has(.resa-sokrad[hidden]):has(.svaret.hel) .resa-rubrik { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .resa-detaljknapp { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 12px; margin: 22px 0 0; padding: 14px 2px; min-height: 52px; background: none; border: 0; border-top: 1px solid rgba(240,236,228,0.12); border-bottom: 1px solid rgba(240,236,228,0.12); color: #f0ece4; font-family: var(--font-body); font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; }
 .resa-detaljknapp span:last-child { color: #D4A574; font-size: 22px; line-height: 1; }

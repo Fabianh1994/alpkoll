@@ -641,6 +641,30 @@ test('arlandavägen: tiden namnger tåget och bussen får en egen senaste tid', 
   assert.equal(hem.senastBuss, null)
 })
 
+test('flygbussen: tiden hemifrån räknas med bussen som priset gäller', async () => {
+  const { medFlygbuss, flygbussen } = await import('../lib/resa/flygplatsvag.js')
+  const t = (k) => svenskTid('2027-01-16', k)
+  const gang = { typ: 'gang', start: t('09:12'), slut: t('09:20'), min: 8 }
+  const ak = { ...express, start: t('09:20'), slut: t('09:38'), fran: { namn: 'Stockholm C' }, till: { namn: 'Arlanda' }, path: [] }
+  const dit = medFlygbuss([gang, ak], { hem: HEMMA_STHLM, tid: t('10:00') })
+  assert.equal(flygbussen({ etapper: dit }).start, t('09:15'))
+  assert.equal(dit.at(-1).slut, t('10:00'))
+  // Åtta minuters promenad och fem till Cityterminalen.
+  assert.equal(dit[0].start, t('09:02'))
+  const hem = medFlygbuss([{ ...ak, fran: ak.till, till: ak.fran, start: t('18:05'), slut: t('18:23') }, { ...gang, start: t('18:23'), slut: t('18:31') }], { hem: HEMMA_STHLM, tid: t('18:00'), hemat: true })
+  assert.equal(hem[0].start, t('18:10'))
+  assert.equal(hem.at(-1).slut, t('19:08'))
+  // Utan byte på centralen, och från Uppsala, står Googles resa kvar.
+  const pendel = [{ ...ak, bolag: 'SL', fran: { namn: 'Älvsjö station' } }]
+  assert.equal(medFlygbuss(pendel, { hem: HEMMA_STHLM, tid: t('10:00') }), pendel)
+  assert.equal(medFlygbuss([ak], { hem: { lat: 59.858, lng: 17.646 }, tid: t('10:00') })[0], ak)
+})
+
+test('arlandavägen: bussen från Märsta kallas inte pendeltåg', async () => {
+  const { arlandavagen } = await import('../lib/resa/flygplatsvag.js')
+  assert.equal(arlandavagen(arlandaresa([{ typ: 'buss', bolag: 'SL', linje: '583' }, { typ: 'tag', bolag: 'SL' }], { hemat: true })).medel, 'bussen')
+})
+
 test('arlandavägen: inget tillägg när tid och pris redan gäller samma sak', async () => {
   const { arlandavagen } = await import('../lib/resa/flygplatsvag.js')
   assert.equal(arlandavagen(arlandaresa([{ typ: 'buss', bolag: 'Flygbussarna' }])), null)
@@ -655,7 +679,7 @@ test('arlandavägen: inget tillägg när tid och pris redan gäller samma sak', 
 test('annat pris: sägs ut när priset gäller buss men tiden gäller tåg', async () => {
   const { annatPris } = await import('../lib/resa/flygplatsvag.js')
   const kollektivt = { valt: 'kollektivt' }
-  assert.match(annatPris(arlandaresa([express], { efter: [{ typ: 'tag', bolag: 'ÖBB' }], vidare: kollektivt }), 'lech-zuers'), /transferbuss/)
+  assert.match(annatPris(arlandaresa([express], { efter: [{ typ: 'tag', bolag: 'ÖBB' }], vidare: kollektivt }), 'lech-zuers').text, /transferbuss/)
   assert.equal(annatPris(arlandaresa([express], { efter: [{ typ: 'buss' }], vidare: kollektivt }), 'lech-zuers'), null)
   assert.equal(annatPris(arlandaresa([express], { efter: [{ typ: 'tag' }], vidare: kollektivt }), 'st-anton'), null)
   assert.equal(annatPris(arlandaresa([express], { efter: [{ typ: 'tag' }] }), 'lech-zuers'), null)

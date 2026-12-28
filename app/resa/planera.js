@@ -9,6 +9,7 @@ import {
   FLYGPLATS_FORE, EFTER_LANDNING, fordon, resa, pauspunkter, punktVid, svenskTid, datumFor,
 } from '../../lib/resa/resvag'
 import { salentaget, MORA, MORA_FRAMME, MORA_AVGANG, KALLA as SNALLTAGET } from '../../lib/resa/salentaget'
+import { medFlygbuss } from '../../lib/resa/flygplatsvag'
 import { FLYGPLATSER, avreseFor, ankomstFor, avstandKm, flygplats } from '../../lib/resa/flygplatser'
 
 const punkt = (p) => ({ lat: typeof p.lat === 'function' ? p.lat() : p.lat, lng: typeof p.lng === 'function' ? p.lng() : p.lng })
@@ -524,7 +525,7 @@ export async function byggFlygresa(lib, hem, mal, f, bilDit, bilFran, { hemat = 
     // Hemåt är det vägen från orten: samma tumregel som från flygplatsen dit.
     : kollMin <= (hemat ? bilDit.min * 1.8 + 30 : bilDit.min * 1.5 + 20)
   const ditEtapper = ditKoll
-    ? kollektivtDit
+    ? (!hemat && f.fran === 'ARN' ? medFlygbuss(kollektivtDit, { hem, tid: vidFlygplats }) : kollektivtDit)
     : [{ ...bilDit, start: vidFlygplats - bilDit.min * 60000, slut: vidFlygplats, extra: hemat ? taxiExtra : 0 }]
 
   const flygEtapp = {
@@ -567,12 +568,13 @@ export async function byggFlygresa(lib, hem, mal, f, bilDit, bilFran, { hemat = 
   // mycket längre än bilen, annars transfer med bilvägen som karta.
   const efter = bagage.slut
   // Dit kan läsaren välja en senare avgång från flygplatsen (kollTid).
-  const kollektivtFran = await kollektivtFlygplats(lib, { namn: till.namn, ...till }, mal, { startMs: !hemat && kollTid ? Math.max(kollTid, efter) : efter }).catch(() => null)
+  let kollektivtFran = await kollektivtFlygplats(lib, { namn: till.namn, ...till }, mal, { startMs: !hemat && kollTid ? Math.max(kollTid, efter) : efter }).catch(() => null)
   const kollFranSlut = kollektivtFran?.at(-1)?.slut ?? Infinity
   const franKoll = !hemat && vidare !== 'auto'
     ? vidare === 'kollektivt' && !!kollektivtFran?.length
     : kollFranSlut - efter <= (bilFran.min * 1.8 + 30) * 60000
   if (franKoll) {
+    if (hemat && f.till === 'ARN') kollektivtFran = medFlygbuss(kollektivtFran, { hem: mal, tid: efter, hemat })
     const fordon = kollektivtFran.find((e) => e.typ !== 'gang')?.typ === 'buss' ? 'bussen' : 'tåget'
     // Går tåget eller bussen en stund efter bagaget blir väntan ett eget
     // ord, så att inga minuter i tidslinjen står oförklarade.

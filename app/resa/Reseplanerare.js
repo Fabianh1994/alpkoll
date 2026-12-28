@@ -188,6 +188,7 @@ export default function Reseplanerare({ ort, kurser, boende = null, helsida = fa
   const lankSatt = useRef(null)
   const sokning = useRef(0)
   const resultat = useRef(null)
+  const formular = useRef(null)
   // Räknas upp vid varje ändring, så att bara den senaste ändringens svar används.
   const andring = useRef(0)
 
@@ -669,6 +670,15 @@ export default function Reseplanerare({ ort, kurser, boende = null, helsida = fa
     return k.summa ? `ca ${heltal(Math.round(k.perPerson / 10) * 10)} kr/person, enkel väg${r.satt === 'bil' ? ', bränsle' : ''}` : null
   }
 
+  // Formuläret öppnas ovanför svaret, och webbläsaren håller annars svaret stilla.
+  const andraSokningen = () => {
+    setVisaForm(true)
+    setTimeout(() => {
+      formular.current?.scrollIntoView({ block: 'start' })
+      formular.current?.focus({ preventScroll: true })
+    }, 0)
+  }
+
   const svarKlart = ditKlar && !!svarSatt && !!ditResor[svarSatt] && !ditResor[svarSatt].saknas
   const sokResa = `${(sokt?.hem || hem)?.namn?.split(',')[0] || 'Hemifrån'} till ${stuga ? stuga.namn : ort.namn}`
   const sokVem = `${datumSpann(visDatum, visHem)} · ${barn ? `${antal - barn} vuxna och ${barn} barn` : `${antal} ${antal === 1 ? 'person' : antal === 2 ? 'vuxna' : 'personer'}`}${!harBil ? ' · ingen bil' : ''}${unga ? ' · under 26' : ''}`
@@ -681,10 +691,10 @@ export default function Reseplanerare({ ort, kurser, boende = null, helsida = fa
         // När svaret är klart står raden på fotot i stället (Svaret.js).
         <div className="resa-sokrad" hidden={svarKlart}>
           <p>{sokResa} · {sokVem}</p>
-          <button type="button" className="resa-lank" onClick={() => setVisaForm(true)}>Ändra</button>
+          <button type="button" className="resa-lank" onClick={andraSokningen}>Ändra</button>
         </div>
       ) : (
-      <form onSubmit={sok} className="resa-form" style={{ background: KORT, border: '1px solid rgba(255,255,255,0.07)', borderRadius: 14, padding: 'clamp(18px, 3vw, 28px)' }}>
+      <form ref={formular} tabIndex={-1} onSubmit={sok} className="resa-form" style={{ scrollMarginTop: helsida ? 260 : 90, outline: 'none', background: KORT, border: '1px solid rgba(255,255,255,0.07)', borderRadius: 14, padding: 'clamp(18px, 3vw, 28px)' }}>
         <div className="resa-falt-rad">
           <AdressFalt
             key={`fran-${aterstalld}`}
@@ -832,7 +842,7 @@ export default function Reseplanerare({ ort, kurser, boende = null, helsida = fa
           {svarKlart ? (
             <Svaret
               helsida={helsida}
-              sokrad={visaForm ? null : { resa: sokResa, vem: sokVem, onAndra: () => setVisaForm(true) }}
+              sokrad={visaForm ? null : { resa: sokResa, vem: sokVem, onAndra: andraSokningen }}
               ort={ort}
               ortZon={ortZon}
               dit={ditResor[svarSatt]}
@@ -860,7 +870,7 @@ export default function Reseplanerare({ ort, kurser, boende = null, helsida = fa
             </p>
           )}
           <button type="button" className="resa-detaljknapp" aria-expanded={visaDetaljer} onClick={() => setVisaDetaljer((x) => !x)}>
-            <span>{visaDetaljer ? 'Dölj detaljerna' : 'Hela resan steg för steg, kartan och andra sätt att åka'}</span>
+            <span>{visaDetaljer ? 'Dölj detaljerna' : 'Karta och andra sätt att åka'}</span>
             <span aria-hidden="true">{visaDetaljer ? '−' : '+'}</span>
           </button>
           {visaDetaljer && (
@@ -2061,6 +2071,10 @@ function Tidslinje({ resa, kurser, antal, barn, ort, mal, fran, hemat, aktiv, se
         <p className="resa-notis">Inget flyg den dagen går att hinna om du åker {klocka(resa.valdStart)}. Här är dagens snabbaste resa med flyg, och då behöver du åka hemifrån {klocka(resa.start)}.</p>
       )}
 
+      {resa.foreTid && !resa.tidigare && (
+        <p className="resa-notis">För att hinna med flyget behöver du åka hemifrån {klocka(resa.start)}, tidigare än {klocka(resa.valdStart)} som du valde.</p>
+      )}
+
       <ol className="resa-lista-steg">
         {rader.map((r) => r.paus ? (
           <Pausrad key={r.key} r={r} ort={ort} antal={antal} barn={barn} />
@@ -2110,7 +2124,8 @@ function Tidslinje({ resa, kurser, antal, barn, ort, mal, fran, hemat, aktiv, se
         {resa.satt === 'bil' && `Körtiden är Googles för normal trafik${resa.pausMin ? `, och ${resa.pauser?.some((p) => p.natt) ? 'pauserna och natten' : 'pauserna'} lägger till ${langd(resa.pausMin)}` : ''}. Vinterväglag och köer gör resan längre. ${!resa.pauser?.some((p) => p.natt) && (resa.etapper.find((e) => e.typ === 'bil')?.min || 0) > 540 && resa.bilval?.maxDag !== 480 ? 'Vill ni ta det lugnare går det att välja 8 timmars körning per dag bland pausvalen ovanför, så läggs en natt in på vägen. ' : ''}${resa.pauser?.some((p) => p.natt && !p.egen) && (resa.bilval?.maxDag || 660) < 840 && (resa.etapper.find((e) => e.typ === 'bil')?.min || 0) <= 960 ? 'Är ni två som turas om att köra kan ni välja 14 timmar per dag eller hela vägen bland pausvalen ovanför, så slipper ni natten på vägen. ' : ''}${resa.pauser?.some((p) => p.kvall) ? 'Natten läggs in på kvällen eftersom ni annars blir framme sent på natten. Börjar resan tidigare kan ni hinna hela vägen samma dag. ' : ''}`}
         {resa.satt === 'flyg' && `Vi räknar med att du är på flygplatsen ${langd(FLYGPLATS_FORE)} före avgång. ${resa.flyget?.live ? 'Flygen och priserna är hämtade live för dagen och sparas i högst tre timmar; priset kan ha ändrats när du bokar.' : 'Flygen kommer från Aviasales sökningar de senaste dygnen; priset gäller när det syntes och kan ha ändrats.'} `}
         {resa.satt === 'tag' && 'Vi letar först efter en resa med bara tåg. Buss tas med när tåget inte går hela vägen, kräver lång promenad eller kommer fram mer än tre timmar senare. '}
-        {resa.etapper.some((e) => ['tag', 'buss', 'annat'].includes(e.typ)) && (resa.snalltaget ? 'Snälltågets tider är skrivna av från bolagets tidtabell för säsongen, och resten är Googles tidtabeller. Kontrollera tiden hos bolaget innan du bokar.' : 'Tåg- och busstiderna är Googles tidtabeller. Kontrollera tiden hos bolaget innan du bokar.')}
+        {resa.etapper.some((e) => e.cirka) && 'Flygbussens tid är ungefärlig och inte ur tidtabellen, så välj en buss som passar. '}
+        {resa.etapper.some((e) => ['tag', 'buss', 'annat'].includes(e.typ) && !e.cirka) && (resa.snalltaget ? 'Snälltågets tider är skrivna av från bolagets tidtabell för säsongen, och resten är Googles tidtabeller. Kontrollera tiden hos bolaget innan du bokar.' : 'Tåg- och busstiderna är Googles tidtabeller. Kontrollera tiden hos bolaget innan du bokar.')}
       </p>
     </div>
   )

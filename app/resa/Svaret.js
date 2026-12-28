@@ -6,13 +6,13 @@ import { useState } from 'react'
 import Image from 'next/image'
 import Partnerlank from '../Partnerlank'
 import { Ikon } from './Ikon'
-import { klocka, dag, langd, heltal, dagarSenare, svenskTid } from '../../lib/resa/resvag'
+import { klocka, dag, langd as langdText, heltal, dagarSenare, svenskTid } from '../../lib/resa/resvag'
 import { flygplats } from '../../lib/resa/flygplatser'
 import { medResenarer } from '../../lib/resa/val'
 import { transferPris } from '../../lib/resa/transferpris'
 import { ca } from '../../lib/resa/veckan'
 import { TILL_FLYGPLATSEN, galler } from '../../lib/resa/kollektivpris'
-import { arlandavagen, annatPris, flygbussen } from '../../lib/resa/flygplatsvag'
+import { arlandavagen, flygbussen } from '../../lib/resa/flygplatsvag'
 
 // Svaret överst i reseplaneraren: rådet i en mening, vad hela veckan
 // kostar, och resdagen klockslag för klockslag med bokningarna på sin plats.
@@ -32,7 +32,10 @@ const LJUS = 'rgba(240,236,228,0.88)'
 const LINJE = 'rgba(240,236,228,0.12)'
 const NB = ' '
 
-const brod = { fontFamily: 'var(--font-body)', fontSize: 16, lineHeight: 1.5, color: TEXT, margin: 0 }
+/** Restid med hårda mellanslag, så att "2 tim 33 min" inte bryts mitt i. */
+const langd = (min) => langdText(min).replace(/ /g, NB)
+
+const brod = { fontFamily: 'var(--font-body)', fontSize: 16, lineHeight: 1.5, color: TEXT, margin: 0, textWrap: 'pretty' }
 const knapp = (fylld) => ({
   display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, boxSizing: 'border-box', width: '100%',
   minHeight: 48, padding: '12px 16px', borderRadius: 10, textDecoration: 'none', cursor: 'pointer',
@@ -73,9 +76,12 @@ body:has(.svaret.hel) { overflow-x: clip; }
 .svaret-rakning[open] summary::after { content: '−'; }
 .svaret-rakning[open] { margin-bottom: 0; }
 .svaret a:focus-visible, .svaret button:focus-visible, .svaret summary:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 2px; }
+@media (min-width: 700px) and (max-width: 999px) { .svaret.hel .svaret-innehall { max-width: 640px; } }
+/* Svaret och knappen följer med medan resdagen läses. */
+@media (min-width: 1000px) and (min-height: 860px) { .hel .svaret-topp { position: sticky; top: 104px; } }
 @media (min-width: 1000px) {
   .hel .svaret-foto::after { background: linear-gradient(90deg, rgba(18,17,16,.5), rgba(18,17,16,0) 70%), radial-gradient(ellipse 60% 40% at 30% 30%, rgba(212,165,116,.2), rgba(212,165,116,0)), linear-gradient(180deg, rgba(18,17,16,.76) 0%, rgba(18,17,16,.56) 40%, rgba(18,17,16,.74) 75%, ${BG} 100%); }
-  .svaret.hel .svaret-innehall { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 80px; align-items: start; padding: 104px 32px 48px; }
+  .svaret.hel .svaret-innehall { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 80px); align-items: start; padding: 104px 32px 48px; }
   .hel .svaret-topp { padding: 0; }
   .hel .svaret-sokrad { margin-bottom: 40px; }
   .hel .svaret-tid { font-size: 208px; }
@@ -123,7 +129,8 @@ export function saknasText(lista) {
   }
   // Vägen mellan flygplatsen och orten: "transfern dit och hem" bara när båda saknar pris.
   const vidare = lista.filter((x) => namn(x) === 'vidare')
-  const vidareText = vidare.length > 1 ? 'transfern dit och hem' : /till flygplatsen/.test(vidare[0] || '') ? 'transfern hem' : 'transfern'
+  const vidareText = vidare.length && vidare.every((x) => /^tåg eller buss/.test(x)) ? 'resan mellan flygplatsen och orten'
+    : vidare.length > 1 ? 'transfern dit och hem' : /till flygplatsen/.test(vidare[0] || '') ? 'transfern hem' : 'transfern'
   const u = [...new Set(lista.map((x) => (namn(x) === 'vidare' ? vidareText : namn(x))))]
   return u.length > 1 ? `${u.slice(0, -1).join(', ')} och ${u[u.length - 1]}` : u[0] || ''
 }
@@ -181,8 +188,7 @@ function punkter(r, ortNamn) {
   } else {
     const tag = huvud(r)
     const storst = langsta(tag)
-    const valda = tag.length <= 3 ? tag : tag.filter((e) => e === tag[0] || e === storst || e === tag.at(-1))
-    for (const e of valda) ut.push({ t: e.start, steg: e === storst ? ['tag'] : [], text: `${e.typ === 'buss' ? 'Bussen' : 'Tåget'} går${e.fran?.namn ? ` från ${e.fran.namn}` : ''}`, not: e.slut > e.start ? `${langd((e.slut - e.start) / 60000)} till ${e.till?.namn || 'nästa byte'}` : '' })
+    for (const e of tag) ut.push({ t: e.start, steg: e === storst ? ['tag'] : [], text: `${e.typ === 'buss' ? 'Bussen' : 'Tåget'} går${e.fran?.namn ? ` från ${e.fran.namn}` : ''}`, not: e.slut > e.start ? `${langd((e.slut - e.start) / 60000)} till ${e.till?.namn || 'nästa byte'}` : '' })
   }
   ut.push({ t: r.slut, text: `Framme i ${ortNamn}`, framme: true, steg: ['boende', 'liftkort', 'hyra'] })
   return ut
@@ -216,11 +222,13 @@ export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, 
     return i > 0 && !!pkt[i]?.t && !!forra && dagarSenare(forra.t, pkt[i].t) > 0
   }
   // Vad det stora priset räknar in; skidhyran gäller bara de vuxna.
+  const boInfo = v.delar.find((d) => d.id === 'boende')?.info
+  const forFyra = boInfo?.enhet === 'fyra' && antal <= 2
   const harBoende = v.delar.some((d) => d.id === 'boende')
-  const ingar = [`Resan dit och hem`, harBoende ? 'boendet' : null, v.lift ? (antal > 1 ? 'liftkorten' : 'liftkortet') : null, v.hyr ? (barn ? 'skidhyran för de vuxna' : 'skidhyran') : null].filter(Boolean).join(', ').replace(/, ([^,]+)$/, ' och $1')
+  const ingar = [`Resan dit och hem`, harBoende ? (forFyra ? 'ett boende för fyra' : 'boendet') : null, v.lift ? (antal > 1 ? 'liftkorten' : 'liftkortet') : null, v.hyr ? (barn ? 'skidhyran för de vuxna' : 'skidhyran') : null].filter(Boolean).join(', ').replace(/, ([^,]+)$/, ' och $1')
   // Det som inte ingår alls, till skillnad från det som saknar pris.
   const tillkommer = [harBoende ? null : 'Boende', v.lift ? null : 'liftkort'].filter(Boolean)
-  const tillkommerText = tillkommer.length ? `${tillkommer.join(' och ')} tillkommer.` : ''
+  const tillkommerText = tillkommer.length ? `${medStor(tillkommer.join(' och '))} tillkommer.` : ''
   // Utan bil blir vägen till flygplatsen taxi eller skjuts, och då finns ingen parkering.
   const saknas = v.saknas.filter((x) => harBil || !/^parkeringen/.test(x))
   // En biljett tur och retur kan flyga hem från en annan flygplats än hemresan vi räknade.
@@ -233,8 +241,8 @@ export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, 
     radMening(dit, { antal, bilar }),
     `Dit: hemifrån ${klocka(dit.start)}${arlandavagen(dit) ? ` med ${arlandavagen(dit).medel}` : ''}, framme ${framSammaDag ? '' : `${vardag(dit.slut, 'Europe/Stockholm')} `}${klocka(dit.slut)}${svensk ? ' svensk tid' : ''}.`,
     hem && !hem.saknas ? `Hem: från ${ort.namn} ${klocka(hem.start)}${svensk ? ' svensk tid' : ''}, hemma ${dagarSenare(hem.start, hem.slut) ? `${vardag(hem.slut, 'Europe/Stockholm')} ` : ''}${klocka(hem.slut)}${trAnnan ? ` med flyget från ${fpNamn(hemFlyg.fran?.kod, hemFlyg.fran?.namn)}; biljetten tur och retur via ${fpNamn(v.medTr.till)} har andra tider` : ''}.` : '',
-    resanKand ? `${ingar.replace(/^Resan dit och hem/, 'Resan')} ${kr(v.lag, v.hog)}${perPerson ? ` (${kr(v.lag, v.hog, antal)} per person)` : ''}${saknas.length ? `, utan ${saknasText(saknas)}` : ''}.${tillkommerText ? ` ${tillkommerText}` : ''}`.replace(/\u00a0/g, ' ') : '',
-  ].filter(Boolean).join('\n')
+    resanKand ? `${ingar.replace(/^Resan dit och hem/, 'Resan')} ${kr(v.lag, v.hog)}${perPerson ? ` (${kr(v.lag, v.hog, antal)} per person)` : ''}${saknas.length ? `, utan ${saknasText(saknas)}` : ''}.${tillkommerText ? ` ${tillkommerText}` : ''}` : '',
+  ].filter(Boolean).join('\n').replace(/\u00a0/g, ' ')
 
   const steg = bokningssteg({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, hemDatum, natter, boende, boendeLive, harBil, unga })
   const stegMed = (id) => steg.find((x) => x.id === id)
@@ -245,7 +253,7 @@ export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, 
     <section aria-label="Vårt råd" className={`svaret${helsida ? ' hel' : ''}`}>
       <style>{CSS}</style>
       <div className="svaret-foto" aria-hidden={helsida && ort.bild ? undefined : true}>
-        {helsida && ort.bild && <Image src={ort.bild.url} alt={ort.bild.alt} fill sizes="(min-width: 1000px) 100vw, 130vw" style={{ objectFit: 'cover', objectPosition: 'center 30%' }} />}
+        {helsida && ort.bild && <Image src={ort.bild.url} alt={ort.bild.alt} fill sizes="(min-width: 1000px) 100vw, 250vw" style={{ objectFit: 'cover', objectPosition: 'center 30%' }} />}
       </div>
       <div className="svaret-innehall">
         <div className="svaret-topp">
@@ -261,15 +269,16 @@ export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, 
           {valdtAnnat && <p style={{ ...brod, fontWeight: 600, marginBottom: 4 }}>Med {NAMN[valt]}</p>}
           <h2 style={{ fontWeight: 400, margin: 0 }}>
             <span style={{ ...brod, display: 'block', fontWeight: 600 }}>Framme i {ort.namn}{framSammaDag ? '' : ` ${vardag(dit.slut, 'Europe/Stockholm')}`} klockan{svensk ? ' (svensk tid)' : ''}</span>{' '}
-            <span className="svaret-tid">{klocka(dit.slut)}</span>
+            {/* Ettan har luft till vänster i typsnittet; utan indrag står den snett mot texten. */}
+            <span className="svaret-tid" style={klocka(dit.slut).startsWith('1') ? { textIndent: '-0.05em' } : undefined}>{klocka(dit.slut)}</span>
           </h2>
           <p style={{ ...brod, fontWeight: 600 }}>{radMening(dit, { antal, bilar })}</p>
-          {dit.satt !== 'bil' && <p style={{ ...brod, fontWeight: 600 }}>{langd(dit.min)} dörr till dörr{rad?.varfor === 'Snabbast.' && !valdtAnnat ? ', snabbast av alternativen' : ''}.</p>}
+          {dit.satt !== 'bil' && <p style={{ ...brod, fontWeight: 600 }}>{langd(dit.min)} dörr till dörr{rad?.varfor === 'Snabbast.' && !valdtAnnat ? ', snabbast' : ''}.</p>}
           {rad?.varfor && !valdtAnnat && (rad.varfor !== 'Snabbast.' || dit.satt === 'bil') && <p style={{ ...brod, marginTop: 4 }}>{rad.varfor}</p>}
           {valdtAnnat && (
             <p style={{ ...brod, marginTop: 4 }}>
               Vårt råd är {NAMN[rad.satt]}{(rad.varfor || '').replace(/^((?:Snabbast|Billigast)[^.]*)\.|^/, (m, x) => (x ? `, som är ${x.toLowerCase()}.` : '. '))}{' '}
-              <button type="button" onClick={() => onValj(rad.satt)} style={{ ...textknapp, display: 'inline', padding: '10px 0' }}>Visa {NAMN[rad.satt]} ›</button>
+              <button type="button" onClick={() => onValj(rad.satt)} style={{ ...textknapp, display: 'inline-block', minHeight: 0, lineHeight: 'inherit', padding: '10px 0', margin: '-10px 0' }}>Visa {NAMN[rad.satt]} ›</button>
             </p>
           )}
 
@@ -313,7 +322,7 @@ export default function Svaret({ ort, ortZon = 'Europe/Stockholm', dit, hem, v, 
           ) : datum && hemDatum && resanKand && (
             <div style={{ borderTop: `1px solid ${LINJE}`, paddingTop: 24 }}>
               <h3 style={{ ...dagrubrik, margin: '0 0 8px' }}>{langdag(svenskTid(hemDatum, '12:00'))}</h3>
-              <p style={{ ...brod, color: DOV }}>{v.medTr ? 'Flyget hem ingår i priset.' : 'Hemresan ingår i priset, räknad som resan dit.'}</p>
+              <p style={{ ...brod, color: DOV }}>{v.medTr ? 'Flyget hem ingår i priset.' : 'Hemresan ingår i priset. Tiden väljer du när du bokar.'}</p>
             </div>
           )}
           {rad?.orimliga?.length > 0 && !valdtAnnat && (
@@ -373,7 +382,7 @@ function Bokning({ steg: s, ort, harBil }) {
         <span style={{ flexShrink: 0 }}><Ikon satt={s.ikon} storlek={22} /></span>
         <div style={{ minWidth: 0 }}>
           <p style={{ ...brod, fontWeight: 600 }}>{s.kort}</p>
-          {(pris || (s.id !== 'boende' && s.lank)) && <p style={{ ...brod, fontSize: 15, color: LJUS }}>{pris || 'pris hos bolaget'}</p>}
+          {(pris || (s.id !== 'boende' && s.lank)) && <p style={{ ...brod, color: LJUS }}>{pris || (s.lank.partner === 'kiwitaxi' ? 'Priset ser du hos Kiwitaxi.' : 'Priset ser du hos bolaget.')}</p>}
           {not && <p style={{ ...brod, fontSize: 14, color: DOV }}>{not}</p>}
           {saknas.length > 0 && <p style={{ ...brod, fontSize: 14, color: DOV }}>Utan pris här: {saknas.map((x) => x.replace(/\s*\(.*$/, '')).join(', ')}.</p>}
         </div>
@@ -414,8 +423,8 @@ function Rakning({ steg, v, perPerson, antal, harBil }) {
                 <span>{s.vad}</span><span style={{ whiteSpace: 'nowrap' }}>{prisText(s.d) || (s.id === 'boende' ? '' : 'pris hos bolaget')}</span>
               </p>
               {perPerson && s.d?.hog > 0 && <p style={{ ...brod, fontSize: 14, color: DOV, textAlign: 'right' }}>{kr(s.d.lag, s.d.hog, antal)} per person</p>}
-              <p style={{ ...brod, fontSize: 15, color: DOV, marginTop: 4 }}>{s.hur}</p>
-              {saknas.length > 0 && s.d?.hog > 0 && <p style={{ ...brod, fontSize: 15, color: DOV, marginTop: 4 }}>Utan pris här: {saknas.map((x) => x.replace(/\s*\(.*$/, '')).join(', ')}.</p>}
+              <p style={{ ...brod, fontSize: 14, color: DOV, marginTop: 4 }}>{s.hur}</p>
+              {saknas.length > 0 && s.d?.hog > 0 && <p style={{ ...brod, fontSize: 14, color: DOV, marginTop: 4 }}>Utan pris här: {saknas.map((x) => x.replace(/\s*\(.*$/, '')).join(', ')}.</p>}
             </li>
           )
         })}
@@ -553,22 +562,19 @@ function bokningssteg({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, hem
     const vd = del('vidare')
     const kollektivt = dit.vidare?.valt === 'kollektivt'
     const tp = transferPris(ort.slug, flygE.till?.kod, null)
-    // Priset kan gälla en annan väg än tiden; då heter rutan och länken som priset.
-    const annat = annatPris(dit, ort.slug)
     const hemKoll = hem && !hem.saknas && hem.satt === 'flyg' ? hem.vidare?.valt === 'kollektivt' : kollektivt
     const forstaKoll = dit.etapper.slice(iFlyg + 1).find((e) => (e.typ === 'tag' || e.typ === 'buss') && !e.slag)
     steg.push({
       id: 'vidare',
-      ikon: annat ? 'buss' : kollektivt ? (forstaKoll?.typ || 'tag') : 'transfer',
-      kort: hemKoll !== kollektivt ? `Mellan ${fpNamn(flygE.till?.kod, flygE.till?.namn)} och ${ort.namn}` : `${annat || (kollektivt && forstaKoll?.typ === 'buss') ? 'Buss' : kollektivt ? 'Tåg' : 'Transfer'} till ${ort.namn} och tillbaka`,
-      kortNot: annat ? `Priset gäller ${annat.text.replace(/^Buss/, 'buss')}. Tiden ovan gäller tåget${forstaKoll?.bolag ? ` med ${forstaKoll.bolag}` : ''}.`
-        : !kollektivt && antal > 4 ? `Ni är ${antal}, så boka minibuss eller ${Math.ceil(antal / 4)} bilar.` : '',
+      ikon: kollektivt ? (forstaKoll?.typ || 'tag') : 'transfer',
+      kort: hemKoll !== kollektivt ? `Mellan ${fpNamn(flygE.till?.kod, flygE.till?.namn)} och ${ort.namn}` : `${kollektivt && forstaKoll?.typ === 'buss' ? 'Buss' : kollektivt ? 'Tåg' : 'Transfer'} till ${ort.namn} och tillbaka`,
+      kortNot: kollektivt ? '' : `Bokas i förväg.${antal > 4 ? ` Ni är ${antal}, så välj minibuss eller ${Math.ceil(antal / 4)} bilar.` : ''}`,
       vad: `Från ${fpNamn(flygE.till?.kod, flygE.till?.namn)} till ${ort.namn}`,
       hur: kollektivt
-        ? `${forstaKoll?.typ === 'buss' ? 'Buss' : 'Tåg'}${forstaKoll?.bolag ? ` med ${forstaKoll.bolag}` : ''}${dit.vidare?.kollektivt?.min ? `, ${langd(dit.vidare.kollektivt.min)}` : ''}.${annat ? ` Priset gäller ett annat sätt: ${annat.text.replace(/^Buss/, 'buss')}.` : ''}`
+        ? `${forstaKoll?.typ === 'buss' ? 'Buss' : 'Tåg'}${forstaKoll?.bolag ? ` med ${forstaKoll.bolag}` : ''}${dit.vidare?.kollektivt?.min ? `, ${langd(dit.vidare.kollektivt.min)}` : ''}.`
         : `${[30, 60].includes(dit.vidare?.taxiExtra) ? 'Delad transfer' : 'Taxi eller transfer'}${dit.vidare?.taxi?.min ? `, ca ${langd(dit.vidare.taxi.min)}` : ''}. Bokas i förväg${antal > 4 ? `; ni är ${antal}, så boka minibuss eller ${Math.ceil(antal / 4)} bilar` : ''}.`,
       d: vd,
-      lank: annat?.kalla ? { partner: 'direkt', url: annat.kalla, text: 'Läs om bussen' } : kollektivt
+      lank: kollektivt
         ? (forstaKoll?.lank ? { partner: 'direkt', url: forstaKoll.lank, text: `Köp hos ${forstaKoll.bolag}` } : null)
         : tp && tp.bolag !== 'Kiwitaxi' ? { partner: 'direkt', url: tp.url, text: `Boka hos ${tp.bolag}` } : { partner: 'kiwitaxi', text: 'Boka hos Kiwitaxi', topp: 'Boka transfer hos Kiwitaxi' },
     })
@@ -624,7 +630,7 @@ function bokningssteg({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, hem
       ikon: 'boende',
       kort: datum ? `Boende, ${n} ${n === 1 ? 'natt' : 'nätter'}` : 'Boende',
       // Utan pris behövs förklaringen direkt; med pris räcker det viktigaste.
-      kortNot: !bd?.info ? null : [bd.info.antal <= 2 && bd.info.enhet === 'fyra' ? 'Priset gäller ett boende för fyra.' : '', /fullbokat/i.test(bd.info.stiger || '') ? 'Nästan fullbokat.' : ''].filter(Boolean).join(' '),
+      kortNot: !bd?.info ? null : [bd.info.antal <= 2 && bd.info.enhet === 'fyra' ? 'Priset gäller ett boende för fyra.' : '', /fullbokat/i.test(bd.info.stiger || '') ? 'Nästan fullbokat.' : '', /st för/.test(bd.info.enhet) ? `${medStor(bd.info.enhet.replace(/^(\d+) st för fyra$/, (m, x) => `${['två', 'tre', 'fyra', 'fem'][x - 2] || x} boenden för fyra`))}.` : ''].filter(Boolean).join(' '),
       vad: 'Boendet',
       hur: datum
         ? `${n} ${n === 1 ? 'natt' : 'nätter'}, ${antal} ${antal === 1 ? 'person' : 'personer'}. ${bd?.info ? boendeText(bd.info) : lage.fullt ? `Nästan allt hos SkiStar är redan bokat i ${ort.namn} den här veckan, så vi har inget pris för ${antal <= 2 ? 'två' : 'er'}.${altText} Det som är kvar ser du hos SkiStar.` : `Vi har inget pris för boende i ${ort.namn} den här veckan, så det ingår inte i totalen. Priset ser du hos Booking.`}`
@@ -642,7 +648,7 @@ function bokningssteg({ ort, ortZon, dit, hem, v, antal, barn, alder, datum, hem
       ikon: 'liftkort',
       kort: `Liftkort, ${['en dag', 'två dagar', 'tre dagar', 'fyra dagar', 'fem dagar', 'sex dagar'][l.dagar - 1] || `${l.dagar} dagar`}`,
       // Med barn säger raden vem som betalar och vem som åker gratis.
-      kortNot: barn ? null : unga ? 'Under 26 kan få ett lägre pris hos orten.' : '',
+      kortNot: barn ? medStor(`${vuxna} ${vuxna === 1 ? 'vuxen' : 'vuxna'}${barnLift(l, barn)}.`) : unga ? 'Under 26 kan få ett lägre pris hos orten.' : '',
       vad: 'Liftkortet',
       hur: `${['En dag', 'Två dagar', 'Tre dagar', 'Fyra dagar', 'Fem dagar', 'Sex dagar'][l.dagar - 1] || `${l.dagar} dagar`}, ${vuxna} ${vuxna === 1 ? 'vuxen' : 'vuxna'}${l.sen ? `, varav ${l.sen} med seniorpris` : ''}${barnLift(l, barn)}. Säsongen ${l.sasong}.${unga ? ' Under 26 kan få ett lägre pris hos orten; summan räknar med vuxenpris.' : ''}`,
       d: lift,

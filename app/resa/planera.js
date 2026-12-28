@@ -474,6 +474,8 @@ export async function planeraFlyg(lib, hem, mal, ort, startMs, datum, { hemat = 
   return {
     ...resan,
     tidigare: !hinns.length,
+    // Flyget hinns med bil, men tåg och flygbuss kräver en tidigare start än läsaren valde.
+    foreTid: !hemat && hinns.length > 0 && resan.start < startMs - 15 * 60000,
     valdStart: startMs,
     alternativ: valt === forst ? urval.slice(0, 6) : [valt, ...urval.filter((k) => k !== valt)].slice(0, 6),
     // Vilka flygplatser som söktes och varför just det här flyget valdes.

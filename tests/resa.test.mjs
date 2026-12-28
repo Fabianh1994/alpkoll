@@ -676,11 +676,20 @@ test('arlandavägen: inget tillägg när tid och pris redan gäller samma sak', 
   assert.equal(arlandavagen({ satt: 'flyg', saknas: 'Inga flyg.' }), null)
 })
 
-test('annat pris: sägs ut när priset gäller buss men tiden gäller tåg', async () => {
-  const { annatPris } = await import('../lib/resa/flygplatsvag.js')
-  const kollektivt = { valt: 'kollektivt' }
-  assert.match(annatPris(arlandaresa([express], { efter: [{ typ: 'tag', bolag: 'ÖBB' }], vidare: kollektivt }), 'lech-zuers').text, /transferbuss/)
-  assert.equal(annatPris(arlandaresa([express], { efter: [{ typ: 'buss' }], vidare: kollektivt }), 'lech-zuers'), null)
-  assert.equal(annatPris(arlandaresa([express], { efter: [{ typ: 'tag' }], vidare: kollektivt }), 'st-anton'), null)
-  assert.equal(annatPris(arlandaresa([express], { efter: [{ typ: 'tag' }] }), 'lech-zuers'), null)
+test('priset från flygplatsen räknas bara när det gäller samma färdmedel', async () => {
+  const { prisetGaller } = await import('../lib/resa/flygplatsvag.js')
+  const buss = { text: 'Arlberg Express, transferbuss 65 euro' }
+  assert.equal(prisetGaller(buss, [{ typ: 'tag' }, { typ: 'buss' }]), false)
+  assert.equal(prisetGaller(buss, [{ typ: 'buss' }]), true)
+  assert.equal(prisetGaller({ text: 'Tåg från Salzburg' }, [{ typ: 'tag' }]), true)
+})
+
+test('skiddagar: söndag kväll till lördag morgon är fem dagar', async () => {
+  const { skiddagar } = await import('../lib/resa/veckan.js')
+  const r = (a, b) => skiddagar({ slut: svenskTid(...a) }, { start: svenskTid(...b) })
+  assert.equal(r(['2027-01-17', '19:30'], ['2027-01-23', '10:00']), 5)
+  assert.equal(r(['2027-01-16', '14:49'], ['2027-01-23', '10:07']), 6)
+  assert.equal(r(['2027-01-17', '06:55'], ['2027-01-23', '10:00']), 6)
+  assert.equal(r(['2027-01-15', '20:00'], ['2027-01-17', '16:00']), 2)
+  assert.equal(skiddagar({ slut: 1 }, null), Infinity)
 })

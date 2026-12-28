@@ -9,7 +9,7 @@ import {
   FLYGPLATS_FORE, EFTER_LANDNING, fordon, resa, pauspunkter, punktVid, svenskTid, datumFor,
 } from '../../lib/resa/resvag'
 import { salentaget, MORA, MORA_FRAMME, MORA_AVGANG, KALLA as SNALLTAGET } from '../../lib/resa/salentaget'
-import { medFlygbuss } from '../../lib/resa/flygplatsvag'
+import { medFlygbuss, flygbussen, BYTE_MIN } from '../../lib/resa/flygplatsvag'
 import { FLYGPLATSER, avreseFor, ankomstFor, avstandKm, flygplats } from '../../lib/resa/flygplatser'
 
 const punkt = (p) => ({ lat: typeof p.lat === 'function' ? p.lat() : p.lat, lng: typeof p.lng === 'function' ? p.lng() : p.lng })
@@ -501,6 +501,25 @@ async function kollektivtFlygplats(lib, fran, till, nar) {
   return ok && langd(spar) <= langd(alla) + 45 * 60000 ? spar : alla
 }
 
+/**
+ * Flygbussen i stället för tåget till eller från Arlanda, som priset räknar
+ * med. Åker läsaren kollektivt till Cityterminalen frågas Google om en tur
+ * som passar bussen. Finns ingen står Googles första resa kvar.
+ */
+async function medBussTillArlanda(lib, etapper, { hem, tid, hemat = false }) {
+  const bytt = medFlygbuss(etapper, { hem, tid, hemat })
+  if (bytt === etapper || bytt.every((e) => e.typ === 'gang' || e === flygbussen({ etapper: bytt }))) return bytt
+  const buss = flygbussen({ etapper: bytt })
+  const byte = BYTE_MIN * 60000
+  const lokalt = hemat
+    ? await kollektivEtapper(lib, buss.till, hem, { startMs: buss.slut + byte }).catch(() => null)
+    : await kollektivEtapper(lib, hem, buss.fran, { ankomstMs: buss.start - byte }).catch(() => null)
+  if (!lokalt?.length) return etapper
+  const vantan = hemat ? lokalt[0].start - buss.slut : buss.start - lokalt.at(-1).slut
+  if (vantan < 0 || vantan > 45 * 60000) return etapper
+  return hemat ? [buss, ...lokalt] : [...lokalt, buss]
+}
+
 /** Hela flygresan för ett valt flyg: vägen dit, flygplatsen, flyget och transfern. */
 export async function byggFlygresa(lib, hem, mal, f, bilDit, bilFran, { hemat = false, vidare = 'auto', kollTid = null, taxiExtra = 0 } = {}) {
   // Läsaren kan säga att vägen mellan flygplatsen och orten tar längre tid
@@ -524,8 +543,10 @@ export async function byggFlygresa(lib, hem, mal, f, bilDit, bilFran, { hemat = 
     ? vidare === 'kollektivt' && !!kollektivtDit?.length
     // Hemåt är det vägen från orten: samma tumregel som från flygplatsen dit.
     : kollMin <= (hemat ? bilDit.min * 1.8 + 30 : bilDit.min * 1.5 + 20)
+  // Valet mellan bil och kollektivt görs på Googles snabbaste väg. Flygbussen tar
+  // en halvtimme längre än tåget, men det gör ingen till bilist.
   const ditEtapper = ditKoll
-    ? (!hemat && f.fran === 'ARN' ? medFlygbuss(kollektivtDit, { hem, tid: vidFlygplats }) : kollektivtDit)
+    ? (!hemat && f.fran === 'ARN' ? await medBussTillArlanda(lib, kollektivtDit, { hem, tid: vidFlygplats }) : kollektivtDit)
     : [{ ...bilDit, start: vidFlygplats - bilDit.min * 60000, slut: vidFlygplats, extra: hemat ? taxiExtra : 0 }]
 
   const flygEtapp = {
@@ -574,7 +595,7 @@ export async function byggFlygresa(lib, hem, mal, f, bilDit, bilFran, { hemat = 
     ? vidare === 'kollektivt' && !!kollektivtFran?.length
     : kollFranSlut - efter <= (bilFran.min * 1.8 + 30) * 60000
   if (franKoll) {
-    if (hemat && f.till === 'ARN') kollektivtFran = medFlygbuss(kollektivtFran, { hem: mal, tid: efter, hemat })
+    if (hemat && f.till === 'ARN') kollektivtFran = await medBussTillArlanda(lib, kollektivtFran, { hem: mal, tid: efter, hemat })
     const fordon = kollektivtFran.find((e) => e.typ !== 'gang')?.typ === 'buss' ? 'bussen' : 'tåget'
     // Går tåget eller bussen en stund efter bagaget blir väntan ett eget
     // ord, så att inga minuter i tidslinjen står oförklarade.

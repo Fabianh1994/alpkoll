@@ -260,11 +260,11 @@ export default function Kakruta() {
         }
         .kakruta button:hover { background: rgba(212,165,116,0.2) !important; }
         .kakruta button:focus-visible { outline: 2px solid #D4A574; outline-offset: 2px; }
-        @media (max-width: 768px) {
+        .kakruta a:focus-visible { outline: 2px solid #D4A574; outline-offset: -2px; border-radius: 4px; }
+        /* Mobil, stående och liggande: frågan och förklaringen i ett stycke. */
+        @media (max-width: 768px), (max-height: 500px) {
           .kakruta {
             padding: 9px 12px 10px !important;
-            /* 4 px luft ovanför menyraden. */
-            bottom: calc(64px + env(safe-area-inset-bottom, 0px));
             font-size: 13.5px;
             line-height: 19px;
           }
@@ -278,13 +278,12 @@ export default function Kakruta() {
           /* Större tryckyta utan att raden blir högre. */
           .kakruta-las-mer { padding: 10px 12px 6px 4px; margin: 0 -12px 0 -4px; }
         }
+        @media (max-width: 768px) {
+          /* 4 px luft ovanför menyraden. */
+          .kakruta { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+        }
         @media (min-width: 769px) {
           .kakruta { left: 24px; right: auto; bottom: 24px; max-width: 440px; }
-        }
-        /* Liggande telefon: rubriken stryks så att rutan tar mindre plats. */
-        @media (max-height: 500px) {
-          .kakruta h2 { display: none; }
-          .kakruta p { margin-bottom: 8px !important; }
         }
       `}</style>
     </section>

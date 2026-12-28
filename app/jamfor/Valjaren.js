@@ -49,8 +49,11 @@ const normalisera = (text) =>
     .replace(ACCENTER, '')
     .trim()
 
+// Två platser, första och andra orten; null är en tom plats.
+const TOMT = [null, null]
+
 export default function Valjaren({ orter }) {
-  const [valda, setValda] = useState([])
+  const [valda, setValda] = useState(TOMT)
   const [urval, setUrval] = useState('alla')
   const [sok, setSok] = useState('')
   const sokRuta = useRef(null)
@@ -59,7 +62,10 @@ export default function Valjaren({ orter }) {
   // ingenting. Att tvinga fram ett avmarkerande klick är en osynlig regel.
   const vaxla = (slug) =>
     setValda((f) =>
-      f.includes(slug) ? f.filter((s) => s !== slug) : [...f, slug].slice(-2)
+      f.includes(slug) ? f.map((s) => (s === slug ? null : s))
+        : f[0] === null ? [slug, f[1]]
+          : f[1] === null ? [f[0], slug]
+            : [f[1], slug]
     )
 
   const sokbara = useMemo(
@@ -99,14 +105,15 @@ export default function Valjaren({ orter }) {
   // (Clarity, december 2026). Ett tryck leder till sökrutan, och på en
   // vald ort tar det bort den, så att den går att byta.
   const tillSokrutan = (slug) => {
-    if (slug) setValda((f) => f.filter((s) => s !== slug))
+    if (slug) setValda((f) => f.map((s) => (s === slug ? null : s)))
     setSok('')
+    setUrval('alla')
     sokRuta.current?.focus({ preventScroll: true })
     sokRuta.current?.scrollIntoView({ block: 'start' })
   }
 
   const [a, b] = valda
-  const klar = valda.length === 2
+  const klar = Boolean(a && b)
   const adress = klar ? `/jamfor/${[a, b].sort().join('-vs-')}` : null
   const namn = (slug) => orter.find((o) => o.slug === slug)?.name
 
@@ -151,7 +158,7 @@ export default function Valjaren({ orter }) {
           align-items: center;
           flex-wrap: wrap;
         }
-        .valj-sok input { font-size: 13.5px; scroll-margin-top: 190px; }
+        .valj-sok input { border: 1px solid rgba(255,255,255,0.1); font-size: 13.5px; scroll-margin-top: 190px; }
         .valj-sok input::placeholder { color: rgba(255,255,255,0.52); }
         .valj-sok input:focus { border-color: ${ACCENT}; }
         @media (max-width: 640px) {
@@ -178,7 +185,7 @@ export default function Valjaren({ orter }) {
             display: 'flex', flexDirection: 'column', justifyContent: 'center',
           }}>
             <span style={{ fontFamily: 'var(--font-body)', fontSize: 9, color: 'rgba(255,255,255,0.5)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-              {i === 0 ? 'Första orten' : 'Andra orten'}
+              {i === 0 ? 'Första orten' : 'Andra orten'}{valda[i] && <span style={{ color: ACCENT }}> · byt</span>}
             </span>
             <span style={{ fontFamily: 'var(--font-heading)', fontSize: 17, color: valda[i] ? '#f0ece4' : 'rgba(255,255,255,0.46)', letterSpacing: '0.03em', marginTop: 2 }}>
               {valda[i] ? namn(valda[i]) : 'välj ort'}
@@ -221,7 +228,7 @@ export default function Valjaren({ orter }) {
             style={{
               width: '100%', boxSizing: 'border-box',
               fontFamily: 'var(--font-body)', color: '#f0ece4',
-              background: '#1c1a17', border: '1px solid rgba(255,255,255,0.1)',
+              background: '#1c1a17',
               borderRadius: 40, padding: '11px 40px 11px 18px', outline: 'none',
             }}
           />

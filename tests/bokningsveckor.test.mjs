@@ -19,3 +19,7 @@ test('en vecka försvinner samma dag den börjar', () => {
   assert.deepEqual(bokningsveckor('are', new Date('2027-02-27T00:30:00+01:00')).map((x) => x.id), ['v10', 'pask'])
   assert.deepEqual(bokningsveckor('are', new Date('2027-04-10T12:00:00+02:00')), [])
 })
+
+test('Riksgränsen får ingen länk före öppningen 18 februari', () => {
+  assert.deepEqual(bokningsveckor('riksgransen', new Date('2026-12-28T12:00:00+01:00')).map((x) => x.id), ['v8', 'v9', 'v10', 'pask'])
+})

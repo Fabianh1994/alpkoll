@@ -165,7 +165,7 @@ export default async function PasklovSida() {
         <p style={{ ...liten, margin: '14px 0 0' }}>
           Sportlovet ligger i vecka 7 till 10, se{' '}
           <Link href="/sportlov" style={{ color: ACCENT }}>Sportlov {AR}</Link>. Vad liftkortet kostar
-          över påsk står ort för ort i{' '}
+          över påsk står för de flesta orter i{' '}
           <Link href="/liftkortspriser" style={{ color: ACCENT }}>prislistan</Link>.
         </p>
       </main>

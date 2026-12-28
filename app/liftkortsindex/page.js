@@ -197,7 +197,7 @@ export default async function Liftkortsindex() {
         </p>
         <p style={{ ...brod, fontSize: 15, margin: '0 0 10px' }}>
           Ska du åka i vinter? <Link href="/liftkortspriser" style={{ color: ACCENT, fontWeight: 600 }}>Priset för din vecka</Link>{' '}
-          står i prislistan, med barnpriser. Vad hela resan kostar hemifrån räknar du ut i{' '}
+          står i prislistan, med barnpriser. Vad resan hemifrån och liftkortet kostar räknar du ut i{' '}
           <Link href="/resa" style={{ color: ACCENT, fontWeight: 600 }}>reseplaneraren</Link>.
         </p>
         {/* Dagens PS byggde en artikel på indexet 2026-12-18. Priserna i

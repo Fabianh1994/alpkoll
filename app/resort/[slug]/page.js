@@ -1086,7 +1086,7 @@ export default async function ResortPage({ params }) {
                 </Partnerlank>
               )}
               {bookingDestination && <SemboVarDuBor slug={resort.slug} namn={resort.name} />}
-              {ROLFS_RESOR[resort.slug] && <RolfsResa slug={resort.slug} />}
+              {ROLFS_RESOR[resort.slug] && <RolfsResa key={resort.slug} slug={resort.slug} />}
             </div>
 
             {!forst && liftkortSektion}

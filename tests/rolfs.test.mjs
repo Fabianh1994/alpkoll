@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bokbaraResor, hamtaRolfs, idag, period, rolfsText } from '../lib/rolfs.js'
+import { bokbaraResor, hamtaRolfs, idag, period, rolfsRuta } from '../lib/rolfs.js'
 
 const DAG = '2026-12-29'
 const a = (o) => ({ triptypeurl: 'flyg/skidorsaalbach', date: '2027-03-20', returndate: '2027-03-27', airport: 'GOT', price: 14165, seats_left: 9, bookable: 1, ...o })
@@ -18,26 +18,25 @@ test('väntelista, slutsålt, passerat och orimligt pris faller bort', () => {
     a({ price: 0 }), a({ price: null }), a({ price: 140 }), a({ airport: 'OSL' }), a({ date: 'snart' }), a({ triptypeurl: 'flyg/rome' }), null,
   ]), [])
   assert.deepEqual(bokbaraResor(null, 'saalbach'), [])
-  assert.equal(rolfsText('saalbach', []), null)
-  assert.equal(rolfsText('saalbach', null), null)
-  assert.equal(rolfsText('saalbach', las([a()]), '2027-03-20'), null)
-  assert.equal(rolfsText('are', las([a()])), null)
+  assert.equal(rolfsRuta('saalbach', []), null)
+  assert.equal(rolfsRuta('saalbach', null), null)
+  assert.equal(rolfsRuta('saalbach', las([a()]), '2027-03-20'), null)
+  assert.equal(rolfsRuta('are', las([a()])), null)
 })
 
-test('texten för en resa och för flera', () => {
-  const en = rolfsText('saalbach', las([a(), a({ airport: 'CPH', price: 16265 })]), DAG)
-  assert.equal(rent(en.lank), 'Skidresa med reseledare till Saalbach 20–27 mars 2027, från 14 165 kr ›')
-  assert.equal(rent(en.rader[0]), 'Från Göteborg 14 165 kr och Köpenhamn 16 265 kr per person när två delar rum.')
-  const tva = rolfsText('saalbach', las([a(), a({ date: '2027-03-27', returndate: '2027-04-03', price: 13000 })]), DAG)
-  assert.equal(rent(tva.lank), 'Skidresor med reseledare till Saalbach, från 13 000 kr ›')
-  assert.equal(rent(tva.rader[1]), '27 mars–3 april 2027: från Göteborg 13 000 kr.')
+test('rutan för en resa och för flera', () => {
+  const en = rolfsRuta('saalbach', las([a(), a({ airport: 'CPH', price: 16265 })]), DAG)
+  assert.equal(en.mal, 'Saalbach')
+  assert.deepEqual(en.resor.map((r) => rent(r.period)), ['20–27 mars 2027'])
+  assert.deepEqual(en.resor[0].priser.map((p) => `${p.stad} ${rent(p.pris)}`), ['Göteborg 14 165 kr', 'Köpenhamn 16 265 kr'])
+  const tva = rolfsRuta('saalbach', las([a({ date: '2027-03-27', returndate: '2027-04-03' }), a()]), DAG)
+  assert.deepEqual(tva.resor.map((r) => rent(r.period)), ['20–27 mars 2027', '27 mars–3 april 2027'])
 })
 
-test('resan till Gasteindalen säger att hotellet ligger i Bad Hofgastein', () => {
-  const r = bokbaraResor({ departures: [a({ triptypeurl: 'flyg/skidorgastein' })] }, 'bad-gastein', DAG)
-  const t = rolfsText('bad-gastein', r, DAG)
-  assert.match(t.lank, /till Bad Hofgastein/)
-  assert.match(t.rader.at(-1), /Hotellet ligger i Bad Hofgastein/)
+test('resan till Gasteindalen heter Bad Hofgastein och säger var hotellet ligger', () => {
+  const r = rolfsRuta('bad-gastein', bokbaraResor({ departures: [a({ triptypeurl: 'flyg/skidorgastein' })] }, 'bad-gastein', DAG), DAG)
+  assert.equal(r.mal, 'Bad Hofgastein')
+  assert.match(r.hotell, /grannorten till Bad Gastein/)
 })
 
 test('fel hos Rolfs kastar i stället för att ge ett pris', async () => {
@@ -54,5 +53,5 @@ test('datum räknas i svensk tid', () => {
 
 test('högst tre avgångar räknas upp', () => {
   const manga = [1, 2, 3, 4, 5].map((d) => a({ date: `2027-03-0${d}`, returndate: `2027-03-1${d}` }))
-  assert.equal(rolfsText('saalbach', las(manga), DAG).rader.filter((r) => /2027:/.test(r)).length, 3)
+  assert.equal(rolfsRuta('saalbach', las(manga), DAG).resor.length, 3)
 })

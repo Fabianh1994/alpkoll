@@ -58,3 +58,17 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Rolfs skidresa på ortsidan (app/RolfsResa.js): en kolumn per flygplats,
+   rader i stället på de smalaste mobilerna. */
+.rolfs-priser { display: grid; grid-template-columns: repeat(var(--antal), minmax(0, 1fr)); }
+.rolfs-pris { padding: 12px 0 10px 14px; border-left: 1px solid rgba(255,255,255,0.08); }
+.rolfs-pris:first-child { padding-left: 0; border-left: none; }
+.rolfs-fot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+@media (max-width: 640px) {
+  .rolfs-fot { flex-direction: column; align-items: stretch; margin-top: 10px; }
+}
+@media (max-width: 380px) {
+  .rolfs-priser { grid-template-columns: 1fr; padding: 6px 0; }
+  .rolfs-pris { display: flex; align-items: baseline; justify-content: space-between; padding: 3px 0; border-left: none; }
+}

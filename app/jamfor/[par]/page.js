@@ -10,9 +10,10 @@ import { restid } from '../../../lib/travel'
 import { bilMening, linjeMeningar, linjerFor } from '../../../lib/restider'
 import { farOptimeras } from '../../../lib/images'
 import { hamtaKurser, skrivDatum } from '../../../lib/valuta'
+import { pris } from '../../../lib/pris'
 import { fallhojd as fallhojdFor, summaMening, tal } from '../../../lib/delomraden'
 import { bookingSok, BOOKING_BLA } from '../../../lib/booking'
-import { harPris, pristyp, PRISTYP_NATET } from '../../../lib/liftkortspriser'
+import { forkop, harPris, pristyp, PRISTYP_NATET } from '../../../lib/liftkortspriser'
 import Partnerlank from '../../Partnerlank'
 import Veckolankar from '../../Veckolankar'
 import Annonsmarkning from '../../Annonsmarkning'
@@ -29,6 +30,7 @@ import {
   motparten,
   parFor,
   parSlugsFor,
+  prisSkiljer,
   tolkaPar,
   vemPassarMening,
 } from '../../../lib/jamfor'
@@ -136,6 +138,7 @@ function bastaVardet(falt, orter, kurser) {
 
   const basta = falt.riktning === 'hog' ? Math.max(...varden) : Math.min(...varden)
   if (varden.every((v) => v === basta)) return null
+  if (falt.arPris && !prisSkiljer(orter, varden)) return null
 
   return basta
 }
@@ -282,6 +285,11 @@ export default async function JamforPage({ params }) {
   const huvudpunkter = HUVUDPUNKTER.filter((punkt) => medPris || !punkt.kraverBada)
   const omraknas = orter.some((ort) => (ort.lift_pass_currency || 'EUR') !== 'SEK')
   const pristyper = orter.map(pristyp)
+  // Priset i förväg på nätet, där orten säljer så och det går att köpa än.
+  const iForvag = orter
+    .map((ort) => ({ ort, f: medPris ? forkop(ort) : null }))
+    .filter((x) => x.f)
+    .map(({ ort, f }) => `${pris(f.vecka, ort.lift_pass_currency || 'EUR', kurser)?.kr} i ${ort.name}`)
 
   const korsPar = arNordisk(a) !== arNordisk(b)
 
@@ -408,17 +416,20 @@ export default async function JamforPage({ params }) {
           </div>
           {medPris && (
             <p style={{ ...brodtext, fontSize: 11.5, marginTop: 10, color: 'rgba(255,255,255,0.54)' }}>
-              Liftkortet gäller en vuxen med start 27 februari 2027.{' '}
+              Priset gäller en vuxen, vecka 9 2027.{' '}
               {pristyper.every((t) => t === PRISTYP_NATET)
-                ? 'Båda priserna är orternas pris på nätet.'
-                : `Det är ordinarie pris${orter.filter((_, i) => pristyper[i] === PRISTYP_NATET).map((ort) => `, för ${ort.name} priset på nätet`).join('')}.`}
+                ? 'Båda är orternas pris på nätet.'
+                : pristyper.includes(PRISTYP_NATET)
+                  ? `${orter.map((ort, i) => `${i ? 'för' : 'För'} ${ort.name} visas ${pristyper[i] === PRISTYP_NATET ? 'priset på nätet' : 'det ordinarie priset'}`).join(', ').replace(/(, för .*) visas/, '$1')}.`
+                  : 'Båda är ordinarie pris.'}
+              {iForvag.length > 0 && ` Köper du på nätet i förväg kostar det ${iForvag.join(' och ')}.`}
               {omraknas && (
                 <>
                   {' '}Belopp med ca är omräknade{' '}
                   {kurser.farsk
                     ? <>med Europeiska centralbankens kurs den {skrivDatum(kurser.datum)}</>
                     : <>med en sparad kurs, eftersom centralbankens inte gick att nå</>}
-                  . Det lilla beloppet under är priset i ortens valuta.
+                  .
                 </>
               )}
               {' '}Andra veckor står i{' '}

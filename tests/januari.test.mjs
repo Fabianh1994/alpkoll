@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { VECKOR, VECKOPRIS, andraVeckor, billigasteVeckan, valbaraVeckor } from '../lib/liftkortsveckor.js'
 import { kravLangsVagen } from '../lib/resa/lander.js'
-import { GRUPPER, HUVUDPUNKTER, jamforelseMeningar } from '../lib/jamfor.js'
+import { GRUPPER, HUVUDPUNKTER, jamforelseMeningar, prisSkiljer } from '../lib/jamfor.js'
 
 const kl = (t) => new Date(`${t}:00+01:00`)
 const kr = (b) => `${b} kr`
@@ -60,4 +60,12 @@ test('billigast liftkort avgörs i kronor, inte i ortens valuta', () => {
   for (const f of falt) assert.ok(f.varde(are, kurser) < f.varde(solden, kurser), f.etikett)
   const mening = jamforelseMeningar(are, solden, kurser).find((m) => /Veckokortet/.test(m))
   assert.match(mening, /i Sölden, 26\s%\smer än 4\s156\skr i Åre/)
+})
+
+test('ingen ort pekas ut som billigast vid nästan lika pris eller olika pristyp', () => {
+  const o = (slug) => ({ slug })
+  assert.equal(prisSkiljer([o('are'), o('solden')], [4156, 5250]), true)
+  assert.equal(prisSkiljer([o('solden'), o('st-anton')], [5250, 5240]), false)
+  assert.equal(prisSkiljer([o('geilo'), o('are')], [3350, 4156]), false)
+  assert.equal(prisSkiljer([o('geilo'), o('voss')], [3350, 2900]), true)
 })

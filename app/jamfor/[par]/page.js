@@ -13,7 +13,7 @@ import { hamtaKurser, skrivDatum } from '../../../lib/valuta'
 import { pris } from '../../../lib/pris'
 import { fallhojd as fallhojdFor, summaMening, tal } from '../../../lib/delomraden'
 import { bookingSok, BOOKING_BLA } from '../../../lib/booking'
-import { forkop, harPris, pristyp, PRISTYP_NATET } from '../../../lib/liftkortspriser'
+import { BILLIGARE_PA_NATET, forkop, harPris, pristyp, PRISTYP_NATET } from '../../../lib/liftkortspriser'
 import Partnerlank from '../../Partnerlank'
 import Veckolankar from '../../Veckolankar'
 import Annonsmarkning from '../../Annonsmarkning'
@@ -291,6 +291,10 @@ export default async function JamforPage({ params }) {
     .filter((x) => x.f)
     .map(({ ort, f }) => `${pris(f.vecka, ort.lift_pass_currency || 'EUR', kurser)?.kr} i ${ort.name}`)
 
+  // Orter som är billigare på nätet utan att vi har beloppet. Utan dem såg
+  // Levi billigare ut än Ruka, fast båda sänker priset på nätet.
+  const utanBelopp = medPris ? orter.filter((ort) => BILLIGARE_PA_NATET.has(ort.slug)).map((ort) => ort.name) : []
+
   const korsPar = arNordisk(a) !== arNordisk(b)
 
   // Orterna som har en Booking-sökning. Hemavan saknar boenden där och
@@ -423,6 +427,7 @@ export default async function JamforPage({ params }) {
                   ? `${orter.map((ort, i) => `${i ? 'för' : 'För'} ${ort.name} visas ${pristyper[i] === PRISTYP_NATET ? 'priset på nätet' : 'det ordinarie priset'}`).join(', ').replace(/(, för .*) visas/, '$1')}.`
                   : 'Båda är ordinarie pris.'}
               {iForvag.length > 0 && ` Köper du på nätet i förväg kostar det ${iForvag.join(' och ')}.`}
+              {utanBelopp.length > 0 && ` ${iForvag.length ? 'Även i' : 'I'} ${utanBelopp.join(' och ')} är det billigare på nätet, men det beloppet har vi inte.`}
               {omraknas && (
                 <>
                   {' '}Belopp med ca är omräknade{' '}

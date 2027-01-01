@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { VECKOR, VECKOPRIS, andraVeckor, billigasteVeckan, valbaraVeckor } from '../lib/liftkortsveckor.js'
+import { kostnad } from '../lib/resa/kostnad.js'
 import { kravLangsVagen } from '../lib/resa/lander.js'
 import { GRUPPER, HUVUDPUNKTER, jamforelseMeningar, prisSkiljer } from '../lib/jamfor.js'
 
@@ -68,4 +69,15 @@ test('ingen ort pekas ut som billigast vid nästan lika pris eller olika pristyp
   assert.equal(prisSkiljer([o('solden'), o('st-anton')], [5250, 5240]), false)
   assert.equal(prisSkiljer([o('geilo'), o('are')], [3350, 4156]), false)
   assert.equal(prisSkiljer([o('geilo'), o('voss')], [3350, 2900]), true)
+})
+
+test('bilresans kostnad räknar bron med priset för resans dag', () => {
+  const path = [{ lat: 55.57, lng: 13.0 }, { lat: 55.58, lng: 12.7 }]
+  const bron = (t) => {
+    const start = kl(t).getTime()
+    const k = kostnad({ satt: 'bil', km: 100, start, etapper: [{ typ: 'bil', path }] }, { vuxna: 2 }, {}, null)
+    return k.rader.find((r) => r.namn === 'Öresundsbron').kr
+  }
+  assert.equal(bron('2027-01-30T06:00'), 705)
+  assert.equal(bron('2027-02-20T06:00'), 720)
 })

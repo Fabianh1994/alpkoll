@@ -56,7 +56,8 @@ Sannolikheten att det finns bra snö under säsongen. Höjd, glaciär, konstsnö
 - **9** Tignes, Les 3 Vallées, Sölden, Saas-Fee, Verbier, Ischgl — glaciär eller åkning över 3 000 m räcker hit, inte till tian. Les 3 Vallées: glaciärer i Val Thorens-sektorn, topp 3 230 m, 85 % av pisten över 1 800 m och 60 % konstsnö
 - **7** normal alport utan glaciär
 - **6** Sälen — 572–887 m
-- **5** Branäs — 152–567 m, lägst på sajten; toppen ligger under Sälens bas
+- **5** Branäs — 152–567 m; toppen ligger under Sälens bas. Romme Alpin — toppen 407 m, men snökanoner vid nästan alla backar
+- **4** Kungsberget — 106–306 m, lägst på sajten; ungefär hälften av nedfarterna öppna vid nyår 2027, när Romme hade alla
 
 Ankaret för tian skärptes 2026-11-18 (granskningen av omgång 3). Där stod
 tidigare "glaciär och åkning över 3 000 m", vilket också Tignes (Grande
@@ -87,6 +88,8 @@ Utbudet för den som åker blått och rött obehindrat men inte söker det brant
 - **9** Val Gardena — mest röd pist, kabinbanor ut på Sellaronda åt båda hållen
 - **8** normal stor alport
 - **6** små orter med begränsad variation, Engelberg — pisterna delas av Titlis och Jochstock
+- **5** Kläppen, Romme Alpin — runt 30 km pist
+- **4** Kungsberget — 11 km pist, minst på sajten
 
 ### Avancerad nivå
 Pistad svår åkning: branta svarta, längd, fallhöjd. Skiljs från offpist med flit.
@@ -131,6 +134,7 @@ Hur mycket som händer från liftstopp och framåt.
 - **7** normal alport
 - **6** Val Gardena, La Plagne, Saas-Fee — Ski Club GB ger 2/5, men skiresort ger 4/5 och namnger barerna i byarna
 - **5** Alta Badia, Serre Chevalier — i Alta Badia slutar afterskin på berget med sista nedfarten, och kvällarna i byarna är lugna
+- **4** Romme Alpin — hotellbar, men den återkommande afterskin är för barn
 
 ### Familjevänligt
 Barnens perspektiv: skidskola, avstånd, om man kan bo nära backen, om orten är byggd för barn.
@@ -173,6 +177,8 @@ Poängen ersätter inte `transfer_minutes`, som bara mäter flygplats → ort oc
 - **3** Livigno — Bergamo plus nästan fyra timmar med bil över två pass, Aprica och Foscagno
 
 ## Att göra
+
+**Avgjort 2027-01-01 (Romme Alpin och Kungsberget, migration 072 och 073):** de första orterna nedanför fjällen. Båda har lägre topp och mindre fallhöjd än allt annat på sajten, och Kungsberget har minst pist, så skalorna fick nya ankare nedåt: snösäkerhet 4, mellannivå 5 och 4, afterski 4. Bykänsla 5 för Romme, som har ett hotell vid liftarna men ingen stugby; Kungsberget har 6 som de andra nordiska anläggningarna. Ingen får 3 eller lägre, eftersom ingen källa beskriver till exempel offpisten.
 
 Skalan är skriven mot de fyra nya orterna (Saalbach, Cervinia, Val Gardena, Bad Gastein). **De befintliga är ännu inte omsatta enligt den** — de nämns här som ankare där deras nuvarande poäng är rätt, men mittfältet ligger kvar orört. Tills det arbetet är gjort är poängen jämförbara i topp och botten, inte i mitten.
 

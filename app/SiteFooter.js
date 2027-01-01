@@ -64,10 +64,13 @@ export default function SiteFooter() {
           fontFamily: 'var(--font-heading)', fontSize: 20,
           color: 'rgba(255,255,255,0.46)', letterSpacing: '0.06em',
         }}>ALPKOLL</span>
-        <span style={{
+        {/* Årtalet räknas ut, så att det inte står kvar efter nyår. En sida
+            som sparades före nyår får visa det gamla året tills den byggs om:
+            suppressHydrationWarning gör att React inte ritar om hela sidan. */}
+        <span suppressHydrationWarning style={{
           fontFamily: 'var(--font-body)', fontSize: 12,
           color: 'rgba(255,255,255,0.46)',
-        }}>© 2026 — Jämför berg, hitta ditt.</span>
+        }}>{`© ${new Date().getFullYear()} — Jämför berg, hitta ditt.`}</span>
       </div>
 
       {/* Hovern låg förut i onMouseEnter, vilket band sidfoten till en

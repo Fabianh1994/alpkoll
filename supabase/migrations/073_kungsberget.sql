@@ -105,8 +105,8 @@ values
    'Ordinarie pris, vuxen 18+, prislista 26/27. 6–8 dagar 2 205 hela säsongen. Dag: 575 helg, 540 vardag. Ungdom 7–17 och senior 65+ 6–8 dagar 1 765. Barn 0–6 gratis. Oladdat kort 55 kr. Premiärhelgen 11–13 december halva priset.')
 on conflict (resort_slug, season, product) do nothing;
 
--- Bilderna är från 2007 och 2008, de enda med fri licens på Wikimedia
--- Commons. Båda är släppta som public domain av fotografen. Licens och
+-- Bilderna är från 2007 och 2008. Wikimedia Commons har inga nyare med fri
+-- licens. Båda är släppta som public domain av fotografen. Licens och
 -- fotograf lästa på filsidorna 2027-01-01. Kvällsbilden är hjältebild, för
 -- hoppet säger fel sak på en sida som mest riktar sig till barnfamiljer.
 insert into public.resort_images

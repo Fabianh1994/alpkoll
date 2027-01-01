@@ -114,8 +114,9 @@ values
    'Ordinarie pris, vuxen 18+, läst i Rommes bokning. 6–8 dagar: 2 590 för start 13, 20 och 27 februari, 2 175 för 9 januari och mars. Dag: 625 helg och lov, 525 vardag. Ungdom 7–17 och senior 65+ 6–8 dagar 1 990 / 1 700. Barn 0–6 gratis med förbokat SkiPass. Nytt kort 60 kr.')
 on conflict (resort_slug, season, product) do nothing;
 
--- Bilderna är Romme Alpins egna på Wikimedia Commons. Licens och fotograf
--- lästa på filsidorna 2027-01-01.
+-- Alla fyra bilderna ligger på Wikimedia Commons. 0 och 1 är Romme Alpins
+-- egna från 2021, 2 är från 2010 och 3 från 2017. Licens och fotograf lästa
+-- på filsidorna 2027-01-01.
 insert into public.resort_images
   (resort_slug, position, url, width, height, source, source_page,
    license, license_url, photographer, attribution_required, alt)
@@ -125,7 +126,13 @@ values
  'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0', 'RommeAlpin', true, 'Solklintens topp i Romme Alpin i lågt solljus, med släplift och snötyngda granar'),
 ('romme-alpin', 1, 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/V%C3%A5ffelstugan_Sn%C3%B6berget_Romme_Alpin.jpg/1920px-V%C3%A5ffelstugan_Sn%C3%B6berget_Romme_Alpin.jpg', 1920, 1280, 'wikimedia',
  'https://commons.wikimedia.org/wiki/File:V%C3%A5ffelstugan_Sn%C3%B6berget_Romme_Alpin.jpg',
- 'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0', 'RommeAlpin', true, 'Våffelstugan på Snöberget i Romme Alpin, ett stenhus bland snöklädda granar')
+ 'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0', 'RommeAlpin', true, 'Våffelstugan på Snöberget i Romme Alpin, ett stenhus bland snöklädda granar'),
+('romme-alpin', 2, 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/Romme_Alpin_-_panoramio.jpg/1920px-Romme_Alpin_-_panoramio.jpg', 1920, 1440, 'wikimedia',
+ 'https://commons.wikimedia.org/wiki/File:Romme_Alpin_-_panoramio.jpg',
+ 'CC BY-SA 3.0', 'https://creativecommons.org/licenses/by-sa/3.0', 'arnepetter', true, 'Stollift och skidåkare i en solig pist i Romme Alpin, med snötyngda granar bredvid'),
+('romme-alpin', 3, 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/Romme_Alpin_2017_03.jpg/1920px-Romme_Alpin_2017_03.jpg', 1920, 1440, 'wikimedia',
+ 'https://commons.wikimedia.org/wiki/File:Romme_Alpin_2017_03.jpg',
+ 'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0', 'I99pema', true, 'Barnområde med rullband framför hotellet Ski Lodge i Romme Alpin')
 on conflict (resort_slug, position) do nothing;
 
 -- Hjältebilden på alla ytor: image_url följer position 0.

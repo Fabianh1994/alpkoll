@@ -107,17 +107,18 @@ on conflict (resort_slug, season, product) do nothing;
 
 -- Bilderna är från 2007 och 2008, de enda med fri licens på Wikimedia
 -- Commons. Båda är släppta som public domain av fotografen. Licens och
--- fotograf lästa på filsidorna 2027-01-01.
+-- fotograf lästa på filsidorna 2027-01-01. Kvällsbilden är hjältebild, för
+-- hoppet säger fel sak på en sida som mest riktar sig till barnfamiljer.
 insert into public.resort_images
   (resort_slug, position, url, width, height, source, source_page,
    license, license_url, photographer, attribution_required, alt)
 values
-('kungsberget', 0, 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Stor_landning_i_Kungsberget.JPG/1920px-Stor_landning_i_Kungsberget.JPG', 1920, 1440, 'wikimedia',
- 'https://commons.wikimedia.org/wiki/File:Stor_landning_i_Kungsberget.JPG',
- 'Public domain', null, 'ANDRUN1', false, 'Backe med ett stort hopp i Kungsberget en solig dag, med granskog på sidorna'),
-('kungsberget', 1, 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Sn%C3%B6l%C3%A4ggning_Kungsberget.jpg/1920px-Sn%C3%B6l%C3%A4ggning_Kungsberget.jpg', 1920, 1440, 'wikimedia',
+('kungsberget', 0, 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Sn%C3%B6l%C3%A4ggning_Kungsberget.jpg/1920px-Sn%C3%B6l%C3%A4ggning_Kungsberget.jpg', 1920, 1440, 'wikimedia',
  'https://commons.wikimedia.org/wiki/File:Sn%C3%B6l%C3%A4ggning_Kungsberget.jpg',
- 'Public domain', null, 'ANDRUN1', false, 'Snökanoner sprutar snö i Kungsbergets upplysta backar på kvällen')
+ 'Public domain', null, 'ANDRUN1', false, 'Snökanoner sprutar snö i Kungsbergets upplysta backar på kvällen'),
+('kungsberget', 1, 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Stor_landning_i_Kungsberget.JPG/1920px-Stor_landning_i_Kungsberget.JPG', 1920, 1440, 'wikimedia',
+ 'https://commons.wikimedia.org/wiki/File:Stor_landning_i_Kungsberget.JPG',
+ 'Public domain', null, 'ANDRUN1', false, 'Backe med ett stort hopp i Kungsberget en solig dag, med granskog på sidorna')
 on conflict (resort_slug, position) do nothing;
 
 -- Hjältebilden på alla ytor: image_url följer position 0.

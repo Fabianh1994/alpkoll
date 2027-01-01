@@ -24,7 +24,8 @@
 -- Betyg (jämförda med sajten 2027-01-01):
 --   Snösäkerhet 5: toppen 407 m, under Branäs (567 m, 5). Men snökanoner
 --     vid nästan alla backar, och 34 av 34 nedfarter öppna den 1 januari.
---   Nybörjare 8: 60 % lätt pist och gröna nedfarter från toppen. Hemavan
+--   Nybörjare 8: 60 % lätt pist och "flera lätta nedfarter även från
+--     anläggningens toppar" (rommealpin.se, Nybörjarguide). Hemavan
 --     har 8 vid 63 %.
 --   Mellannivå 5: 30 km, som Kläppen (26 km, 5).
 --   Avancerad 5: 20 % svår pist men 275 m fallhöjd; "Nio av de 34
@@ -35,13 +36,16 @@
 --     avancerade" (rommealpin.se, Juniorparker).
 --   Familj 8: nybörjarområde vid hotellets dörr, tre skidband utan krav på
 --     SkiPass, skidskola från tre år, lekrum. Vemdalen har 8.
---   Afterski 4: programmet har bara Barnens Afterski (rommealpin.se, Lek
---     och aktivitet); ingen källa nämner afterski för vuxna.
+--   Afterski 4: hotellet har en bar och trubadur vid nyår, men det enda
+--     återkommande i programmet är Barnens Afterski (rommealpin.se, Lek
+--     och aktivitet, Relax och Nyårsprogram).
 --   Bykänsla 5: ett hotell och serveringar vid liftarna, ingen by. De
 --     nordiska anläggningarna med stugbyar har 6.
---   Gott om plats 4: "på helger och skollov blir det trångt både i backen
---     och i restaurangerna" (pistat.se), läsarna på freeride.se skriver
---     om köer i högsäsong, och Romme säljer ett begränsat antal SkiPass.
+--   Gott om plats 5: "Sex stolliftar gör att köerna oftast är korta, men
+--     på helger och skollov blir det trångt både i backen och i
+--     restaurangerna" (pistat.se). Läsarna på freeride.se skriver om köer
+--     i högsäsong, och Romme säljer ett begränsat antal SkiPass. Ankaret
+--     4 (Ischgl, Kitzbühel) är trängsel hela säsongen.
 --
 -- Namnen i texterna (rommealpin.se om inget annat står):
 --   Romme Dal, nybörjarområdet och Ski Lodge: Nybörjarområde, "Nere i
@@ -89,10 +93,10 @@ insert into resorts (
   179, 'med bil från flygplatsen',
   5, 8, 5, 5,
   4, 5, 8,
-  4, 5, 4,
+  4, 5, 5,
   'https://www.rommealpin.se/', 'https://www.rommealpin.se/sv/skidakning/oppna-backar-och-liftar#pistemap',
-  'Romme Alpin passar dig som vill åka skidor en dag eller en helg och bor i Stockholm, Mälardalen eller Dalarna. Mer än hälften av pisten är lätt, och från topparna går det gröna nedfarter hela vägen ner. Liftkortet måste du boka i förväg på nätet, eftersom Romme inte säljer några på plats och dagarna kan bli slutsålda. Vill du ha ny pist varje dag en hel vecka är Romme fel val. Sälen har nästan tre gånger så mycket pist. Vill du slippa trängsel ska du välja en vardag, för på helger och skollov blir det trångt både i backen och i restaurangerna. Vill du ha afterski är Romme också fel val. Programmet har bara afterski för barn, och Åre passar bättre.',
-  'Romme Alpin Ski Lodge ligger i Romme Dal, med nybörjarområdet precis utanför dörren. Skidrummet har ingång från snön, och lekrummet öppnar när liftarna stänger. Hotellet bokar du hos Romme Alpin, som också har Holgers Hus och Annas Hus en bit från backen. Är det fullt finns hotell och stugor i Borlänge, och då är det enklast med egen bil.',
+  'Romme Alpin passar dig som vill åka skidor en dag eller en helg och bor i Stockholm, Mälardalen eller Dalarna. Mer än hälften av pisten är lätt, och det finns gröna nedfarter även från topparna. Liftkortet måste du boka på nätet i förväg. Romme säljer inga på plats, och vissa dagar kan bli slutsålda. På vardagar är köerna oftast korta, men på helger och skollov blir det trångt både i backen och i restaurangerna. De svarta nedfarterna är korta, så åk till Åre om du vill åka brant. För en hel vecka är Romme fel val. Sälen har nästan tre gånger så mycket pist. Kvällsåkning finns inte. Hotellet har en bar, men den återkommande afterskin är för barnen.',
+  'Romme Alpin Ski Lodge ligger i Romme Dal, med nybörjarområdet precis utanför dörren. Skidrummet har ingång från snön, och lekrummet öppnar när liftarna stänger. Hotellet bokar du hos Romme Alpin. Är ni ett större sällskap kan ni hyra ett helt hus, Holgers Hus eller Annas Hus, en bit från backen. Är det fullt finns hotell och stugor i Borlänge, och då är det enklast med egen bil.',
   'Romme Dal, Borlänge',
   'Skidbussar går från bland annat Stockholm, Uppsala, Västerås och Örebro. De är gjorda för dagsturer, och liftkortet för dagen ingår. Kör du bil är parkeringen gratis. Med tåg åker du till Borlänge och tar buss eller taxi sista biten. Bor du för långt bort för att köra är Arlanda flygplatsen att boka till, och därifrån behöver du hyrbil.',
   false

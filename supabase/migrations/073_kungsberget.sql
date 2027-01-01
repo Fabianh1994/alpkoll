@@ -43,12 +43,13 @@
 --     med figurer från Mario-spelen".
 --   Karins Burgeria: Afterski, "Vi kör afterski på lördagar kl. 15–17".
 --   Boendeområdena: Boendeområden. Björnstugorna "precis vid
---     Björnbuseland", Terrassen "i nära anslutning till Björnbuseland",
+--     Björnbuseland", Verandan likaså,
 --     Kungslodgen "precis bredvid Västliftarna som tar dig ända upp till
 --     toppen", Hyllan "glida direkt ut till Västliftarna", Ski Lodge
 --     "restaurang i samma byggnad".
 --   Kvällsåkning: öppettider, torsdagar till 21 från 7 januari 2027.
---   Kungsbergsbussen och buss 43: Hitta hit. Parkering: Dagstur, "gott om
+--   Kungsbergsbussen och buss 43: Hitta hit, Kungsbergsbussen ("Priser
+--     inklusive liftkort, ToR") och helgtidtabellen på lanstrafik.se. Parkering: Dagstur, "gott om
 --     parkering precis vid backen".
 --
 -- Liftkort: prislistan 26/27, samma pris på nätet och på plats. Vuxen 6–8
@@ -85,10 +86,10 @@ insert into resorts (
   4, 6, 8,
   5, 6, 5,
   'https://www.kungsberget.se/', 'https://www.kungsberget.se/pistkarta/',
-  'Kungsberget passar dig som åker med små barn och vill ha nära till snön. Från boendet går du till liftar och restauranger, och mer än hälften av pisten är lätt. Björnbuseland är ett eget område för de minsta, och i nedfarten Nintendo Land åker barnen genom skogen bland figurer från Mario-spelen. Åker du redan bra är Kungsberget fel val för mer än en helg. Romme Alpin har nästan tre gånger så mycket pist. Vill du vara säker på att mycket är öppet tidigt på säsongen är Kungsberget också fel val. På nyårsdagen 2027 var ungefär hälften av nedfarterna öppna, medan Romme Alpin hade öppnat alla. Afterski är det på lördagar i Karins Burgeria, och på torsdagar är det kvällsåkning från januari.',
-  'Med små barn passar Björnstugorna och Terrassen, som ligger vid Björnbuseland. Kungslodgen och Hyllan ligger vid Västliftarna, som går till toppen. I Ski Lodge mitt i anläggningen finns restaurang i samma hus. Boendet bokar du hos Kungsberget.',
+  'Kungsberget passar dig som åker med små barn och vill ha nära till snön. Från boendet går du till liftar och restauranger, och mer än hälften av pisten är lätt. Björnbuseland är ett eget område för de minsta, och i nedfarten Nintendo Land åker barnen genom skogen bland figurer från Mario-spelen. Åker du redan bra räcker Kungsberget en dag eller två. Romme Alpin har nästan tre gånger så mycket pist, och Sälen passar bättre för en hel vecka. Vill du vara säker på att mycket är öppet tidigt på säsongen är Kungsberget också fel val. Vid nyår 2027 var ungefär hälften av nedfarterna öppna, medan Romme Alpin hade öppnat alla. Afterski är det på lördagar i Karins Burgeria, och på torsdagar är det kvällsåkning från januari.',
+  'Med små barn passar Björnstugorna och Verandan, som ligger vid Björnbuseland. Kungslodgen och Hyllan ligger vid Västliftarna, som går till toppen. I Ski Lodge mitt i anläggningen finns restaurang i samma hus. Boendet bokar du hos Kungsberget.',
   'Björnbuseland, Västliftarna, centrum',
-  'Kungsbergsbussen går från Cityterminalen i Stockholm på lördagar och är gjord för dagsturer. Kör du bil finns parkering precis vid backen. Med tåg åker du till Sandviken, och därifrån går buss 43 till Kungsberget. Bor du för långt bort för att köra är Arlanda flygplatsen att boka till, och därifrån behöver du hyrbil.',
+  'Kungsbergsbussen går från Cityterminalen i Stockholm på lördagar. Den är gjord för dagsturer, och liftkortet kan ingå i priset. Kör du bil finns parkering precis vid backen. Med tåg åker du till Sandviken, och därifrån går buss 43 till Kungsberget. På helgen går bara några turer om dagen, så kolla tidtabellen först. Bor du för långt bort för att köra är Arlanda flygplatsen att boka till, och därifrån behöver du hyrbil.',
   false
 )
 on conflict (slug) do nothing;

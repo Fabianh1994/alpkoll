@@ -134,7 +134,7 @@ Hur mycket som händer från liftstopp och framåt.
 - **7** normal alport
 - **6** Val Gardena, La Plagne, Saas-Fee — Ski Club GB ger 2/5, men skiresort ger 4/5 och namnger barerna i byarna
 - **5** Alta Badia, Serre Chevalier — i Alta Badia slutar afterskin på berget med sista nedfarten, och kvällarna i byarna är lugna
-- **4** Romme Alpin — programmet har bara afterski för barn
+- **4** Romme Alpin — hotellbar, men den återkommande afterskin är för barn
 
 ### Familjevänligt
 Barnens perspektiv: skidskola, avstånd, om man kan bo nära backen, om orten är byggd för barn.
@@ -178,7 +178,7 @@ Poängen ersätter inte `transfer_minutes`, som bara mäter flygplats → ort oc
 
 ## Att göra
 
-**Avgjort 2027-01-01 (Romme Alpin och Kungsberget, migration 072 och 073):** de första orterna nedanför fjällen. De är lägre och mindre än allt annat på sajten, så skalorna fick nya ankare nedåt: snösäkerhet 4, mellannivå 5 och 4, afterski 4. Bykänsla 5 för Romme, som har ett hotell vid liftarna men ingen stugby; Kungsberget har 6 som de andra nordiska anläggningarna. Ingen får 3 eller lägre, eftersom ingen källa beskriver till exempel offpisten.
+**Avgjort 2027-01-01 (Romme Alpin och Kungsberget, migration 072 och 073):** de första orterna nedanför fjällen. Båda har lägre topp och mindre fallhöjd än allt annat på sajten, och Kungsberget har minst pist, så skalorna fick nya ankare nedåt: snösäkerhet 4, mellannivå 5 och 4, afterski 4. Bykänsla 5 för Romme, som har ett hotell vid liftarna men ingen stugby; Kungsberget har 6 som de andra nordiska anläggningarna. Ingen får 3 eller lägre, eftersom ingen källa beskriver till exempel offpisten.
 
 Skalan är skriven mot de fyra nya orterna (Saalbach, Cervinia, Val Gardena, Bad Gastein). **De befintliga är ännu inte omsatta enligt den** — de nämns här som ankare där deras nuvarande poäng är rätt, men mittfältet ligger kvar orört. Tills det arbetet är gjort är poängen jämförbara i topp och botten, inte i mitten.
 

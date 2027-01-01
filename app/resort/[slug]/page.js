@@ -439,7 +439,8 @@ export default async function ResortPage({ params }) {
   ]
   const allaPoang = omdome.flatMap((g) => g.rader).filter((r) => Number.isFinite(r.value))
   const sorterade = [...allaPoang].sort((a, b) => b.value - a.value)
-  const starkast = sorterade.slice(0, 3)
+  // En femma är ingen styrka: Romme Alpin visade "mellannivå" med 5/10.
+  const starkast = sorterade.slice(0, 3).filter((r) => r.value >= 6)
   const svagast = sorterade.slice(-2).reverse().filter((r) => r.value <= 6)
   const lista = (rader) => rader.map((r) => r.label.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' och $1')
 

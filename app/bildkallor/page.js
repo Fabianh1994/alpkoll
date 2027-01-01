@@ -79,6 +79,11 @@ export default async function Bildkallor() {
             </section>
           ))}
 
+          <p style={{ fontFamily: 'var(--font-body)', fontSize: 13.5, lineHeight: 1.6, color: 'rgba(255,255,255,0.55)' }}>
+            Snöprognosen på <Link href="/snorapport" style={{ color: '#D4A574', textDecoration: 'none' }}>Snörapport</Link> är räknad på data från MET Norway,{' '}
+            <a href="https://creativecommons.org/licenses/by/4.0/deed.sv" target="_blank" rel="noopener noreferrer license" style={{ color: '#D4A574', textDecoration: 'none' }}>CC BY 4.0</a>.
+          </p>
+
           {perOrt.length === 0 && (
             <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(255,255,255,0.6)' }}>
               Bildregistret är inte på plats än.

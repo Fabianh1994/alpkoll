@@ -60,19 +60,26 @@ test('en prognos som tar slut för tidigt eller har hål ger null, inte noll', (
 const text = (alp, nord) => svar(rapport([...alp, ...nord]), 'måndag')
 
 test('svaret: franska Alperna', () => {
-  assert.equal(text(ALP, fjall(2)), 'I franska Alperna. Där väntas 25–85 cm till måndag. I Sverige blir det lite eller ingenting.')
+  assert.equal(text(ALP, fjall(2)), 'I franska Alperna. Där väntas 25–85 cm till måndag. I Sverige väntas lite eller ingenting.')
 })
 test('svaret: flera länder i toppen', () => {
   assert.match(text([...ALP.slice(0, 4), ort('Engelberg', 'Switzerland', 90)], fjall(0)), /^I Alperna\. Där väntas 25–90 cm till måndag\./)
 })
+test('svaret: Andorra är inte Alperna', () => {
+  assert.equal(text([...TORRT, ort('Grandvalira', 'Andorra', 60)], fjall(0)), 'I Andorra. Där väntas 30–80 cm till måndag. I Sverige väntas lite eller ingenting.')
+  assert.match(text([...ALP.slice(0, 4), ort('Grandvalira', 'Andorra', 60)], fjall(0)), /^I franska Alperna\./)
+})
+test('svaret: en ensam alport drar inte ner spannet till noll', () => {
+  assert.match(text([...TORRT, ort('Engelberg', 'Switzerland', 60)], fjall(0)), /^I schweiziska Alperna\. Där väntas 30–80 cm/)
+})
 test('svaret: torrt överallt', () => {
-  assert.equal(text(TORRT, fjall(0)), 'Nästan ingenstans i Alperna fram till måndag. I Sverige blir det lite eller ingenting.')
+  assert.equal(text(TORRT, fjall(0)), 'Nästan ingenstans i Alperna fram till måndag. I Sverige väntas lite eller ingenting.')
 })
 test('svaret: mycket snö i Sverige när Alperna är torra', () => {
   assert.equal(text(TORRT, fjall(40)), 'I Sverige kan det komma mycket snö i Åre. I Alperna blir det nästan ingenting till måndag.')
 })
 test('svaret: mest snö i Norge', () => {
-  assert.equal(text(ALP.map((o) => ({ ...o, cm: 20 })), fjall(3, 45)), 'I Norge. I Alperna väntas 5–35 cm till måndag. I Sverige blir det lite eller ingenting.')
+  assert.equal(text(ALP.map((o) => ({ ...o, cm: 20 })), fjall(3, 45)), 'I Norge. I Alperna väntas 5–35 cm till måndag. I Sverige väntas lite eller ingenting.')
 })
 
 test('Norden får ord, utan tomma grupper', () => {

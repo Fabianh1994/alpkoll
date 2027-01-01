@@ -64,7 +64,8 @@ export default async function Snorapport() {
         .sno-rad:focus-visible, .sno-alla summary:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: -2px; }
         .sno-alla summary { list-style: none; cursor: pointer; }
         .sno-alla summary::-webkit-details-marker { display: none; }
-        .sno-alla[open] summary { display: none; }
+        .sno-alla .farre, .sno-alla[open] .fler { display: none; }
+        .sno-alla[open] .farre { display: inline; }
       `}</style>
 
       <main style={{ padding: '120px clamp(20px, 4vw, 64px) 100px', maxWidth: 820, margin: '0 auto', boxSizing: 'content-box' }}>
@@ -82,7 +83,7 @@ export default async function Snorapport() {
               <ul style={lista}>{r.alperna.slice(0, 5).map((o, i) => <Rad key={o.slug} ort={o} forst={i === 0} />)}</ul>
               {r.alperna.length > 5 && (
                 <details className="sno-alla">
-                  <summary style={{ ...text, color: ACCENT, padding: '12px 18px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>Visa alla {r.alperna.length} orter ›</summary>
+                  <summary style={{ ...text, color: ACCENT, padding: '12px 18px', borderTop: '1px solid rgba(255,255,255,0.06)' }}><span className="fler">Visa alla {r.alperna.length} orter ›</span><span className="farre">Visa färre</span></summary>
                   <ul style={lista}>{r.alperna.slice(5).map((o) => <Rad key={o.slug} ort={o} />)}</ul>
                 </details>
               )}

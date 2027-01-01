@@ -148,7 +148,7 @@ function sortera(rader, nyckel, stigande, vi) {
 // Startveckan som visas från början: sportlovsveckan, databasens pris.
 const REFERENS = 3
 
-export default function Tabell({ rader, pristyp, veckor = [] }) {
+export default function Tabell({ rader, pristyp, veckor = [], valbara = [] }) {
   const [ordning, setOrdning] = useState({ nyckel: 'vecka', stigande: true })
   const [omrade, setOmrade] = useState(ALLA)
   const [vi, setVi] = useState(REFERENS)
@@ -176,13 +176,13 @@ export default function Tabell({ rader, pristyp, veckor = [] }) {
             )
           })}
         </div>
-        {veckor.length > 0 && (
+        {valbara.length > 1 && (
           <div role="group" aria-label="Vecka" style={grupp}>
             <span className="lk-gruppnamn" style={gruppnamn} aria-hidden="true">Start</span>
-            {veckor.map((v, i) => (
-              <button key={v.datum} type="button" aria-pressed={vi === i} className="lk-chip" style={chip(vi === i)}
+            {valbara.map((i) => (
+              <button key={veckor[i].datum} type="button" aria-pressed={vi === i} className="lk-chip" style={chip(vi === i)}
                 onClick={() => setVi(i)}
-              >{v.namn}{v.vecka ? ` · v${v.vecka}` : ''}</button>
+              >{veckor[i].namn}{veckor[i].vecka ? ` · v${veckor[i].vecka}` : ''}</button>
             ))}
           </div>
         )}

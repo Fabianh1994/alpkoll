@@ -8,7 +8,7 @@ import { SITE_URL } from '../../lib/lang'
 import { land } from '../../lib/countries'
 import { pris, kronorTal, perSkiddag, talet } from '../../lib/pris'
 import { hamtaKurser, skrivDatum } from '../../lib/valuta'
-import { VECKOR, VECKA_SAKNAS, veckopris, barnVeckopris, forkopVecka } from '../../lib/liftkortsveckor'
+import { VECKOR, VECKA_SAKNAS, valbaraVeckor, veckopris, barnVeckopris, forkopVecka } from '../../lib/liftkortsveckor'
 import { DEFINITION, barnPris, forkop, pristypRegel, VERIFIERADE, UTAN_PRIS, LIFTKORT, STORRE_KORT, harPris, kortKm, perKmKm, PRISTYP_NATET, seniorPris, gratisUnder, dagOchManad } from '../../lib/liftkortspriser'
 
 // Samma intervall som ortsidorna. Ett rättat pris i Supabase slår igenom
@@ -221,7 +221,7 @@ export default async function Liftkortspriser() {
         {/* ── Tabellen ──
             Sorterad på kronbeloppet, inte på namn. Den som läser en prislista
             vill veta vad som är billigt, och ordningen är svaret. */}
-        <Tabell rader={tabellrader} pristyp={pristypRegel(orter)} veckor={VECKOR} />
+        <Tabell rader={tabellrader} pristyp={pristypRegel(orter)} veckor={VECKOR} valbara={valbaraVeckor()} />
 
         <p style={{
           fontFamily: 'var(--font-body)', fontSize: 12.5, lineHeight: 1.7,

@@ -12,7 +12,7 @@ import { farOptimeras } from '../../../lib/images'
 import { hamtaKurser, skrivDatum } from '../../../lib/valuta'
 import { fallhojd as fallhojdFor, summaMening, tal } from '../../../lib/delomraden'
 import { bookingSok, BOOKING_BLA } from '../../../lib/booking'
-import { harPris } from '../../../lib/liftkortspriser'
+import { harPris, pristyp, PRISTYP_NATET } from '../../../lib/liftkortspriser'
 import Partnerlank from '../../Partnerlank'
 import Veckolankar from '../../Veckolankar'
 import Annonsmarkning from '../../Annonsmarkning'
@@ -128,10 +128,10 @@ export async function generateMetadata({ params }) {
  * nybörjaren och en nackdel för den som vill ha brant — och null när
  * orterna står lika, eftersom två markerade rutor inte utser någon.
  */
-function bastaVardet(falt, orter) {
+function bastaVardet(falt, orter, kurser) {
   if (!falt.riktning) return null
 
-  const varden = orter.map(falt.varde)
+  const varden = orter.map((ort) => falt.varde(ort, kurser))
   if (varden.some((v) => !Number.isFinite(v))) return null
 
   const basta = falt.riktning === 'hog' ? Math.max(...varden) : Math.min(...varden)
@@ -277,6 +277,12 @@ export default async function JamforPage({ params }) {
     }],
   }
 
+  // Priset visas när båda orterna har ett belagt pris.
+  const medPris = orter.every(harPris)
+  const huvudpunkter = HUVUDPUNKTER.filter((punkt) => medPris || !punkt.kraverBada)
+  const omraknas = orter.some((ort) => (ort.lift_pass_currency || 'EUR') !== 'SEK')
+  const pristyper = orter.map(pristyp)
+
   const korsPar = arNordisk(a) !== arNordisk(b)
 
   // Orterna som har en Booking-sökning. Hemavan saknar boenden där och
@@ -374,12 +380,12 @@ export default async function JamforPage({ params }) {
         {ingress && <p style={{ ...brodtext, fontSize: 14.5, marginTop: 22 }}>{ingress}</p>}
 
         {/* ── Huvudtalen ──
-            Tre tal, inte arton. Valda för att de avgör valet och för att
+            Några få tal, inte arton. Valda för att de avgör valet och för att
             de går att lita på — se HUVUDPUNKTER i lib/jamfor.js. */}
         <section style={{ marginTop: 40 }}>
           <div style={kort}>
-            {HUVUDPUNKTER.map((punkt) => {
-              const basta = bastaVardet(punkt, orter)
+            {huvudpunkter.map((punkt) => {
+              const basta = bastaVardet(punkt, orter, kurser)
               return (
                 <div key={punkt.etikett} className="jamfor-rad">
                   {orter.map((ort, i) => (
@@ -388,7 +394,7 @@ export default async function JamforPage({ params }) {
                         fontFamily: 'var(--font-heading)',
                         fontSize: 'clamp(19px, 3.4vw, 27px)',
                         lineHeight: 1.1,
-                        color: basta !== null && punkt.varde(ort) === basta ? ACCENT : 'rgba(255,255,255,0.55)',
+                        color: basta !== null && punkt.varde(ort, kurser) === basta ? ACCENT : 'rgba(255,255,255,0.55)',
                       }}><Falt varde={punkt.visa(ort, kurser)} staplat /></div>
                     </div>
                   ))}
@@ -400,15 +406,25 @@ export default async function JamforPage({ params }) {
               )
             })}
           </div>
-          <p style={{ ...brodtext, fontSize: 11.5, marginTop: 10, color: 'rgba(255,255,255,0.54)' }}>
-            Liftkortspriserna är hämtade ur varje orts egen prislista.
-            Kronbeloppen är omräknade från ortens egen valuta{' '}
-            {kurser.farsk
-              ? <>mot Europeiska centralbankens kurs den {skrivDatum(kurser.datum)}</>
-              : <>mot en sparad kurs, eftersom centralbankens inte gick att nå</>}
-            {' '}och avrundade till närmaste femtio. Beloppet inom parentes är
-            det orten faktiskt tar betalt.
-          </p>
+          {medPris && (
+            <p style={{ ...brodtext, fontSize: 11.5, marginTop: 10, color: 'rgba(255,255,255,0.54)' }}>
+              Liftkortet gäller en vuxen med start 27 februari 2027.{' '}
+              {pristyper.every((t) => t === PRISTYP_NATET)
+                ? 'Båda priserna är orternas pris på nätet.'
+                : `Det är ordinarie pris${orter.filter((_, i) => pristyper[i] === PRISTYP_NATET).map((ort) => `, för ${ort.name} priset på nätet`).join('')}.`}
+              {omraknas && (
+                <>
+                  {' '}Belopp med ca är omräknade{' '}
+                  {kurser.farsk
+                    ? <>med Europeiska centralbankens kurs den {skrivDatum(kurser.datum)}</>
+                    : <>med en sparad kurs, eftersom centralbankens inte gick att nå</>}
+                  . Det lilla beloppet under är priset i ortens valuta.
+                </>
+              )}
+              {' '}Andra veckor står i{' '}
+              <Link href="/liftkortspriser" style={{ color: ACCENT, textDecoration: 'none' }}>prislistan</Link>.
+            </p>
+          )}
         </section>
 
         {/* ── Vem orten passar ── */}
@@ -622,12 +638,12 @@ function Fragmentgrupp({ grupp, orter, kurser }) {
         </td>
       </tr>
       {grupp.falt.map((falt) => {
-        const basta = bastaVardet(falt, orter)
+        const basta = bastaVardet(falt, orter, kurser)
         return (
           <tr key={falt.etikett}>
             <td style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(255,255,255,0.61)' }}>{falt.etikett}</td>
             {orter.map((ort) => {
-              const vinnare = basta !== null && falt.varde(ort) === basta
+              const vinnare = basta !== null && falt.varde(ort, kurser) === basta
               return (
                 <td key={ort.slug} style={{
                   fontFamily: 'var(--font-body)', fontSize: 13,

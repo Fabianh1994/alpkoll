@@ -19,9 +19,10 @@ const varde = { fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 500, c
  * veckor: [{ namn, vecka, lov, datum, sexDagar, dagskort, natet, natetBarn,
  * senast, barnRad, vuxenTal, barnTal }] där strängarna är färdiga
  * ("3 439 kr", "ca 4 300 kr (385 €)") och null betyder att vi inte vet.
+ * valbara: index för veckorna som går att välja; de som passerat är borta.
  * start: veckan som visas först. typ: "Ordinarie pris, ...".
  */
-export default function Liftkortsruta({ veckor, start, utanVecka = false, typ, veckorRad, paketRad, lastRad, raknare, children }) {
+export default function Liftkortsruta({ veckor, valbara, start, utanVecka = false, typ, veckorRad, paketRad, lastRad, raknare, children }) {
   const [vi, setVi] = useState(start)
   const v = veckor[vi]
 
@@ -33,7 +34,7 @@ export default function Liftkortsruta({ veckor, start, utanVecka = false, typ, v
           height: 34, borderRadius: 8, border: '1px solid rgba(255,255,255,0.14)', background: '#1c1a17',
           color: '#f0ece4', fontSize: 14, padding: '0 8px', maxWidth: 170,
         }}>
-          {veckor.map((w, i) => <option key={w.namn} value={i}>{w.namn}, v{w.vecka}</option>)}
+          {valbara.map((i) => <option key={veckor[i].namn} value={i}>{veckor[i].namn}, v{veckor[i].vecka}</option>)}
         </select>
       </div>}
       <div style={{ display: 'grid', gridTemplateColumns: v.dagskort ? '1fr 1fr' : '1fr', gap: 10, marginBottom: 16 }}>

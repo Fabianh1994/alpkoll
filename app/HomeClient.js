@@ -6,6 +6,7 @@ import { useDictionary } from '../lib/useDictionary';
 import { farOptimeras } from '../lib/images';
 import { PLANERAREN_SYNLIG } from '../lib/features';
 import ResaBand from './ResaBand';
+import Snorad from './Snorad';
 import { useMinskadRorelse } from '../lib/rorelse';
 import { land, region, ALLA_LANDER } from '../lib/countries';
 import SiteHeader from './SiteHeader';
@@ -280,6 +281,7 @@ export default function HomeClient({ resorts }) {
       </section>
 
       <section id="resorts" style={{ padding: '80px clamp(24px, 4vw, 64px) 120px', maxWidth: 1320, margin: '0 auto' }}>
+        <Snorad />
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 24, marginBottom: 20, borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: 24 }}>
           <div>
             <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 38, fontWeight: 400, color: '#f0ece4', letterSpacing: '0.04em', marginBottom: 4 }}>{t.resorts.title}</h2>

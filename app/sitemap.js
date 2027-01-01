@@ -31,6 +31,8 @@ export default async function sitemap() {
     // Fallhöjd och höjd över havet för alla orter. De vanligaste
     // sökfrågorna i Search Console i november 2026, se app/fallhojd/page.js.
     { path: '/fallhojd', changeFrequency: 'monthly', priority: 0.9 },
+    // Var det kommer mest snö, ny prognos varannan timme. Se lib/snorapport.js.
+    { path: '/snorapport', changeFrequency: 'daily', priority: 0.9 },
     // Frågan varje svensk skidåkare ställer före bokningen, och den enda
     // kategori sajten kan vinna — se lib/ellerAlperna.js.
     { path: '/are-eller-alperna', changeFrequency: 'monthly', priority: 0.9 },

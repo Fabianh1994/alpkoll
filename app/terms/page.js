@@ -23,7 +23,7 @@ export default function TermsPage() {
       <Avsnitt titel="Inga garantier">
         <p>
           Uppgifterna om orterna — priser, snödjup, säsongsdatum, pistlängder —
-          är hämtade från offentliga källor och uppdateras för hand. Vi gör vad
+          är hämtade från offentliga källor och uppdateras till största delen för hand. Vi gör vad
           vi kan för att hålla dem korrekta, men förhållanden ändras. Kontrollera
           alltid avgörande uppgifter hos orten eller researrangören innan du
           bokar.

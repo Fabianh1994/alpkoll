@@ -35,8 +35,9 @@ const MENY = [
   { label: 'Liftkortspriser', href: '/liftkortspriser', match: (p) => p === '/liftkortspriser' },
   {
     label: 'Guider', href: '/sportlov',
-    match: (p) => ['/sportlov', '/pasklov', '/nattaget-till-alperna', '/tag-till-fjallen', '/ta-sig-till-salen', '/ta-sig-till-are', '/skidorter-for-barnfamiljer', '/var-bo-i-salen', '/var-bo-i-are', '/var-bo-i-trysil', '/var-bo-i-branas', '/liftkortsindex', '/fallhojd'].includes(p) || p.startsWith('/sportlov/') || p.startsWith('/pasklov/'),
+    match: (p) => ['/snorapport', '/sportlov', '/pasklov', '/nattaget-till-alperna', '/tag-till-fjallen', '/ta-sig-till-salen', '/ta-sig-till-are', '/skidorter-for-barnfamiljer', '/var-bo-i-salen', '/var-bo-i-are', '/var-bo-i-trysil', '/var-bo-i-branas', '/liftkortsindex', '/fallhojd'].includes(p) || p.startsWith('/sportlov/') || p.startsWith('/pasklov/'),
     under: [
+      { label: 'Snörapport', href: '/snorapport' },
       { label: 'Sportlov', href: '/sportlov' },
       { label: 'Påsklov', href: '/pasklov' },
       { label: 'Tåg till Alperna', href: '/nattaget-till-alperna' },

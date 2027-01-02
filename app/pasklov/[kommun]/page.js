@@ -8,7 +8,7 @@ import { SITE_URL } from '../../../lib/lang'
 import { AR, HAMTAD, PASKDAGEN, PASKLOV, ledigtIRad, pasklovFranSlug, pasklovetSlut, skidveckaInom, veckan } from '../../../lib/pasklov'
 import { kommunFranSlug, veckan as sportlovsveckan } from '../../../lib/sportlov'
 import { ACCENT, BOENDE_ORTER, brod, dag, etikett, kort, rubrik, spann } from '../../sportlov/Veckan'
-import Snon from '../Snon'
+import Snon, { sistaDagar } from '../Snon'
 import Partnerlank from '../../Partnerlank'
 import Annonsmarkning from '../../Annonsmarkning'
 import { BOOKING_BLA, bookingSok } from '../../../lib/booking'
@@ -58,16 +58,16 @@ export async function generateMetadata({ params }) {
   // rad barnen är lediga, så det står i titeln.
   //
   // Beskrivningen, ändrad 2 januari 2027: den svarar på "när är påsklovet i
-  // stockholm 2027" med samma ord som frågan, och slutar med det Google
-  // inte svarar på i träfflistan, ortens sista dag (lib/sasongen.js).
+  // stockholm 2027" med samma ord som frågan, och slutar med sista dagen i
+  // Åre och Trysil (lib/sasongen.js), som inga andra träffar har.
   const ledigt = ledigtIRad(rad)
   const title = ledigt
     ? `Påsklov ${AR} ${rad.kommun} v. ${rad.vecka}: ${ledigt.dagar} lediga dagar i rad | Alpkoll`
     : `Påsklov ${AR} ${rad.kommun}: vecka ${rad.vecka} | Alpkoll`
   const description =
     `Påsklovet ${i(rad)} ${rad.kommun} ${AR} är ${lovet(rad)}.` +
-    (ledigt && !helgernaInne(rad, ledigt) ? ` Med helgerna blir det ${spann(ledigt.start, ledigt.slut)}.` : '') +
-    ' Se hur länge Åre, Sälen och Trysil har öppet.'
+    (ledigt && !helgernaInne(rad, ledigt) ? ` Barnen är lediga ${spann(ledigt.start, ledigt.slut)}.` : '') +
+    sistaDagar().filter((o) => ['are', 'trysil'].includes(o.slug)).map((o) => ` ${o.name}${o.text.replace(' öppet', ' har öppet')}.`).join('')
   const url = `${SITE_URL}/pasklov/${rad.slug}`
 
   return {
@@ -88,7 +88,8 @@ export default async function PasklovKommun({ params }) {
   const v = veckan(rad.vecka)
   const ledigt = ledigtIRad(rad)
   const skidvecka = skidveckaInom(ledigt)
-  const passerat = pasklovetSlut()
+  // Kommunens egen sista lediga dag: Malmö är klart en vecka före Stockholm.
+  const passerat = ledigt ? new Date() > new Date(`${ledigt.slut}T23:59:59+02:00`) : pasklovetSlut()
   const orter = await getResorts()
   const sportlov = kommunFranSlug(rad.slug)
   const sv = sportlov && sportlovsveckan(sportlov.vecka)
@@ -136,7 +137,7 @@ export default async function PasklovKommun({ params }) {
             : <>Påsklovet {i(rad)} {rad.kommun} {AR} är vecka {rad.vecka}{v && <>, {spann(v.start, v.slut)}</>}. Kommunen anger veckan men inte dagarna. </>}
           {ledigt && (helgernaInne(rad, ledigt)
             ? <>Det är {ledigt.dagar} dagar i rad.</>
-            : <>Med helger och röda dagar är barnen lediga {skrivDag(ledigt.start)} till {skrivDag(ledigt.slut)}, {ledigt.dagar} dagar i rad.</>)}
+            : <>Med helger{rad.studiedag ? `, röda dagar och studiedagen ${dag(rad.studiedag)}` : ' och röda dagar'} är barnen lediga {skrivDag(ledigt.start)} till {skrivDag(ledigt.slut)}, {ledigt.dagar} dagar i rad.</>)}
         </p>
         <p style={{ ...brod, margin: '0 0 14px' }}>
           {v && <>Vecka {v.nr} är {v.namn}, och påskdagen är den {dag(PASKDAGEN)}.</>}

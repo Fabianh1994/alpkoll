@@ -2,7 +2,8 @@ import Link from 'next/link'
 import { land } from '../../lib/countries'
 import { manad } from '../../lib/months'
 import { arNordisk } from '../../lib/jamfor'
-import { sasongenFor } from '../../lib/sasongen'
+import { SASONGEN, sasongenFor } from '../../lib/sasongen'
+import { PASKLOV_SLUT } from '../../lib/pasklov'
 import { ACCENT, BOENDE_ORTER, brod, etikett, rubrik } from '../sportlov/Veckan'
 
 // "Var finns snön i påsk?" — samma avsnitt på /pasklov och på varje
@@ -51,16 +52,17 @@ function stanger(o) {
     // "Öppet till" mitt i raden får liten bokstav, "Åre by öppet" behåller sin.
     return ` · ${sasong.kort.replace(/^(Öppet|Säsongen)/, (ord) => ord.toLowerCase())}`
   }
+  // Datumet är känt men har passerat.
+  if (SASONGEN[o.slug]?.stanger && !sasong) return ' · säsongen är slut'
   return o.season_end_month ? ` · stänger i ${manad(o.season_end_month)}` : ''
 }
 
 /**
  * "Åre by öppet till 2 maj", "Trysil öppet till 18 april" för de fyra orter
- * som också har boendeknappar. Google-texten på kommunsidorna lovar att Åre,
- * Sälen och Trysil står här, och i listan nedanför ligger Sälen och Trysil
- * bakom "Visa orter till".
+ * som också har boendeknappar. Google-texten på kommunsidorna använder samma
+ * rader, och i listan nedanför ligger Sälen och Trysil bakom "Visa orter till".
  */
-const sistaDagar = () =>
+export const sistaDagar = () =>
   BOENDE_ORTER.flatMap((ort) => {
     const sasong = sasongenFor(ort.slug)
     if (!sasong?.harOppnat || !sasong.kort) return []
@@ -120,11 +122,16 @@ export default function Snon({ orter, ar }) {
   const norden = oppna.filter((o) => arNordisk(o) && o.snow_guarantee_score).sort(ordning)
   const alperna = oppna.filter((o) => !arNordisk(o) && o.snow_guarantee_score >= ALP_GRANS).sort(ordning)
   const oppet = sistaDagar()
+  const helaLovet = oppet.length === BOENDE_ORTER.length &&
+    oppet.every((o) => SASONGEN[o.slug].stanger >= PASKLOV_SLUT)
   const liten = { ...brod, fontSize: 13.5, color: 'rgba(255,255,255,0.57)' }
 
   return (
     <section>
       <h2 style={rubrik('clamp(28px, 4.5vw, 40px)')}>Var finns snön i påsk?</h2>
+      {helaLovet && (
+        <p style={{ ...brod, margin: '0 0 6px' }}>De här fyra har öppet under hela påsklovet.</p>
+      )}
       {oppet.length > 0 && (
         <ul style={{ ...brod, listStyle: 'none', margin: '0 0 18px', padding: 0 }}>
           {oppet.map((o) => (
@@ -135,13 +142,12 @@ export default function Snon({ orter, ar }) {
         </ul>
       )}
       <p style={{ ...brod, margin: '0 0 14px' }}>
-        Påsken {ar} ligger tidigt. Listan börjar med de snösäkraste orterna. Höjden på varje
-        rad går från dalen till toppen. Nedfarterna till dalen smälter först, och på
+        Påsken {ar} ligger tidigt. Nedfarterna till dalen smälter först, och på
         lägre orter kan backen vara hård på morgonen och blöt på eftermiddagen.
       </p>
       <p style={{ ...brod, fontSize: 14.5, margin: '0 0 22px' }}>
-        Sista dagen på raden är den orten själv har publicerat. Står det bara en månad har vi inte
-        läst dagen, och då kan orten stänga strax efter påsk. Kolla med orten innan du bokar.
+        Listorna börjar med de snösäkraste orterna, och höjden går från dalen till toppen. Står
+        det bara april har vi inte läst ortens sista dag, och den kan komma innan lovet är slut.
       </p>
 
       <h3 style={{ ...etikett, fontSize: 11, margin: '0 0 10px' }}>Sverige, Norge och Finland</h3>

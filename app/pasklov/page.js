@@ -140,8 +140,8 @@ export default async function PasklovSida() {
           <>
             <h2 style={fraga}>Har alla påsklov samtidigt?</h2>
             <p style={{ ...brod, margin: '0 0 14px' }}>
-              Nej. Av de {PASKLOV.length} kommuner vi har läst har {storst.kommuner.length} lov
-              vecka {storst.nr}, {storst.namn}. {undantag}.
+              Nej. Lovet är vecka {storst.nr}, {storst.namn}, i {storst.kommuner.length} av
+              de {PASKLOV.length} kommuner vi har läst. {undantag}.
             </p>
           </>
         )}

@@ -2,7 +2,8 @@ import Link from 'next/link'
 import { land } from '../../lib/countries'
 import { manad } from '../../lib/months'
 import { arNordisk } from '../../lib/jamfor'
-import { ACCENT, brod, etikett, rubrik } from '../sportlov/Veckan'
+import { sasongenFor } from '../../lib/sasongen'
+import { ACCENT, BOENDE_ORTER, brod, etikett, rubrik } from '../sportlov/Veckan'
 
 // "Var finns snön i påsk?" — samma avsnitt på /pasklov och på varje
 // /pasklov/<kommun>, så att de två inte kan säga olika saker.
@@ -39,14 +40,35 @@ const ordning = (a, b) =>
   (b.snow_guarantee_score || 0) - (a.snow_guarantee_score || 0) || (b.altitude_top || 0) - (a.altitude_top || 0)
 
 /**
- * Databasen har stängningsmånaden, inte dagen. Påsklovet vecka 13 slutar
- * 4 april, så en ort som stänger "i april" kan ha stängt innan lovet är
- * slut. Att det är planen och inte ett löfte står en gång ovanför listan.
+ * Ortens sista dag ur lib/sasongen.js, samma ord som på ortsidan: "öppet
+ * till 2 maj". Databasen har bara stängningsmånaden, och den visas för de
+ * orter vars datum vi inte har läst. Påsklovet vecka 13 slutar 4 april, så
+ * en ort som stänger "i april" kan ha stängt innan lovet är slut.
  */
-function stanger(m) {
-  if (!m) return ''
-  return ` · stänger i ${manad(m)}`
+function stanger(o) {
+  const sasong = sasongenFor(o.slug)
+  if (sasong?.harOppnat && sasong.kort) {
+    // "Öppet till" mitt i raden får liten bokstav, "Åre by öppet" behåller sin.
+    return ` · ${sasong.kort.replace(/^(Öppet|Säsongen)/, (ord) => ord.toLowerCase())}`
+  }
+  return o.season_end_month ? ` · stänger i ${manad(o.season_end_month)}` : ''
 }
+
+/**
+ * "Åre by öppet till 2 maj", "Trysil öppet till 18 april" för de fyra orter
+ * som också har boendeknappar. Google-texten på kommunsidorna lovar att Åre,
+ * Sälen och Trysil står här, och i listan nedanför ligger Sälen och Trysil
+ * bakom "Visa orter till".
+ */
+const sistaDagar = () =>
+  BOENDE_ORTER.flatMap((ort) => {
+    const sasong = sasongenFor(ort.slug)
+    if (!sasong?.harOppnat || !sasong.kort) return []
+    const text = sasong.kort.startsWith(ort.name)
+      ? sasong.kort.slice(ort.name.length)
+      : ` ${sasong.kort.charAt(0).toLowerCase()}${sasong.kort.slice(1)}`
+    return [{ ...ort, text }]
+  })
 
 function Rad({ o }) {
   return (
@@ -64,7 +86,7 @@ function Rad({ o }) {
       <span style={{ color: 'rgba(255,255,255,0.62)', fontSize: 14 }}>
         Snösäkerhet {o.snow_guarantee_score}/10
         {hojd(o)}
-        {stanger(o.season_end_month)}
+        {stanger(o)}
       </span>
     </li>
   )
@@ -97,19 +119,29 @@ export default function Snon({ orter, ar }) {
   const oppna = orter.filter((o) => (o.season_end_month || 0) >= 4)
   const norden = oppna.filter((o) => arNordisk(o) && o.snow_guarantee_score).sort(ordning)
   const alperna = oppna.filter((o) => !arNordisk(o) && o.snow_guarantee_score >= ALP_GRANS).sort(ordning)
+  const oppet = sistaDagar()
   const liten = { ...brod, fontSize: 13.5, color: 'rgba(255,255,255,0.57)' }
 
   return (
     <section>
       <h2 style={rubrik('clamp(28px, 4.5vw, 40px)')}>Var finns snön i påsk?</h2>
+      {oppet.length > 0 && (
+        <ul style={{ ...brod, listStyle: 'none', margin: '0 0 18px', padding: 0 }}>
+          {oppet.map((o) => (
+            <li key={o.slug}>
+              <Link href={`/resort/${o.slug}`} style={{ color: ACCENT, textDecoration: 'none' }}>{o.name}</Link>{o.text}
+            </li>
+          ))}
+        </ul>
+      )}
       <p style={{ ...brod, margin: '0 0 14px' }}>
         Påsken {ar} ligger tidigt. Listan börjar med de snösäkraste orterna. Höjden på varje
         rad går från dalen till toppen. Nedfarterna till dalen smälter först, och på
         lägre orter kan backen vara hård på morgonen och blöt på eftermiddagen.
       </p>
       <p style={{ ...brod, fontSize: 14.5, margin: '0 0 22px' }}>
-        Månaden på raden är när orten planerar att stänga, och dagen står inte med. En ort som stänger i
-        april kan stänga strax efter påsk, så kolla ortens sista dag innan du bokar.
+        Sista dagen på raden är den orten själv har publicerat. Står det bara en månad har vi inte
+        läst dagen, och då kan orten stänga strax efter påsk. Kolla med orten innan du bokar.
       </p>
 
       <h3 style={{ ...etikett, fontSize: 11, margin: '0 0 10px' }}>Sverige, Norge och Finland</h3>

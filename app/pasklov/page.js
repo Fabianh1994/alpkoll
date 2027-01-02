@@ -55,6 +55,7 @@ export const metadata = {
   twitter: { card: 'summary_large_image', title: titel, description: beskrivning, images: ['/og-image.png'] },
 }
 
+const fraga = { ...rubrik('clamp(23px, 3.4vw, 30px)'), margin: '0 0 8px' }
 const liten = { ...brod, fontSize: 13.5, color: 'rgba(255,255,255,0.57)' }
 
 /** "30 mars–2 april" ur kommunens rad, eller bara veckan. */
@@ -128,10 +129,22 @@ export default async function PasklovSida() {
           Påsklov {AR}: vecka {veckorText}
         </h1>
 
-        <p style={{ ...brod, margin: '0 0 14px' }}>
-          Påskdagen {AR} är den {dag(PASKDAGEN)}. De flesta kommuner har påsklov vecka{' '}
-          {storst.nr}, {storst.namn}.{undantag ? ` ${undantag}.` : ''}
+        {/* De två frågorna är de folk ställer i Google och de som står under
+            "Andra frågar också" (läst 2 januari 2027). */}
+        <h2 style={fraga}>När är påsklovet {AR}?</h2>
+        <p style={{ ...brod, margin: '0 0 20px' }}>
+          Påsklovet {AR} är vecka {storst.nr}, {spann(storst.start, storst.slut)}, i de flesta kommuner.
+          Påskdagen är den {dag(PASKDAGEN)}.
         </p>
+        {undantag && (
+          <>
+            <h2 style={fraga}>Har alla påsklov samtidigt?</h2>
+            <p style={{ ...brod, margin: '0 0 14px' }}>
+              Nej. Lovet är vecka {storst.nr}, {storst.namn}, i {storst.kommuner.length} av
+              de {PASKLOV.length} kommuner vi har läst. {undantag}.
+            </p>
+          </>
+        )}
         {!passerat && stockholm?.start && goteborg?.start && (
           <p style={{ ...brod, fontSize: 14.5, margin: '0 0 26px' }}>
             Långfredagen och annandag påsk är röda dagar, och kommunerna räknar dem olika.

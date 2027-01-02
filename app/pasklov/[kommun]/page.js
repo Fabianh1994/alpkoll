@@ -8,7 +8,7 @@ import { SITE_URL } from '../../../lib/lang'
 import { AR, HAMTAD, PASKDAGEN, PASKLOV, ledigtIRad, pasklovFranSlug, pasklovetSlut, skidveckaInom, veckan } from '../../../lib/pasklov'
 import { kommunFranSlug, veckan as sportlovsveckan } from '../../../lib/sportlov'
 import { ACCENT, BOENDE_ORTER, brod, dag, etikett, kort, rubrik, spann } from '../../sportlov/Veckan'
-import Snon from '../Snon'
+import Snon, { sistaDagar } from '../Snon'
 import Partnerlank from '../../Partnerlank'
 import Annonsmarkning from '../../Annonsmarkning'
 import { BOOKING_BLA, bookingSok } from '../../../lib/booking'
@@ -40,8 +40,11 @@ const sammaDatum = (rad) =>
     .filter((r) => r.slug !== rad.slug && r.start && r.start === rad.start && r.slut === rad.slut)
     .sort((a, b) => a.kommun.localeCompare(b.kommun, 'sv'))
 
-/** "30 mars–2 april", eller "vecka 13" där kommunen bara anger veckan. */
-const lovet = (rad) => (rad.start ? spann(rad.start, rad.slut) : `vecka ${rad.vecka}`)
+/** "30 mars–2 april, vecka 13", eller "vecka 13" där kommunen bara anger veckan. */
+const lovet = (rad) => (rad.start ? `${spann(rad.start, rad.slut)}, vecka ${rad.vecka}` : `vecka ${rad.vecka}`)
+
+/** Räknar kommunen själv in helgerna i lovet, som Härjedalen? */
+const helgernaInne = (rad, ledigt) => ledigt.start === rad.start && ledigt.slut === rad.slut
 
 export async function generateMetadata({ params }) {
   const rad = pasklovFranSlug((await params).kommun)
@@ -52,20 +55,19 @@ export async function generateMetadata({ params }) {
   // Datumet stod i titeln, och samma datum står i alla träffar runt
   // omkring, kommunens egen sida först. Den som bara ville ha datumet fick
   // det utan att klicka. Det ingen annan träff säger är hur många dagar i
-  // rad barnen är lediga, så det står i titeln. Beskrivningen börjar med
-  // lovdagarna och säger sedan vilken skidvecka som ryms.
+  // rad barnen är lediga, så det står i titeln.
+  //
+  // Beskrivningen, ändrad 2 januari 2027: den svarar på "när är påsklovet i
+  // stockholm 2027" med samma ord som frågan, och slutar med sista dagen i
+  // Åre och Trysil (lib/sasongen.js), som inga andra träffar har.
   const ledigt = ledigtIRad(rad)
-  const skidvecka = skidveckaInom(ledigt)
   const title = ledigt
     ? `Påsklov ${AR} ${rad.kommun} v. ${rad.vecka}: ${ledigt.dagar} lediga dagar i rad | Alpkoll`
     : `Påsklov ${AR} ${rad.kommun}: vecka ${rad.vecka} | Alpkoll`
-  const description = ledigt
-    ? `Lovet är ${lovet(rad)} ${AR}.` +
-      // Härjedalen räknar helgerna in i lovet, och då står spannet redan där.
-      (ledigt.start === rad.start && ledigt.slut === rad.slut ? '' : ` Med helgerna blir det ${spann(ledigt.start, ledigt.slut)}.`) +
-      (skidvecka ? ` En skidvecka ${spann(skidvecka.start, skidvecka.slut)} ryms.` : '') +
-      ' Se var snön är säkrast i påsk.'
-    : `${rad.kommun} har påsklov vecka ${rad.vecka}. Se var snön är säkrast i påsk.`
+  const description =
+    `Påsklovet ${i(rad)} ${rad.kommun} ${AR} är ${lovet(rad)}.` +
+    (ledigt && !helgernaInne(rad, ledigt) ? ` Barnen är lediga ${spann(ledigt.start, ledigt.slut)}.` : '') +
+    sistaDagar().filter((o) => ['are', 'trysil'].includes(o.slug)).map((o) => ` ${o.name}${o.text.replace(' öppet', ' har öppet')}.`).join('')
   const url = `${SITE_URL}/pasklov/${rad.slug}`
 
   return {
@@ -86,7 +88,8 @@ export default async function PasklovKommun({ params }) {
   const v = veckan(rad.vecka)
   const ledigt = ledigtIRad(rad)
   const skidvecka = skidveckaInom(ledigt)
-  const passerat = pasklovetSlut()
+  // Kommunens egen sista lediga dag: Malmö är klart en vecka före Stockholm.
+  const passerat = ledigt ? new Date() > new Date(`${ledigt.slut}T23:59:59+02:00`) : pasklovetSlut()
   const orter = await getResorts()
   const sportlov = kommunFranSlug(rad.slug)
   const sv = sportlov && sportlovsveckan(sportlov.vecka)
@@ -121,19 +124,25 @@ export default async function PasklovKommun({ params }) {
           Påsklov {AR} {i(rad)} {rad.kommun}: vecka {rad.vecka}
         </h1>
 
-        <p style={{ ...brod, margin: '0 0 14px' }}>
+        {/* Frågan står ordagrant som folk skriver den i Google, med svaret i
+            första meningen. Search Console 20 november–1 januari: frågorna
+            "när är påsklovet i stockholm 2027" med varianter hade över 600
+            visningar och inga klick, och frågan stod inte på sidan. */}
+        <h2 style={{ ...rubrik('clamp(23px, 3.4vw, 30px)'), margin: '0 0 8px' }}>
+          När är påsklovet {i(rad)} {rad.kommun} {AR}?
+        </h2>
+        <p style={{ ...brod, color: '#f0ece4', margin: '0 0 14px' }}>
           {rad.start
-            ? <>{rad.kommun} har påsklov vecka {rad.vecka}, {lovet(rad)} {AR}. </>
-            : <>{rad.kommun} har påsklov vecka {rad.vecka}. Kommunen anger veckan men inte dagarna. </>}
-          {v && <>Vecka {v.nr} är {v.namn}, och påskdagen är den {dag(PASKDAGEN)}.</>}
+            ? <>Påsklovet {i(rad)} {rad.kommun} {AR} är {skrivDag(rad.start)} till {skrivDag(rad.slut)}, vecka {rad.vecka}. </>
+            : <>Påsklovet {i(rad)} {rad.kommun} {AR} är vecka {rad.vecka}{v && <>, {spann(v.start, v.slut)}</>}. Kommunen anger veckan men inte dagarna. </>}
+          {ledigt && (helgernaInne(rad, ledigt)
+            ? <>Det är {ledigt.dagar} dagar i rad.</>
+            : <>Med helger{rad.studiedag ? `, röda dagar och studiedagen ${dag(rad.studiedag)}` : ' och röda dagar'} är barnen lediga {skrivDag(ledigt.start)} till {skrivDag(ledigt.slut)}, {ledigt.dagar} dagar i rad.</>)}
         </p>
-        {ledigt && (
-          <p style={{ ...brod, margin: '0 0 14px' }}>
-            Med helger och röda dagar är barnen lediga {skrivDag(ledigt.start)} till{' '}
-            {skrivDag(ledigt.slut)}, {ledigt.dagar} dagar i rad.
-            {skidvecka && <> En skidvecka lördag till lördag ryms: ut {dag(skidvecka.start)}, hem {dag(skidvecka.slut)}.</>}
-          </p>
-        )}
+        <p style={{ ...brod, margin: '0 0 14px' }}>
+          {v && <>Vecka {v.nr} är {v.namn}, och påskdagen är den {dag(PASKDAGEN)}.</>}
+          {skidvecka && <> En skidvecka lördag till lördag ryms: ut {dag(skidvecka.start)}, hem {dag(skidvecka.slut)}.</>}
+        </p>
         <p style={liten}>
           Uppgiften kommer från{' '}
           <a href={rad.kalla} rel="noopener" style={{ color: ACCENT }}>kommunens egen sida</a>,

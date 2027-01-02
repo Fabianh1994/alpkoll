@@ -39,6 +39,8 @@ const nextConfig = {
     // 230 bilder: sju bredder ger runt 75 000 enheter om alla varianter
     // begärs, fyra ger runt 38 000. Bredden 2560 stod ensam för en tredjedel,
     // fast Commons-bilderna är 1920 px breda och alltså inte blev skarpare.
+    // Unsplash-bilderna är 2560 px och blir lite mjukare i helskärm på en
+    // retinalaptop.
     // De fyra som är kvar fanns redan, så sparade bilder återanvänds.
     deviceSizes: [640, 828, 1200, 1920],
 

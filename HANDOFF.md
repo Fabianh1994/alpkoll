@@ -1559,11 +1559,11 @@ auto-lägets klassificerare, vilket är en annan mekanism än behörighetslistan
 den räcker för att läsa hela `resorts`, `lift_pass_prices` och `resort_images`, vilket är
 hur granskningarna görs.
 
-**Bildcachen värms efter varje ändring av bilder eller bildinställningar.** Vercel räknar om
-en bild första gången en viss bredd begärs, och det tar 0,5–1,3 s. Hämta
-`/_next/image?url=<kodad adress>&w=<bredd>&q=75` för varje bild i de bredder som står i
-avsnittet om 11 september, efter deployen — gjort före deployen sparas resultatet med de
-gamla inställningarna. Bredderna måste finnas i `deviceSizes` i `next.config.mjs`.
+**Värm inte bildcachen, och hämta inga bilder via `/_next/image` i egna verktyg.** Varje
+variant som inte redan är sparad drar av Vercels gratisgräns på 100 000 skrivenheter per
+månad, och 2 januari 2027 var 75 % använt. Hämta originalet från källan i stället. Värmningen
+11 september använde bredder som inte längre finns; de som gäller står i `deviceSizes` i
+`next.config.mjs`, och andra bredder ger fel 400.
 
 **En migration i repot är inte en körd migration.** 023 låg okörd i åtta dagar medan koden
 som förutsatte den var live, och Ischgl-sidan sade emot sig själv under tiden. Git bevarar

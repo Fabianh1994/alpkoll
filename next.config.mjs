@@ -32,11 +32,15 @@ const nextConfig = {
     // 0,2–0,5 s när den redan fanns.
     minimumCacheTTL: 2678400,
 
-    // Standardlistan utan 2048 och 3840. Hjältebilden och förstoringen
-    // begärdes i 3840 px på en retinalaptop, 200–900 kB per bild, fast
-    // källorna är högst 1920 (Commons) respektive 2560 px (Unsplash) breda.
-    // Färre bredder ger också färre varianter att räkna om och cacha.
-    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2560],
+    // Fyra bredder i stället för sju. Varje bredd av varje bild räknas om och
+    // sparas en gång per format (webp till besökare, jpeg till bland annat
+    // sökrobotar), och Vercels gratisnivå rymmer 100 000 skrivenheter à 8 kB
+    // per månad. Den 2 januari 2027 var 75 % använt. Uppskattat på 36 av våra
+    // 230 bilder: sju bredder ger runt 75 000 enheter om alla varianter
+    // begärs, fyra ger runt 38 000. Bredden 2560 stod ensam för en tredjedel,
+    // fast Commons-bilderna är 1920 px breda och alltså inte blev skarpare.
+    // De fyra som är kvar fanns redan, så sparade bilder återanvänds.
+    deviceSizes: [640, 828, 1200, 1920],
 
     // Bara källor vi får använda. Myrkdalens bild hotlänkas fortfarande
     // från skiresort.info och står medvetet INTE här: att optimera den
